@@ -1,0 +1,72 @@
+# kici
+
+A native macOS desktop cat (macOS 14+, Apple silicon). kici lives on top of your windows: walks the
+bottom of the screen, climbs window edges, leaps gaps between window tops (sometimes only just catching
+the corner and scrambling up), and settles on whichever window you're using. Move the window she's on
+and she rides it, then gives you a look. Leave her alone and she grooms, stretches, yawns, kneads,
+sploots, rolls over, naps, and eventually gets bored and stalks your cursor.
+
+She has hunger, weight, affection and hygiene that persist across launches, all managed from a menu bar
+item. Completely silent: all feedback is visual.
+
+## Features
+- **Window-aware movement.** A surface map of every visible window top (occluded parts removed) plus the
+  floor, and a route planner over walks, jumps, side climbs and drops. Focus a window and she works her
+  way there. Long jumps can near-miss into a corner scramble.
+- **Riding.** While a window she's on is dragged she follows it frame-by-frame; when it settles she glares.
+- **Hunting.** When bored and the cursor is in her window she follows it loosely, stalks, crouches and
+  holds, wiggles, and pounces if it rises above the window top.
+- **Care.** Full/half meals (half only while overweight), weight states (frail, normal, overweight,
+  sick), affection from well-spaced petting (rapid clicking gets you hissed at), and a poop to scoop
+  10 minutes after a meal. Four meals in a day makes her sick.
+- **Idle life.** groom, stretch, yawn, ear scratch, roll over, knead, look around, sneeze, slow blink,
+  sploot, chatter, nap.
+- **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
+  No Accessibility or Screen Recording permission needed (window bounds come from CGWindowList).
+
+## Build and run (on the Mac)
+Requires Xcode (or the Swift toolchain) for macOS 14+.
+```bash
+swift test                 # KiciCore unit tests (rules, petting, navigation, hunting, acceptance checks)
+scripts/build-app.sh       # -> build/kici.app (ad-hoc signed); SIGN_IDENTITY="..." for a real identity
+open build/kici.app
+```
+If you edit on another machine and build on the Mac, `scripts/mbp.sh sync|test|build|run|deploy` rsyncs
+the repo to `$MBP_HOST:$MBP_DIR` (defaults: ssh alias `mbp`, `~/Developer/vPet`) and runs there.
+
+## Art pipeline (Blender)
+Sprites are rendered headless with Blender (5.x), Cycles + Freestyle: flat two-tone emission fills
+(N·L through a constant ColorRamp) and 2 pt dark-brown ink lines. The cat is procedural (metaball body,
+mesh head, curve tail) and every pose is code.
+```bash
+blender -b -P art/kici_render.py -- "$KICI_RENDERS" all all           # all frames
+blender -b -P art/kici_render.py -- OUT sit,run normal --frames 2     # quick look
+python3 art/pack_sheets.py   # frames -> Resources/Sprites/*.png strips + sprites.json + palette.json
+```
+`art/palette.json` is the single colour source for the renders and the in-app particles. Frames are
+256 px for a 128 pt sprite; raw frames go to `$KICI_RENDERS` (default `build/renders`, not in git).
+
+## Architecture
+- `Sources/KiciCore` (pure logic, unit-tested): `Metrics` (meals, weight, diet, hunger, poop, midnight
+  reset), `Petting` (click rhythm), `Navigation` (surface map + route planner), `Brain` (state machine:
+  routing, leaps, near-miss scrambles, riding + glare, hunting, idle repertoire, naps, sickness),
+  `MetricsStore` (UserDefaults), `SpriteManifest`.
+- `Sources/kici` (app): `PetController` (display-link render loop, 2 Hz window poll, 1 Hz metrics),
+  `OverlayPanel` (borderless non-activating floating NSPanel; mouse ignored except over opaque sprite
+  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `StatusMenu` (NSStatusItem +
+  SwiftUI popover), `DebugProbe`.
+
+## Debugging
+`open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
+`snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
+`scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`. Probe runs use a separate save
+(`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
+`defaults delete com.scottstanley.kici`.
+
+## License
+- **Code** (`Sources/`, `Tests/`, `scripts/`, `Support/`, `Package.swift`, `art/pack_sheets.py`): MIT,
+  see [LICENSE](LICENSE).
+- **The kici character and art** (`Resources/Sprites/`, `art/kici_render.py`, `art/palette.json`): all
+  rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
+- **Bundled Blender agent skills** (`.claude/skills/`) by [arjun988](https://github.com/arjun988), MIT,
+  see [.claude/skills/LICENSE](.claude/skills/LICENSE).

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Pack Blender frames (one folder per anim_variant) into single-row sprite strips + sprites.json.
+
+usage: art/pack_sheets.py [RENDERS_DIR] [OUT_DIR]
+defaults: $KICI_RENDERS (or build/renders)  ->  Resources/Sprites
+Anchors are derived from the render camera in kici_render.py (ground line) and measured for climb
+(wall line = right-most opaque column across the strip).
+"""
+import json, os, re, shutil, sys
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("KICI_RENDERS", os.path.join(ROOT, "build", "renders"))
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "Resources", "Sprites")
+
+# keep in sync with kici_render.py
+RES, ORTHO, CAM_Z = 256, 1.6, 0.62
+GROUND_V = (0 - (CAM_Z - ORTHO / 2)) / ORTHO          # ground line as a fraction from the bottom
+CLIMB_ROOT_Z = 0.42
+CLIMB_V = (CLIMB_ROOT_Z - (CAM_Z - ORTHO / 2)) / ORTHO
+PROP_GROUND_V = (0 - (0.32 - 0.8 / 2)) / 0.8
+SCRAMBLE_LEDGE = (0.30, 0.62)                         # keep in sync with kici_render.py
+SCRAMBLE_ANCHOR = [round((SCRAMBLE_LEDGE[0] + ORTHO / 2) / ORTHO, 4),
+                   round((SCRAMBLE_LEDGE[1] - (CAM_Z - ORTHO / 2)) / ORTHO, 4)]
+
+os.makedirs(OUT, exist_ok=True)
+for f in os.listdir(OUT):
+    if f.endswith(".png") or f == "sprites.json":
+        os.remove(os.path.join(OUT, f))
+
+manifest = {"frameSize": RES, "scale": 2.0, "fps": 24.0, "anims": {}, "props": {}}
+for name in sorted(os.listdir(SRC)):
+    d = os.path.join(SRC, name)
+    if not os.path.isdir(d) or name == "props" or not re.match(r"^[a-z]+_[a-z]+$", name):
+        continue
+    frames = sorted(f for f in os.listdir(d) if f.endswith(".png"))
+    ims = [Image.open(os.path.join(d, f)).convert("RGBA") for f in frames]
+    strip = Image.new("RGBA", (RES * len(ims), RES), (0, 0, 0, 0))
+    for i, im in enumerate(ims):
+        strip.paste(im, (i * RES, 0))
+    anim = name.split("_")[0]
+    if anim == "climb":
+        right = 0
+        for im in ims:
+            bbox = im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+            if bbox:
+                right = max(right, bbox[2])
+        anchor = [round(right / RES - 0.02, 4), round(CLIMB_V, 4)]
+    elif anim == "scramble":
+        anchor = SCRAMBLE_ANCHOR                      # the window corner the paws hook over
+    else:
+        anchor = [0.5, round(GROUND_V, 4)]
+    strip.save(os.path.join(OUT, f"{name}.png"), optimize=True)
+    manifest["anims"][name] = {"file": f"{name}.png", "frames": len(ims), "cols": len(ims), "loop": True,
+                               "anchor": anchor}
+    print(f"{name}: {len(ims)} frames anchor={anchor}")
+
+poop = os.path.join(SRC, "props", "poop.png")
+if os.path.exists(poop):
+    Image.open(poop).save(os.path.join(OUT, "poop.png"), optimize=True)
+    manifest["props"]["poop"] = {"file": "poop.png", "frames": 1, "cols": 1, "loop": False,
+                                 "anchor": [0.5, round(PROP_GROUND_V, 4)]}
+
+json.dump(manifest, open(os.path.join(OUT, "sprites.json"), "w"), indent=1, sort_keys=True)
+shutil.copy(os.path.join(HERE, "palette.json"), os.path.join(OUT, "palette.json"))
+print(f"wrote {len(manifest['anims'])} strips to {OUT}")

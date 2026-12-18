@@ -1,0 +1,116 @@
+import AppKit
+import SwiftUI
+import KiciCore
+
+/// Menu bar extra: SF Symbol "cat" (template) that opens a popover with status, inventory
+/// (meals, litter scoop) and diagnostics.
+final class StatusMenu: NSObject {
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let popover = NSPopover()
+
+    init(controller: PetController) {
+        super.init()
+        let img = NSImage(systemSymbolName: "cat", accessibilityDescription: "kici")
+            ?? NSImage(systemSymbolName: "pawprint", accessibilityDescription: "kici")
+        img?.isTemplate = true
+        item.button?.image = img
+        item.button?.target = self
+        item.button?.action = #selector(toggle(_:))
+        popover.behavior = .transient
+        popover.animates = false
+        popover.contentViewController = NSHostingController(rootView: StatusView(pet: controller))
+    }
+
+    @objc private func toggle(_ sender: NSStatusBarButton) {
+        if popover.isShown {
+            popover.performClose(sender)
+        } else {
+            popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
+}
+
+struct StatusView: View {
+    @ObservedObject var pet: PetController
+    @State private var showDiagnostics = false
+
+    var body: some View {
+        let m = pet.metrics
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("kici").font(.headline)
+                Spacer()
+                Text(stateLabel(m)).font(.subheadline).foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Status").font(.caption).foregroundStyle(.secondary)
+                meter("Hunger", m.hunger)
+                meter("Affection", m.affection)
+                row("Weight", m.weightStatus.rawValue.capitalized)
+                row("Meals today", m.dailyMealsFed.formatted(.number.precision(.fractionLength(0...1))))
+                row("Litter", m.pendingPoop ? "Needs scooping" : "Clean")
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Inventory").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Button("Full Meal") { pet.feed(.full) }
+                        .disabled(!pet.canFeed(.full))
+                    Button("Half Meal") { pet.feed(.half) }
+                        .disabled(!pet.canFeed(.half))
+                        .help("Only while overweight")
+                    Spacer()
+                    Button("Scoop") { pet.scoop() }
+                        .disabled(!m.pendingPoop)
+                }
+            }
+
+            DisclosureGroup("Diagnostics", isExpanded: $showDiagnostics) {
+                VStack(alignment: .leading, spacing: 4) {
+                    row("State", m.petState.rawValue)
+                    row("Animation", pet.diagnostics.anim)
+                    row("Active window", pet.diagnostics.activeWindow)
+                    row("Window poll", "2 Hz · \(pet.diagnostics.lastPoll)")
+                    row("Render", pet.diagnostics.frameRate)
+                    row("Hunger / affection", String(format: "%.3f / %.3f", m.hunger, m.affection))
+                }
+                .font(.caption.monospacedDigit())
+                .padding(.top, 4)
+            }
+            .font(.caption)
+
+            Divider()
+            Button("Quit kici") { NSApp.terminate(nil) }
+                .buttonStyle(.borderless)
+        }
+        .padding(16)
+        .frame(width: 300)
+    }
+
+    private func stateLabel(_ m: PetMetrics) -> String {
+        if m.weightStatus == .sick { return "sick" }
+        if m.isSad { return "sad" }
+        return m.petState.rawValue
+    }
+
+    private func meter(_ label: String, _ v: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(label)
+                Spacer()
+                Text(v.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(.secondary).monospacedDigit()
+            }
+            ProgressView(value: min(max(v, 0), 1))
+        }
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+        }
+    }
+}

@@ -1,0 +1,29 @@
+{
+  "_comment": "Single source of colour for Blender renders and in-app vector particles. Pairs are [light, shadow] for two-tone cel fills. Cream/peach fur chosen by Scott 2026-12-18; accent hues derived to suit it.",
+  "line": "#3A2318",
+  "fur": ["#FFF0DB", "#F3C49E"],
+  "muzzle": ["#FFFAF2", "#F6D9BE"],
+  "innerEar": ["#FFB8A6", "#EE9585"],
+  "nose": ["#F2877A", "#D9685C"],
+  "blush": "#FFB09C",
+  "eye": "#3A2318",
+  "eyeHighlight": "#FFFFFF",
+  "sunken": "#E2A486",
+  "mouth": ["#D9606C", "#B8434F"],
+  "tongue": ["#FF9AA6", "#E57A88"],
+  "fang": ["#FFFFFF", "#E6E0DA"],
+  "sickFur": ["#EEF2D4", "#C9D5A2"],
+  "vomit": ["#8FC45A", "#5E9A3C"],
+  "bowl": ["#A8D8EA", "#7DB9D4"],
+  "kibble": ["#C98B5A", "#A2683F"],
+  "poop": ["#B07A52", "#87573A"],
+  "particles": {
+    "heart": "#FF8FA3",
+    "sweat": "#A8D8F0",
+    "smoke": "#ECE5DC",
+    "vein": "#E5484D",
+    "scribble": "#3A2318",
+    "zzz": "#9FB4E0",
+    "sparkle": "#FFE08A"
+  }
+}

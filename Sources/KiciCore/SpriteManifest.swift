@@ -1,0 +1,23 @@
+import Foundation
+
+/// Written by art/pack_sheets.py next to the sprite sheets.
+public struct SpriteManifest: Codable, Sendable {
+    public struct Anim: Codable, Sendable {
+        public var file: String
+        public var frames: Int
+        public var cols: Int
+        public var loop: Bool
+        /// Anchor in the frame, as fractions from the bottom-left. Ground anims: paws centre.
+        /// Climb: the wall line (x) at mid-body height (y).
+        public var anchor: [Double]
+    }
+    public var frameSize: Int      // px
+    public var scale: Double       // px per pt
+    public var fps: Double
+    public var anims: [String: Anim]
+    public var props: [String: Anim]
+
+    public func anim(_ name: String, variant: String) -> Anim? {
+        anims["\(name)_\(variant)"] ?? anims["\(name)_normal"]
+    }
+}

@@ -1,0 +1,14 @@
+.agent/
+.env
+.env.*
+*.key
+*.pem
+# build output
+.build/
+build/
+dist/
+DerivedData/
+*.app
+*.dmg
+node_modules/
+.DS_Store

@@ -1,0 +1,1021 @@
+"""Procedural chibi cat ("kici") rendered as manga cel-shaded sprite frames.
+
+Run headless:  blender -b -P art/kici_render.py -- OUT_DIR [anim[,anim...]] [variant[,variant...]] [--frames N]
+
+Look: flat two-tone emission fills (N.L through a constant ColorRamp, so no lighting noise) and
+Freestyle ink lines in palette "line" colour. Objects in the "Ink" collection (whiskers, mouth line,
+highlights, blush, ribs) are drawn without outlines; everything in "Cel" gets one.
+
+Coordinates: cat faces +X, Z is up, camera looks along +Y. Ground (or window top) is z = 0.
+Frames are 256x256 px (@2x of a 128 pt sprite); ink is 4 px (= 2 pt on screen).
+"""
+import bpy, bmesh, json, math, os, sys
+from mathutils import Vector, Quaternion, Euler
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PAL = json.load(open(os.path.join(HERE, "palette.json")))
+
+RES = 256
+ORTHO = 1.6
+CAM_Z = 0.62                      # frame centre height; ground lands ~29 px above the bottom
+LINE_PX = 4
+LIGHT = Vector((-0.45, -0.55, 0.70)).normalized()   # upper-left-front, fixed in screen space
+YAW = -32.0                       # 3/4 view: nose turned toward the camera
+
+
+# ---------------------------------------------------------------- colour + materials
+def lin(h):
+    h = h.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple((x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4) for x in c) + (1.0,)
+
+
+def cel_mat(name, pair, thr=0.32):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    dot.inputs[1].default_value = LIGHT
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    e = ramp.color_ramp.elements
+    e[0].position, e[0].color = 0.0, lin(pair[1])
+    e[1].position, e[1].color = thr, lin(pair[0])
+    em = nt.nodes.new("ShaderNodeEmission")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(geo.outputs["Normal"], dot.inputs[0])
+    nt.links.new(dot.outputs["Value"], ramp.inputs[0])
+    nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    return m
+
+
+def flat_mat(name, hexcol):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = lin(hexcol)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(em.outputs[0], out.inputs[0])
+    return m
+
+
+# ---------------------------------------------------------------- scene
+def setup_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 16
+    sc.cycles.use_denoising = False
+    sc.cycles.max_bounces = 0
+    sc.cycles.filter_width = 1.0
+    sc.render.resolution_x = sc.render.resolution_y = RES
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = True
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.look = "None"
+
+    cel = bpy.data.collections.new("Cel")
+    ink = bpy.data.collections.new("Ink")
+    sc.collection.children.link(cel)
+    sc.collection.children.link(ink)
+
+    sc.render.use_freestyle = True
+    sc.render.line_thickness_mode = "ABSOLUTE"
+    sc.render.line_thickness = 1.0
+    vl = sc.view_layers[0]
+    vl.use_freestyle = True
+    fs = vl.freestyle_settings
+    fs.crease_angle = math.radians(120)
+    ls = fs.linesets[0] if len(fs.linesets) else fs.linesets.new("Ink")
+    ls.select_by_visibility = True
+    ls.visibility = "VISIBLE"
+    ls.select_by_edge_types = True
+    ls.select_silhouette = ls.select_border = ls.select_crease = True
+    ls.select_external_contour = True
+    ls.select_by_collection = True
+    ls.collection = cel
+    ls.collection_negation = "INCLUSIVE"
+    sty = ls.linestyle or bpy.data.linestyles.new("Ink")
+    ls.linestyle = sty
+    sty.color = lin(PAL["line"])[:3]
+    sty.thickness = LINE_PX
+    sty.caps = "ROUND"
+    sty.chaining = "PLAIN"
+
+    cam_d = bpy.data.cameras.new("Cam")
+    cam_d.type = "ORTHO"
+    cam_d.ortho_scale = ORTHO
+    cam = bpy.data.objects.new("Cam", cam_d)
+    sc.collection.objects.link(cam)
+    cam.location = (0, -6, CAM_Z)
+    cam.rotation_euler = (math.radians(90), 0, 0)
+    sc.camera = cam
+    return sc, cel, ink
+
+
+# ---------------------------------------------------------------- mesh helpers
+def link(obj, coll, parent=None):
+    coll.objects.link(obj)
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def mesh_obj(name, build, mat, coll, parent=None, smooth=True):
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    build(bm)
+    if smooth:
+        for f in bm.faces:
+            f.smooth = True
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    return link(bpy.data.objects.new(name, me), coll, parent)
+
+
+def sphere(name, r, mat, coll, parent=None, segs=40, rings=20):
+    return mesh_obj(name, lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=rings, radius=r),
+                    mat, coll, parent)
+
+
+def cone(name, r, h, mat, coll, parent=None):
+    def b(bm):
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=r, radius2=0.0, depth=h)
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, h / 2))
+    return mesh_obj(name, b, mat, coll, parent, smooth=False)
+
+
+def disc(name, r, mat, coll, parent=None):
+    return mesh_obj(name, lambda bm: bmesh.ops.create_circle(bm, cap_ends=True, segments=32, radius=r),
+                    mat, coll, parent, smooth=False)
+
+
+def empty(name, coll, parent=None):
+    return link(bpy.data.objects.new(name, None), coll, parent)
+
+
+def curve(name, pts, width, mat, coll, parent=None, order=3, caps=True):
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = width / 2
+    cu.bevel_resolution = 3
+    cu.use_fill_caps = caps
+    cu.resolution_u = 8
+    sp = cu.splines.new("NURBS")
+    sp.points.add(len(pts) - 1)
+    for p, c in zip(sp.points, pts):
+        p.co = (c[0], c[1], c[2], 1.0)
+    sp.order_u = min(order, len(pts))
+    sp.use_endpoint_u = True
+    cu.materials.append(mat)
+    return link(bpy.data.objects.new(name, cu), coll, parent)
+
+
+def set_curve(obj, pts, radii=None):
+    sp = obj.data.splines[0]
+    for i, (p, c) in enumerate(zip(sp.points, pts)):
+        p.co = (c[0], c[1], c[2], 1.0)
+        p.radius = radii[i] if radii else 1.0
+
+
+INK_W = LINE_PX * ORTHO / RES       # world width of a 4 px ink stroke
+
+
+# ---------------------------------------------------------------- the cat
+VARIANTS = {
+    #           girth  length  leg_r   fur        ribs   sunken
+    "normal":    (1.00, 1.00, 0.074, "fur",     False, False),
+    "frail":     (0.80, 0.97, 0.060, "fur",     True,  True),
+    "overweight": (1.30, 1.22, 0.084, "fur",    False, False),
+    "sick":      (1.00, 1.00, 0.074, "sickFur", False, False),
+}
+
+HEAD_R = 0.275
+HEAD_S = Vector((0.98, 1.10, 0.90))
+
+
+class Cat:
+    def __init__(self, variant, cel, ink):
+        self.v = variant
+        girth, length, leg_r, fur, ribs, sunken = VARIANTS[variant]
+        self.girth, self.length, self.leg_r, self.sunken = girth, length, leg_r, sunken
+        self.cel, self.ink = cel, ink
+        M = self.M = {
+            "fur": cel_mat("fur", PAL[fur]),
+            "muzzle": cel_mat("muzzle", PAL["muzzle"] if fur == "fur" else PAL["sickFur"], 0.1),
+            "inner": cel_mat("inner", PAL["innerEar"]),
+            "nose": cel_mat("nose", PAL["nose"]),
+            "mouth": cel_mat("mouth", PAL["mouth"]),
+            "tongue": cel_mat("tongue", PAL["tongue"]),
+            "fang": cel_mat("fang", PAL["fang"]),
+            "vomit": cel_mat("vomit", PAL["vomit"]),
+            "bowl": cel_mat("bowl", PAL["bowl"]),
+            "kibble": cel_mat("kibble", PAL["kibble"]),
+            "line": flat_mat("line", PAL["line"]),
+            "eye": flat_mat("eye", PAL["eye"]),
+            "hi": flat_mat("hi", PAL["eyeHighlight"]),
+            "blush": flat_mat("blush", PAL["blush"] if fur == "fur" else PAL["sickFur"][1]),
+            "sunken": flat_mat("sunken", PAL["sunken"]),
+        }
+        self.root = empty("Root", cel)
+
+        mb = bpy.data.metaballs.new("BodyMB")
+        mb.resolution = 0.03
+        mb.render_resolution = 0.012
+        mb.threshold = 0.6
+        mb.materials.append(M["fur"])
+        self.body = link(bpy.data.objects.new("BodyMB", mb), cel, self.root)
+
+        self.torso = empty("TorsoPivot", cel, self.root)
+        self.ribs = []
+        if ribs:
+            for i, (dx, s) in enumerate(((0.07, 1.0), (0.0, 1.0), (-0.07, 0.9))):
+                pts = [(dx + 0.025 * math.sin(a) * s, 0, -0.06 * s + 0.11 * s * a / 1.3) for a in
+                       (0.0, 0.45, 0.9, 1.3)]
+                self.ribs.append(curve(f"rib{i}", pts, INK_W * 0.8, M["line"], ink, self.torso))
+
+        # tail
+        self.tail = curve("Tail", [(0, 0, 0)] * 6, 0.088, M["fur"], cel, self.root, order=4)
+        self.tail.data.bevel_resolution = 4
+
+        # head
+        self.neck = empty("Neck", cel, self.root)
+        self.neck.rotation_mode = "YXZ"   # pitch first, then turn about the body axis
+        self.headc = empty("HeadC", cel, self.neck)
+        self.headc.location = (0.07, 0, 0.12)
+        self.head = sphere("Head", HEAD_R, M["fur"], cel, self.headc, 48, 24)
+        self.head.scale = HEAD_S
+        mz = sphere("Muzzle", 0.10, M["muzzle"], ink, self.headc)
+        mz.scale = (1.15, 0.62, 0.30)
+        self.place(mz, (1, 0, -0.42), 0.97)
+        self.ears = []
+        for side in (-1, 1):
+            piv = empty(f"EarPiv{side}", cel, self.headc)
+            outer = cone(f"Ear{side}", 0.115, 0.19, M["fur"], cel, piv)
+            inner = cone(f"EarIn{side}", 0.07, 0.13, M["inner"], cel, piv)
+            inner.location = (0.0, 0, 0.012)
+            inner.rotation_euler = (0, 0, 0)
+            self.ears.append((side, piv, outer, inner))
+        nose = sphere("Nose", 0.028, M["nose"], cel, self.headc, 16, 8)
+        nose.scale = (1.3, 0.8, 0.7)
+        self.place(nose, (1, 0, -0.25), 1.04)
+
+        # face features, per side
+        self.feat = {}
+        for side in (-1, 1):
+            f = self.feat[side] = {}
+            eye = sphere(f"Eye{side}", 0.06, M["eye"], cel, self.headc, 24, 12)
+            hi = sphere(f"Hi{side}", 0.019, M["hi"], ink, self.headc, 12, 6)
+            hi2 = sphere(f"Hi2{side}", 0.009, M["hi"], ink, self.headc, 8, 4)
+            f.update(eye=eye, hi=hi, hi2=hi2)
+            f["closed"] = curve(f"Closed{side}", [(-0.05, -0.012, 0), (0, 0.016, 0), (0.05, -0.012, 0)],
+                                INK_W, M["line"], ink, self.headc)
+            f["happy"] = curve(f"Happy{side}", [(-0.045, -0.02, 0), (0, 0.025, 0), (0.045, -0.02, 0)],
+                               INK_W, M["line"], ink, self.headc, order=2)
+            sw = [(0.06 * (1 - k / 22) * math.cos(k * 0.62), 0.06 * (1 - k / 22) * math.sin(k * 0.62), 0)
+                  for k in range(22)]
+            f["swirl"] = curve(f"Swirl{side}", sw, INK_W * 0.9, M["line"], ink, self.headc, order=3)
+            f["lid"] = curve(f"Lid{side}", [(-0.06, 0.0, 0), (0, 0.006, 0), (0.06, 0.0, 0)],
+                             INK_W, M["line"], ink, self.headc)
+            f["brow_angry"] = curve(f"BrowA{side}", [(-0.05, 0.0, 0), (0.05, -0.03, 0)], INK_W, M["line"], ink,
+                                    self.headc, order=2)
+            f["brow_sad"] = curve(f"BrowS{side}", [(-0.05, -0.02, 0), (0.05, 0.02, 0)], INK_W, M["line"], ink,
+                                  self.headc, order=2)
+            f["circle"] = disc(f"Sunk{side}", 0.05, M["sunken"], ink, self.headc)
+            f["blush"] = disc(f"Blush{side}", 0.038, M["blush"], ink, self.headc)
+            f["blush"].scale = (1.4, 0.75, 1)
+        # mouths (one shown at a time)
+        self.mouth = {
+            "smile": curve("MSmile", [(-0.04, 0.012, 0), (-0.02, -0.012, 0), (0, 0.006, 0), (0.02, -0.012, 0),
+                                      (0.04, 0.012, 0)], INK_W * 0.85, M["line"], ink, self.headc, order=2),
+            "open": disc("MOpen", 0.045, M["mouth"], cel, self.headc),
+            "hiss": disc("MHiss", 0.06, M["mouth"], cel, self.headc),
+        }
+        self.tongue = sphere("Tongue", 0.03, M["tongue"], cel, self.headc, 16, 8)
+        self.tongue.scale = (1.0, 1.0, 0.45)
+        self.fangs = [cone(f"Fang{s}", 0.012, 0.03, M["fang"], cel, self.headc) for s in (-1, 1)]
+        self.place_static()
+
+        # props
+        self.bowl = mesh_obj("Bowl", self._bowl_geo, M["bowl"], cel, None)
+        self.kibble = [sphere(f"Kib{i}", 0.032, M["kibble"], cel, self.bowl, 12, 6) for i in range(6)]
+        for i, k in enumerate(self.kibble):
+            k.location = (-0.09 + 0.036 * i, 0.03 * ((i * 7) % 3 - 1), 0.075 + 0.012 * (i % 2))
+        self.blob = sphere("Vomit", 0.085, M["vomit"], cel, None, 24, 12)
+
+    @staticmethod
+    def _bowl_geo(bm):
+        # lathe a bowl profile
+        prof = [(0.11, 0.0), (0.155, 0.015), (0.175, 0.07), (0.16, 0.075), (0.13, 0.04), (0.0, 0.04)]
+        verts = [bm.verts.new((r, 0, z)) for r, z in prof]
+        for a, b in zip(verts, verts[1:]):
+            bm.edges.new((a, b))
+        bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], cent=(0, 0, 0), axis=(0, 0, 1),
+                       angle=math.tau, steps=40, use_duplicate=False)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bot = bm.verts.new((0, 0, 0.0))
+
+    # point on the head surface along a face-local direction, object oriented with +Z out of the face
+    def place(self, obj, d, lift=1.0, roll=0.0):
+        d = Vector(d).normalized()
+        p = Vector((d.x * HEAD_R * HEAD_S.x, d.y * HEAD_R * HEAD_S.y, d.z * HEAD_R * HEAD_S.z)) * lift
+        n = Vector((d.x / HEAD_S.x, d.y / HEAD_S.y, d.z / HEAD_S.z)).normalized()
+        obj.rotation_mode = "QUATERNION"
+        q = n.to_track_quat("Z", "Y")
+        if roll:
+            q = q @ Quaternion((0, 0, 1), roll)
+        obj.rotation_quaternion = q
+        obj.location = p
+        return obj
+
+    def place_static(self):
+        for side, f in self.feat.items():
+            f["blush"].location = (0, 0, 0)
+            self.place(f["blush"], (1, side * 0.95, -0.38), 1.0)
+            self.place(f["circle"], (1, side * 0.52, -0.08), 1.0)
+            f["circle"].scale = (1.15, 0.62, 1)
+        self.place(self.mouth["smile"], (1, 0, -0.40), 1.06)
+        self.place(self.mouth["open"], (1, 0, -0.46), 1.13)
+        self.mouth["open"].scale = (0.9, 0.7, 1)
+        self.place(self.mouth["hiss"], (1, 0, -0.50), 1.13)
+        self.mouth["hiss"].scale = (1.15, 0.95, 1)
+        self.place(self.tongue, (1, 0, -0.56), 1.13)
+        for s, fg in zip((-1, 1), self.fangs):
+            self.place(fg, (1, s * 0.12, -0.38), 1.14)
+            fg.rotation_quaternion = fg.rotation_quaternion @ Quaternion((1, 0, 0), math.radians(-150))
+
+    # ---------------------------------------------------------------- per-frame pose
+    def pose(self, P):
+        g, L = self.girth, self.length
+        r = self.root
+        r.location = P.get("root", (0, 0, 0))
+        r.rotation_euler = (math.radians(P.get("roll", 0)), math.radians(P.get("pitch", 0)),
+                            math.radians(P.get("yaw", YAW)))
+        sq = P.get("squash", 1.0)
+        r.scale = (1 / math.sqrt(sq), 1 / math.sqrt(sq), sq)
+
+        # torso: chest, mid, hip balls (+ belly sag for heavy cats)
+        mb = self.body.data
+        mb.elements.clear()
+        chest, hip = Vector(P["chest"]), Vector(P["hip"])
+        cx = (chest + hip) / 2
+        chest = cx + (chest - cx) * L
+        hip = cx + (hip - cx) * L
+        mid = (chest + hip) / 2 + Vector((0, 0, P.get("arch", 0.0)))
+        tr = P.get("torso_r", 0.25) * P.get("breath", 1.0)
+
+        def ball(co, rad, stiff=2.0):
+            e = mb.elements.new(type="ELLIPSOID")
+            e.co = co
+            e.radius = rad
+            e.size_x, e.size_y, e.size_z = (1.12 if g > 1.1 else 1.0), g ** 0.5, g
+            e.stiffness = stiff
+            return e
+
+        ball(chest, tr * P.get("chest_k", 1.0))
+        ball(mid, tr * 0.95)
+        ball(hip, tr * P.get("hip_k", 1.0))
+        if g > 1.1:
+            belly = mid + Vector((0, 0, -tr * 0.30))
+            e = ball(belly, tr * 0.80)
+            e.size_x = 1.3
+        # legs: chains of balls from top to paw
+        lr = self.leg_r * P.get("leg_k", 1.0)
+        for name, (top, paw) in P["legs"].items():
+            top, paw = Vector(top), Vector(paw)
+            n = 5
+            for i in range(n):
+                t = i / (n - 1)
+                co = top.lerp(paw, t)
+                rad = lr * (1.15 - 0.15 * t) + (0.012 if i == n - 1 else 0)
+                e = mb.elements.new(type="BALL")
+                e.co = co
+                e.radius = rad * 1.9
+                e.stiffness = 2.0
+            for k in range(P.get("haunch", {}).get(name, 0)):
+                pass
+        for co, rad in P.get("extra_balls", []):
+            e = mb.elements.new(type="BALL")
+            e.co = co
+            e.radius = rad
+            e.stiffness = 2.0
+
+        # torso pivot (ribs) along hip->chest axis, on the near side
+        ax = chest - hip
+        self.torso.location = mid + Vector((0, -tr * 0.62 * g ** 0.5, 0))
+        self.torso.rotation_euler = (math.radians(90), -math.atan2(ax.z, ax.x), 0)
+        self.torso.rotation_euler = (0, -math.atan2(ax.z, ax.x), 0)
+        for rb in self.ribs:
+            rb.hide_render = not P.get("show_ribs", True)
+
+        # tail
+        tp = P["tail"]
+        rad = [1.0, 0.95, 0.9, 0.85, 0.8, 0.55]
+        tk = P.get("tail_puff", 1.0)
+        set_curve(self.tail, tp, [x * tk for x in rad])
+        self.tail.data.bevel_depth = 0.046 * (g ** 0.3 if g < 1 else 1.0)
+
+        # head
+        self.neck.location = P["neck"]
+        hp, hy, hr = P.get("head", (0, 0, 0))
+        hy += P.get("face", -30.0)
+        self.neck.rotation_euler = (math.radians(hr), math.radians(hp), math.radians(hy))
+
+        # ears: blend of up / back / droop directions
+        mode = P.get("ears", "up")
+        for side, piv, outer, inner in self.ears:
+            d = {"up": (0.18, side * 0.50, 0.85), "back": (-0.55, side * 0.62, 0.55),
+                 "droop": (-0.05, side * 0.88, 0.48), "alert": (0.30, side * 0.42, 0.90),
+                 "side": (-0.22, side * 0.74, 0.62)}[mode]
+            self.place(piv, d, 0.82)
+            # tilt inner cone toward the face so its colour reads
+            inner.location = (0.0, 0.0, 0.01)
+            outer.scale = inner.scale = (1, 1, 1)
+            if mode == "back":
+                outer.scale = inner.scale = (1, 1, 0.75)
+
+        # eyes
+        em = P.get("eyes", "open")
+        if self.sunken and em in ("open", "sad"):
+            em = "sunken"
+        look = P.get("look", (0.0, 0.0))
+        for side, f in self.feat.items():
+            for k in ("closed", "happy", "swirl", "lid", "brow_angry", "brow_sad", "circle"):
+                f[k].hide_render = True
+            show_eye = em in ("open", "sad", "sunken", "angry", "wide", "half", "annoyed")
+            for k in ("eye", "hi", "hi2"):
+                f[k].hide_render = not show_eye
+            ed = Vector((1, side * 0.46, 0.06))
+            sz = 1.0
+            esc = 1.0
+            if em == "wide":
+                esc = 1.25
+            if em in ("half", "sunken", "annoyed"):
+                sz = 0.55
+            if em == "angry":
+                sz = 0.6
+            f["eye"].scale = (0.78 * esc, 1.12 * sz * esc, 0.35)
+            self.place(f["eye"], ed, 0.97)
+            # highlight sits up-left of pupil centre, shifts with look
+            hd = ed + Vector((0.0, side * -0.05 + look[0] * 0.1, 0.10 * sz + look[1] * 0.1))
+            self.place(f["hi"], hd, 1.03)
+            self.place(f["hi2"], ed + Vector((0, side * 0.08, -0.08 * sz)), 1.03)
+            if em == "sad":
+                f["hi"].location += Vector((0, 0, -0.03))
+            for k in ("closed", "happy", "swirl", "lid", "brow_angry", "brow_sad"):
+                self.place(f[k], ed, 1.02)
+            if em == "closed":
+                f["closed"].hide_render = False
+            elif em == "happy":
+                f["happy"].hide_render = False
+            elif em == "swirl":
+                f["swirl"].hide_render = False
+            elif em in ("half", "sunken"):
+                f["lid"].hide_render = False
+                self.place(f["lid"], ed + Vector((0, 0, 0.03)), 1.03)
+                if em == "sunken":
+                    f["circle"].hide_render = False
+            elif em == "annoyed":
+                f["lid"].hide_render = False
+                self.place(f["lid"], ed + Vector((0, 0, 0.03)), 1.03)
+                f["brow_angry"].hide_render = False
+                self.place(f["brow_angry"], ed + Vector((0, 0, 0.14)), 1.02,
+                           roll=math.radians(14 * side))
+            elif em == "angry":
+                f["brow_angry"].hide_render = False
+                self.place(f["brow_angry"], ed + Vector((0, 0, 0.17)), 1.02,
+                           roll=math.radians(25 * side))
+            elif em == "sad":
+                f["brow_sad"].hide_render = False
+                self.place(f["brow_sad"], ed + Vector((0, 0, 0.18)), 1.02,
+                           roll=math.radians(-20 * side))
+            f["blush"].hide_render = not P.get("blush", True)
+
+        mm = P.get("mouth", "smile")
+        for k, o in self.mouth.items():
+            o.hide_render = k != mm
+        self.tongue.hide_render = not P.get("tongue", False)
+        for fg in self.fangs:
+            fg.hide_render = mm != "hiss"
+
+        # props
+        self.bowl.hide_render = not P.get("bowl", False)
+        for k in self.kibble:
+            k.hide_render = not P.get("bowl", False)
+        if P.get("bowl"):
+            self.bowl.location = P.get("bowl_at", (0.52, -0.05, 0))
+            self.bowl.rotation_euler = (math.radians(14), 0, 0)
+            self.bowl.scale = (1.35, 1.35, 1.35)
+            n_k = P.get("kibble", 6)
+            for i, k in enumerate(self.kibble):
+                k.hide_render = i >= n_k
+        b = P.get("blob")
+        self.blob.hide_render = b is None
+        if b is not None:
+            self.blob.location = b[0]
+            self.blob.scale = b[1]
+
+
+# ---------------------------------------------------------------- pose library
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def v3(a, b, t):
+    return tuple(lerp(x, y, t) for x, y in zip(a, b))
+
+
+def smooth(t):
+    return t * t * (3 - 2 * t)
+
+
+def stand_legs(gait=None, spread=0.0, paw_z=0.065, top_z=0.27, fx=0.14, bx=-0.14, lift=0.07, stride=0.10):
+    """Four legs; gait phase in turns (None = planted). Near side is -Y."""
+    legs = {}
+    for name, x, y, ph in (("FN", fx, -0.085, 0.0), ("FF", fx, 0.085, 0.5),
+                           ("BN", bx, -0.085, 0.5), ("BF", bx, 0.085, 0.0)):
+        px, pz = x + spread * (1 if x > 0 else -1), paw_z
+        if gait is not None:
+            a = math.tau * (gait + ph)
+            px += stride * math.sin(a)
+            pz += max(0.0, lift * math.cos(a))
+        legs[name] = ((x, y, top_z), (px, y * 1.15, pz))
+    return legs
+
+
+def tail_pts(base, d0, bend, wave=0.0, length=0.42, ground=False, rise=0.0):
+    """6 points from base, heading d0 degrees, curling by `bend` deg along the way.
+    Upright tails live in the XZ plane; ground tails lie in XY (curling toward the camera, -Y)."""
+    pts = [base]
+    x, y, z = base
+    ang = math.radians(d0)
+    step = length / 5
+    for i in range(5):
+        ang += math.radians(bend / 5) + math.radians(wave) * math.sin(i * 0.9)
+        if ground:
+            x += step * math.cos(ang)
+            y += step * math.sin(ang)
+            z += rise * step
+        else:
+            x += step * math.cos(ang)
+            z += step * math.sin(ang)
+        pts.append((x, y, z))
+    return pts
+
+
+def base_stand(**kw):
+    P = dict(chest=(0.12, 0, 0.30), hip=(-0.12, 0, 0.29), torso_r=0.235, neck=(0.22, 0, 0.42),
+             head=(0, 0, 0), legs=stand_legs(), tail=tail_pts((-0.27, 0.03, 0.34), 150, -95))
+    P.update(kw)
+    return P
+
+
+def sit_legs(paw_fx=0.13, back_tuck=0.0):
+    return {
+        "FN": ((0.10, -0.08, 0.34), (paw_fx, -0.095, 0.06)),
+        "FF": ((0.10, 0.08, 0.34), (paw_fx, 0.095, 0.06)),
+        "BN": ((-0.10, -0.12, 0.16), (0.02 + back_tuck, -0.13, 0.055)),
+        "BF": ((-0.10, 0.12, 0.16), (0.02 + back_tuck, 0.13, 0.055)),
+    }
+
+
+def base_sit(**kw):
+    P = dict(chest=(0.05, 0, 0.36), hip=(-0.11, 0, 0.19), torso_r=0.23, hip_k=1.12, neck=(0.07, 0, 0.53),
+             head=(0, 0, 0), legs=sit_legs(),
+             tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+    P.update(kw)
+    return P
+
+
+def loaf_legs():
+    return {
+        "FN": ((0.14, -0.08, 0.12), (0.24, -0.09, 0.05)),
+        "FF": ((0.14, 0.08, 0.12), (0.24, 0.09, 0.05)),
+        "BN": ((-0.14, -0.10, 0.12), (-0.04, -0.11, 0.05)),
+        "BF": ((-0.14, 0.10, 0.12), (-0.04, 0.11, 0.05)),
+    }
+
+
+def base_loaf(**kw):
+    P = dict(chest=(0.10, 0, 0.17), hip=(-0.14, 0, 0.17), torso_r=0.225, neck=(0.20, 0, 0.27),
+             head=(0, 0, 0), legs=loaf_legs(), leg_k=0.95,
+             tail=tail_pts((-0.24, -0.12, 0.05), 330, 40, length=0.60, ground=True))
+    P.update(kw)
+    return P
+
+
+def blink(t, at=0.85, width=0.05):
+    return abs(t - at) < width
+
+
+# Each anim: (frames, fn(t, frame) -> pose dict, loop)
+def a_run(t, f):
+    b = abs(math.sin(math.tau * t)) * 0.03
+    return base_stand(root=(0, 0, b), legs=stand_legs(gait=t, stride=0.11, lift=0.09),
+                      chest=(0.13, 0, 0.30 + b * 0.5), head=(4 * math.sin(math.tau * t), 0, 0),
+                      ears="alert",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 165, -40, wave=8 * math.sin(math.tau * t), length=0.42))
+
+
+def a_climb(t, f):
+    ph = t
+    legs = stand_legs(gait=ph, stride=0.12, lift=0.10, paw_z=0.05)
+    b = abs(math.sin(math.tau * t)) * 0.03
+    return base_stand(root=(0.30, 0, 0.42 + b), pitch=-90, yaw=-25, legs=legs, neck=(0.20, 0, 0.36),
+                      head=(85, 0, -60), face=0, ears="alert",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 150, -60 + 25 * math.sin(math.tau * t), length=0.36))
+
+
+def a_sit(t, f):
+    br = 1 + 0.025 * math.sin(math.tau * t)
+    return base_sit(breath=br, eyes="closed" if blink(t) else "open",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 10 * math.sin(math.tau * t), length=0.58, ground=True))
+
+
+def a_rest(t, f):
+    br = 1 + 0.03 * math.sin(math.tau * t)
+    return base_loaf(breath=br, eyes="closed" if blink(t, 0.5, 0.08) else "half",
+                     tail=tail_pts((-0.24, -0.12, 0.05), 330, 40 + 10 * math.sin(math.tau * t), length=0.60, ground=True))
+
+
+def a_nap(t, f):
+    br = 1 + 0.045 * math.sin(math.tau * t)
+    return base_loaf(breath=br, eyes="closed", neck=(0.22, 0, 0.21), head=(14, 0, 12),
+                     ears="back", mouth="smile",
+                     tail=tail_pts((-0.24, -0.14, 0.05), 320, 60, length=0.62, ground=True))
+
+
+def a_groom(t, f):
+    lick = math.sin(math.tau * t * 2)
+    pawz = 0.42 + 0.05 * lick
+    legs = sit_legs()
+    legs["FN"] = ((0.10, -0.08, 0.34), (0.24, -0.11, pawz))
+    return base_sit(legs=legs, head=(18 + 6 * lick, 12, -8), eyes="closed", mouth="open",
+                    tongue=lick > -0.2, ears="up")
+
+
+def a_eat(t, f):
+    chew = math.sin(math.tau * t * 2)
+    return base_stand(chest=(0.12, 0, 0.27), legs=stand_legs(top_z=0.25), neck=(0.24, 0, 0.30),
+                      head=(36 + 6 * chew, 0, 0), eyes="closed", mouth="open" if chew > 0 else "smile",
+                      bowl=True, bowl_at=(0.47, -0.06, 0.0), ears="up",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 140, -60 + 10 * chew, length=0.42))
+
+
+def a_hiss(t, f):
+    tr = 0.006 * math.sin(math.tau * t * 3)
+    legs = stand_legs(spread=0.03, top_z=0.31, paw_z=0.065)
+    return base_stand(root=(tr, 0, 0.0), chest=(0.13, 0, 0.33), hip=(-0.13, 0, 0.33), arch=0.10,
+                      legs=legs, neck=(0.22, 0, 0.40), head=(-8, -6, 0), eyes="angry", mouth="hiss",
+                      ears="back", tail_puff=1.6,
+                      tail=tail_pts((-0.27, 0.03, 0.40), 95, -30, wave=5 * math.sin(math.tau * t * 2),
+                                    length=0.42))
+
+
+def a_sad(t, f):
+    br = 1 + 0.015 * math.sin(math.tau * t)
+    return base_sit(breath=br, head=(18, 0, 6), eyes="sad", ears="droop", mouth="smile", blush=False,
+                    tail=tail_pts((-0.24, 0.0, 0.05), 180, 25, length=0.44, ground=True))
+
+
+def a_sick_idle(t, f):
+    sway = math.sin(math.tau * t)
+    return base_loaf(root=(0.01 * sway, 0, 0), head=(10, 0, 6 * sway), eyes="swirl", ears="droop",
+                     mouth="open", blush=False,
+                     tail=tail_pts((-0.30, -0.02, 0.05), 180, 120, length=0.46, ground=True))
+
+
+def a_vomit(t, f):
+    # 0-.45 heave (squash), .45-.8 blob comes out and falls, .8-1 recover
+    heave = math.sin(min(t / 0.45, 1) * math.pi * 3) * (1 if t < 0.45 else 0)
+    k = smooth(min(max((t - 0.45) / 0.35, 0), 1))
+    rec = smooth(min(max((t - 0.8) / 0.2, 0), 1))
+    neck = v3((0.24, 0, 0.36), (0.28, 0, 0.30), 1 - rec if t > 0.4 else min(t / 0.4, 1))
+    blob = None
+    if 0.45 <= t < 0.98:
+        mouth = Vector((0.55, -0.08, 0.30))
+        ground = Vector((0.58, -0.08, 0.035))
+        pos = mouth.lerp(ground, k * k)
+        s = 0.5 + 0.5 * k
+        blob = (pos, (s * (1 + 0.6 * k), s, s * (1 - 0.45 * k)))
+    return base_stand(squash=1 - 0.05 * heave, chest=(0.12, 0, 0.27), arch=0.05 + 0.03 * heave,
+                      legs=stand_legs(top_z=0.25), neck=neck, head=(30, 0, 0), eyes="swirl",
+                      mouth="hiss" if 0.4 < t < 0.8 else "open", ears="droop", blush=False, blob=blob,
+                      tail=tail_pts((-0.27, 0.03, 0.30), 200, 30, length=0.42))
+
+
+def a_fall(t, f):
+    w = math.sin(math.tau * t) * 0.02
+    legs = {
+        "FN": ((0.12, -0.085, 0.27), (0.26 + w, -0.12, 0.14)),
+        "FF": ((0.12, 0.085, 0.27), (0.24 - w, 0.12, 0.12)),
+        "BN": ((-0.12, -0.085, 0.27), (-0.26 - w, -0.12, 0.14)),
+        "BF": ((-0.12, 0.085, 0.27), (-0.24 + w, 0.12, 0.12)),
+    }
+    return base_stand(root=(0, 0, 0.05), legs=legs, eyes="wide", ears="alert", mouth="open",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 80, -20, wave=10 * math.sin(math.tau * t)))
+
+
+def a_happy(t, f):
+    s = math.sin(math.tau * t)
+    return base_sit(head=(-10, 6, -10 + 4 * s), eyes="happy", mouth="smile", ears="up",
+                    tail=tail_pts((-0.25, 0.02, 0.10), 110, -70 + 15 * s, length=0.45))
+
+
+def a_leap(t, f):
+    """Mid-air stretch: front legs reaching, hind legs trailing, tail streaming."""
+    w = math.sin(math.tau * t) * 0.015
+    legs = {
+        "FN": ((0.13, -0.085, 0.28), (0.36 + w, -0.10, 0.20)),
+        "FF": ((0.13, 0.085, 0.28), (0.33 + w, 0.10, 0.17)),
+        "BN": ((-0.13, -0.085, 0.27), (-0.36 - w, -0.10, 0.17)),
+        "BF": ((-0.13, 0.085, 0.27), (-0.33 - w, 0.10, 0.14)),
+    }
+    return base_stand(root=(0, 0, 0.04), chest=(0.15, 0, 0.30), hip=(-0.15, 0, 0.28), legs=legs,
+                      head=(-6, 0, 0), ears="side", eyes="open", mouth="smile",
+                      tail=tail_pts((-0.28, 0.03, 0.30), 172, 12 + 10 * math.sin(math.tau * t), length=0.44))
+
+
+SCRAMBLE_ROOT = (0.30, 0.0, 0.30)
+SCRAMBLE_LEDGE = (0.30, 0.62)          # window top corner (x, z) the front paws hook over
+
+
+def a_scramble(t, f):
+    """Hanging from a window corner: front paws hooked over the top, hind legs kicking the side."""
+    k = math.sin(math.tau * t)
+    k2 = math.sin(math.tau * t + math.pi)
+    # cat-local coords; root pitched nose-up, so local +x is world up and local -z is toward the wall
+    legs = {
+        "FN": ((0.16, -0.085, 0.24), (0.36, -0.10, -0.10)),
+        "FF": ((0.16, 0.085, 0.24), (0.36, 0.10, -0.08)),
+        "BN": ((-0.12, -0.10, 0.22), (-0.12 + 0.08 * k, -0.11, 0.03 + 0.03 * max(0, k))),
+        "BF": ((-0.12, 0.10, 0.22), (-0.12 + 0.08 * k2, 0.11, 0.03 + 0.03 * max(0, k2))),
+    }
+    return base_stand(root=(SCRAMBLE_ROOT[0], 0, SCRAMBLE_ROOT[2] + 0.012 * k), pitch=-90, yaw=-25,
+                      legs=legs, neck=(0.24, 0, 0.34), head=(80, 0, -55), face=0, ears="side",
+                      eyes="wide", mouth="open",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 160 + 25 * k, -40, length=0.40))
+
+
+def a_glare(t, f):
+    """Settled after a bumpy ride: sits and gives the viewer an unimpressed look."""
+    s = math.sin(math.tau * t)
+    return base_sit(head=(4, 0, -6), face=-62, eyes="annoyed", mouth="smile", ears="side", blush=False,
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 18 * s, length=0.58, ground=True))
+
+
+def a_wiggle(t, f):
+    """Hunting crouch before a pounce: chest low, rump up and wiggling, tail tip twitching."""
+    w = math.sin(math.tau * t * 2)
+    legs = {
+        "FN": ((0.12, -0.085, 0.19), (0.24, -0.10, 0.06)),
+        "FF": ((0.12, 0.085, 0.19), (0.22, 0.10, 0.06)),
+        "BN": ((-0.14 + 0.03 * w, -0.09, 0.32 + 0.02 * w), (-0.13, -0.10, 0.06)),
+        "BF": ((-0.14 - 0.03 * w, 0.09, 0.32 - 0.02 * w), (-0.13, 0.10, 0.06)),
+    }
+    return base_stand(chest=(0.13, 0, 0.16), hip=(-0.13 + 0.03 * w, 0.02 * w, 0.37 + 0.02 * abs(w)), legs=legs,
+                      neck=(0.23, 0, 0.21), head=(-8, 0, 0), ears="alert", eyes="wide", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 175, -15, wave=14 * math.sin(math.tau * t * 3),
+                                    length=0.44))
+
+
+
+# ---------------------------------------------------------------- hunting stances
+def a_crouch(t, f):
+    """Hunting freeze: belly low, eyes locked, only the tail tip twitches."""
+    tw = math.sin(math.tau * t * 2)
+    legs = {
+        "FN": ((0.12, -0.085, 0.16), (0.25, -0.10, 0.06)),
+        "FF": ((0.12, 0.085, 0.16), (0.23, 0.10, 0.06)),
+        "BN": ((-0.14, -0.09, 0.24), (-0.10, -0.10, 0.06)),
+        "BF": ((-0.14, 0.09, 0.24), (-0.10, 0.10, 0.06)),
+    }
+    return base_stand(chest=(0.13, 0, 0.15), hip=(-0.13, 0, 0.27), legs=legs, neck=(0.23, 0, 0.19),
+                      head=(-6, 0, 0), ears="alert", eyes="wide", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.20), 185, 10 + 12 * tw, length=0.44))
+
+
+def a_stalk(t, f):
+    """Low, slow creep toward prey."""
+    legs = stand_legs(gait=t, stride=0.07, lift=0.04, top_z=0.20, paw_z=0.062)
+    b = abs(math.sin(math.tau * t)) * 0.008
+    return base_stand(root=(0, 0, b), chest=(0.13, 0, 0.19), hip=(-0.13, 0, 0.23), legs=legs,
+                      neck=(0.23, 0, 0.22), head=(-4, 0, 0), ears="alert", eyes="wide", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.22), 182, 6 + 6 * math.sin(math.tau * t), length=0.44))
+
+
+# ---------------------------------------------------------------- idle repertoire
+def phase(t, a, b):
+    """0 before a, ramps to 1 at b (smoothstep)."""
+    return smooth(min(max((t - a) / max(b - a, 1e-6), 0), 1))
+
+
+def a_stretch(t, f):
+    """Play-bow stretch with a yawn: front legs reach out, rump goes up, then back to standing."""
+    k = phase(t, 0.0, 0.3) * (1 - phase(t, 0.75, 1.0))
+    legs = {
+        "FN": ((0.12, -0.085, lerp(0.27, 0.13, k)), (lerp(0.15, 0.42, k), -0.10, 0.06)),
+        "FF": ((0.12, 0.085, lerp(0.27, 0.13, k)), (lerp(0.15, 0.40, k), 0.10, 0.06)),
+        "BN": ((-0.14, -0.09, lerp(0.27, 0.33, k)), (-0.14, -0.10, 0.065)),
+        "BF": ((-0.14, 0.09, lerp(0.27, 0.33, k)), (-0.14, 0.10, 0.065)),
+    }
+    yawn = phase(t, 0.3, 0.45) * (1 - phase(t, 0.65, 0.75))
+    return base_stand(chest=(0.13, 0, lerp(0.30, 0.15, k)), hip=(-0.13, 0, lerp(0.29, 0.36, k)), legs=legs,
+                      neck=(0.24, 0, lerp(0.42, 0.22, k)), head=(lerp(0, -22, yawn), 0, 0),
+                      eyes="closed" if yawn > 0.2 else "open", mouth="hiss" if yawn > 0.3 else "smile",
+                      ears="side" if k > 0.5 else "up",
+                      tail=tail_pts((-0.27, 0.03, lerp(0.34, 0.40, k)), lerp(150, 100, k), -60, length=0.44))
+
+
+def a_yawn(t, f):
+    """Sitting yawn: head tips back, mouth opens wide, eyes squeeze shut."""
+    y = phase(t, 0.15, 0.4) * (1 - phase(t, 0.7, 0.9))
+    return base_sit(head=(lerp(0, -24, y), 0, lerp(0, 6, y)), eyes="closed" if y > 0.15 else "open",
+                    mouth="hiss" if y > 0.35 else ("open" if y > 0.1 else "smile"), tongue=y > 0.5,
+                    ears="side" if y > 0.5 else "up",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_scratch(t, f):
+    """Scratching behind the ear with the near hind foot (fast kicks), head tilted into it."""
+    kick = math.sin(math.tau * t * 4)
+    legs = sit_legs()
+    legs["BN"] = ((-0.06, -0.20, 0.18), (0.14 + 0.02 * kick, -0.38, 0.50 + 0.035 * kick))
+    return base_sit(legs=legs, head=(8, 0, 22), eyes="closed", ears="side", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_roll(t, f):
+    """Rolled onto the back, paws up and batting lazily."""
+    w = math.sin(math.tau * t)
+    w2 = math.sin(math.tau * t + 1.7)
+    legs = {
+        "FN": ((0.12, -0.085, 0.27), (0.22 + 0.03 * w, -0.10, -0.06 + 0.03 * w)),
+        "FF": ((0.12, 0.085, 0.27), (0.20 + 0.03 * w2, 0.10, -0.08 + 0.03 * w2)),
+        "BN": ((-0.13, -0.09, 0.27), (-0.22, -0.11, -0.06 + 0.03 * w2)),
+        "BF": ((-0.13, 0.09, 0.27), (-0.20, 0.11, -0.07 + 0.03 * w)),
+    }
+    return base_stand(root=(0, 0, 0.52), roll=180, legs=legs, neck=(0.22, 0, 0.36),
+                      head=(20, 0, 180 + 8 * w), face=30, eyes="happy", ears="side", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 200, 20 * w, length=0.42))
+
+
+def a_knead(t, f):
+    """Making biscuits: front paws press alternately, eyes blissfully shut, gentle sway."""
+    a = math.sin(math.tau * t * 2)
+    legs = sit_legs(paw_fx=0.20)
+    legs["FN"] = ((0.10, -0.08, 0.32), (0.21, -0.095, 0.06 + 0.06 * max(0, a)))
+    legs["FF"] = ((0.10, 0.08, 0.32), (0.19, 0.095, 0.06 + 0.06 * max(0, -a)))
+    return base_sit(legs=legs, chest=(0.07, 0, 0.33), head=(10 + 3 * a, 0, 3 * a), eyes="happy",
+                    ears="side", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 6 * a, length=0.58, ground=True))
+
+
+def a_lookaround(t, f):
+    """Sitting, glancing left and right with pauses; one ear swivels."""
+    keys = [(0.0, 0), (0.15, 0), (0.25, 30), (0.45, 30), (0.55, -35), (0.8, -35), (0.9, 0), (1.0, 0)]
+    yaw = 0.0
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t0 <= t <= t1:
+            yaw = lerp(v0, v1, smooth((t - t0) / (t1 - t0)))
+    return base_sit(head=(0, yaw, 0), eyes="closed" if blink(t, 0.5, 0.025) else "open",
+                    ears="alert" if abs(yaw) > 15 else "up",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 10 * math.sin(math.tau * t), length=0.58,
+                                  ground=True))
+
+
+def a_sneeze(t, f):
+    """Build-up (head back, squint) then a sharp forward sneeze and a little head shake."""
+    up = phase(t, 0.05, 0.45)
+    snap = phase(t, 0.45, 0.52) * (1 - phase(t, 0.6, 0.85))
+    shake = math.sin(math.tau * t * 6) * phase(t, 0.6, 0.65) * (1 - phase(t, 0.8, 0.9))
+    pitch = lerp(0, -18, up) * (1 - phase(t, 0.45, 0.5)) + 24 * snap
+    return base_sit(head=(pitch, 0, 10 * shake), eyes="closed" if 0.2 < t < 0.85 else "open",
+                    mouth="open" if 0.25 < t < 0.55 else "smile", ears="side" if snap > 0.3 else "up",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_slowblink(t, f):
+    """The cat 'I love you': faces the viewer and blinks very slowly."""
+    k = phase(t, 0.2, 0.45) * (1 - phase(t, 0.65, 0.9))
+    eyes = "open" if k < 0.25 else ("half" if k < 0.75 else "closed")
+    return base_sit(head=(4, 0, -4), face=-64, eyes=eyes, ears="up", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_sploot(t, f):
+    """Flat on the belly, hind legs stretched straight back, chin down."""
+    br = 1 + 0.03 * math.sin(math.tau * t)
+    legs = {
+        "FN": ((0.14, -0.08, 0.11), (0.28, -0.09, 0.045)),
+        "FF": ((0.14, 0.08, 0.11), (0.27, 0.09, 0.045)),
+        "BN": ((-0.12, -0.09, 0.10), (-0.40, -0.10, 0.045)),
+        "BF": ((-0.12, 0.09, 0.10), (-0.39, 0.10, 0.045)),
+    }
+    return base_loaf(breath=br, legs=legs, chest=(0.10, 0, 0.14), hip=(-0.12, 0, 0.13), neck=(0.22, 0, 0.18),
+                     head=(10, 0, 0), eyes="half", ears="side",
+                     tail=tail_pts((-0.28, 0.0, 0.06), 180, 8 * math.sin(math.tau * t), length=0.46, ground=True))
+
+
+def a_chatter(t, f):
+    """Watching something up high (a bird?): eyes wide, jaw chattering, tail lashing."""
+    c = int(t * 24 * 2) % 2
+    return base_sit(head=(-24, 0, 0), eyes="wide", ears="alert", mouth="open" if c else "smile",
+                    look=(0, 0.4),
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 22 * math.sin(math.tau * t * 3), length=0.58,
+                                  ground=True))
+
+
+# name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
+WEIGHTS = ("normal", "frail", "overweight")
+ANIMS = {
+    "run": (12, a_run, WEIGHTS),
+    "climb": (12, a_climb, WEIGHTS),
+    "sit": (48, a_sit, WEIGHTS),
+    "rest": (48, a_rest, WEIGHTS),
+    "nap": (48, a_nap, WEIGHTS),
+    "groom": (24, a_groom, WEIGHTS),
+    "eat": (16, a_eat, WEIGHTS),
+    "hiss": (12, a_hiss, WEIGHTS),
+    "sad": (24, a_sad, WEIGHTS),
+    "fall": (8, a_fall, WEIGHTS),
+    "happy": (12, a_happy, WEIGHTS),
+    "leap": (8, a_leap, WEIGHTS),
+    "scramble": (12, a_scramble, WEIGHTS),
+    "glare": (24, a_glare, WEIGHTS),
+    "wiggle": (12, a_wiggle, WEIGHTS),
+    "crouch": (24, a_crouch, WEIGHTS),
+    "stalk": (16, a_stalk, WEIGHTS),
+    "stretch": (48, a_stretch, WEIGHTS),
+    "yawn": (36, a_yawn, WEIGHTS),
+    "scratch": (24, a_scratch, WEIGHTS),
+    "roll": (36, a_roll, WEIGHTS),
+    "knead": (24, a_knead, WEIGHTS),
+    "lookaround": (72, a_lookaround, WEIGHTS),
+    "sneeze": (30, a_sneeze, WEIGHTS),
+    "slowblink": (48, a_slowblink, WEIGHTS),
+    "sploot": (48, a_sploot, WEIGHTS),
+    "chatter": (24, a_chatter, WEIGHTS),
+    "sick": (24, a_sick_idle, ("sick",)),
+    "vomit": (36, a_vomit, ("sick",)),
+}
+
+
+def render_props(out):
+    """Poop prop (single frame)."""
+    sc, cel, ink = setup_scene()
+    m = cel_mat("poop", PAL["poop"])
+    for i, (r, z, sx) in enumerate(((0.11, 0.06, 1.25), (0.085, 0.14, 1.15), (0.06, 0.205, 1.0))):
+        o = sphere(f"P{i}", r, m, cel)
+        o.location = (0, 0, z)
+        o.scale = (sx, sx, 0.8)
+    tip = cone("Ptip", 0.035, 0.07, m, cel)
+    tip.location = (0.01, 0, 0.235)
+    tip.rotation_euler = (0, math.radians(15), 0)
+    sc.camera.data.ortho_scale = 0.8
+    sc.camera.location = (0, -6, 0.32)
+    sc.render.resolution_x = sc.render.resolution_y = 128
+    sc.render.filepath = os.path.join(out, "props", "poop.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    out = argv[0] if argv else os.environ.get("KICI_RENDERS", "build/renders")
+    only = argv[1].split(",") if len(argv) > 1 and argv[1] != "all" else list(ANIMS) + ["props"]
+    vonly = argv[2].split(",") if len(argv) > 2 and argv[2] != "all" else None
+    max_frames = None
+    if "--frames" in argv:
+        max_frames = int(argv[argv.index("--frames") + 1])
+    if "props" in only:
+        render_props(out)
+    variants = sorted({v for a in only if a in ANIMS for v in ANIMS[a][2]})
+    for v in variants:
+        if vonly and v not in vonly:
+            continue
+        sc, cel, ink = setup_scene()
+        cat = Cat(v, cel, ink)
+        for name in only:
+            if name not in ANIMS or v not in ANIMS[name][2]:
+                continue
+            n, fn, _ = ANIMS[name]
+            frames = range(n) if max_frames is None else range(0, n, max(1, n // max_frames))
+            for f in frames:
+                cat.pose(fn(f / n, f))
+                sc.render.filepath = os.path.join(out, f"{name}_{v}", f"{f:03d}.png")
+                bpy.ops.render.render(write_still=True)
+            print(f"[kici] rendered {name}_{v}: {n} frames", flush=True)
+
+
+if __name__ == "__main__":
+    main()
