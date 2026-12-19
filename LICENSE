@@ -2,9 +2,6 @@ MIT License
 
 Copyright (c) 2026 Scott Stanley
 
-This license covers the source code of kici: Sources/, Tests/, scripts/, Support/, Package.swift
-and art/pack_sheets.py. It does NOT cover the kici character or its art; see ART-LICENSE.md.
-
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
