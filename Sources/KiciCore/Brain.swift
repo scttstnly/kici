@@ -20,6 +20,8 @@ public struct WorldSnapshot: Sendable {
     public var windows: [TrackedWindow]
     /// Mouse location (global Cocoa coordinates), for hunting.
     public var cursor: CGPoint?
+    /// True while her perch window is being tracked every frame (a drag), so its velocity is real.
+    public var perchTracked = false
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -41,6 +43,14 @@ public struct WorldSnapshot: Sendable {
     }
 }
 
+public enum BrainEvent: Equatable, Sendable {
+    case dropped(height: CGFloat)    // landed after being carried and let go
+    case flung(speed: CGFloat)       // launched off a window that stopped suddenly, now landed
+    case rubbed                      // cheek rub done: petting bonus window opens
+    case greeted(hungry: Bool)
+    case giftOffered, giftAccepted, giftBatted
+}
+
 public struct BrainOutput: Equatable, Sendable {
     public var anim: String
     public var variant: String
@@ -54,6 +64,10 @@ public struct BrainOutput: Equatable, Sendable {
     /// Window she is standing/hanging/climbing on, if any.
     public var perchWindowID: Int?
     public var hunting: Bool
+    public var held = false
+    public var events: [BrainEvent] = []
+    /// The gift toy's base point, if one is out.
+    public var toy: CGPoint?
 }
 
 public final class PetBrain {
@@ -74,6 +88,10 @@ public final class PetBrain {
         /// Near miss: hanging from a window's top corner, scrambling up.
         case hang(windowID: Int, cornerOffset: CGFloat, catOnLeft: Bool, until: Date)
         case air(vx: CGFloat, vy: CGFloat)
+        /// Carried by the scruff (position = the scruff point, under the cursor).
+        case held
+        /// Sick: climbing slowly down a window's side edge, then dropping the last bit.
+        case descend(Wall, stopY: CGFloat)
     }
 
     public struct Tuning: Sendable {
@@ -112,6 +130,18 @@ public final class PetBrain {
         public var approachGap: CGFloat = 55         // stop this short of the cursor
         public var stalkSpeed: CGFloat = 70
         public var runAbove: CGFloat = 220           // further than this: run instead of stalk
+        public var scruffDrop: CGFloat = 55            // scruff-to-paws when dangling (set from the manifest)
+        public var highDrop: CGFloat = 300             // dropped from higher than this: glare
+        public var gentleDrop: CGFloat = 60            // set down from lower than this: happy
+        public var flingSpeed: CGFloat = 1300          // window stopping from this speed launches her
+        public var rubStill: Double = 2.0              // cursor parked this long next to her: cheek rub
+        public var rubCooldown: Double = 30
+        public var rubBonus: Double = 6                // seconds after the rub that petting counts double
+        public var giftEvery: ClosedRange<Double> = 1200...2400
+        public var giftAffection: Double = 0.7
+        public var giftPatience: Double = 60           // then she bats it away
+        public var mopeSpeed: CGFloat = 45
+        public var mopeEvery: ClosedRange<Double> = 8...16
         public var vomitEvery: Double = 9
         public var vomitDuration: Double = 1.5
         public init() {}
@@ -157,6 +187,24 @@ public final class PetBrain {
     private var perchRect: CGRect?
     private var perchMovedAt: Date?
     private var riding = false
+    private var events: [BrainEvent] = []
+    private enum Landing { case drop(fromY: CGFloat), fling(speed: CGFloat) }
+    private var landing: Landing?
+    private var perchVel = CGVector.zero
+    private var perchSampleAt: Date?
+    private var lastCursor: CGPoint?
+    private var cursorStillSince: Date?
+    private var rubTarget: CGFloat?
+    private var rubCooldownUntil: Date?
+    private var rubBonusUntil: Date?
+    private var pendingGreet: (anim: String, hungry: Bool, until: Date)?
+    private var nextGiftAt: Date?
+    private struct Toy { var windowID: Int; var offset: CGFloat; var air: CGVector?; var pos: CGPoint
+                         var offeredAt: Date; var batted = false; var removeAt: Date? }
+    private var toy: Toy?
+    private var batPending = false
+    private var nextMopeAt: Date?
+    private var mopeTarget: CGFloat?
     private var cachedMap: SurfaceMap?
     private var cachedWindows: [TrackedWindow] = []
     private let random: (ClosedRange<Double>) -> Double
@@ -198,10 +246,57 @@ public final class PetBrain {
     /// Make her bored right now (debug/test hook).
     public func forceBored(now: Date) { boredAt = now }
 
+    // MARK: - interactions
+
+    /// Carry her: call every frame with the scruff point under the cursor.
+    public func hold(at p: CGPoint, now: Date) {
+        if place != .held {
+            place = .held
+            hunt = nil; plan = nil; oneShot = nil; rubTarget = nil; riding = false
+            if state == .napping { napUntil = nil }
+            if state != .sick { state = .roaming }
+        }
+        position = p
+    }
+
+    public var isHeld: Bool { place == .held }
+
+    /// Let go, with the cursor's velocity (pt/s).
+    public func release(velocity v: CGVector, now: Date) {
+        guard place == .held else { return }
+        position.y -= tuning.scruffDrop
+        landing = .drop(fromY: position.y)
+        place = .air(vx: max(-900, min(900, v.dx * 0.6)), vy: max(-600, min(700, v.dy * 0.6)))
+    }
+
+    /// Petting right after a cheek rub counts double.
+    public func rubBonusActive(now: Date) -> Bool { rubBonusUntil.map { now < $0 } ?? false }
+
+    /// The user is back after a long time away.
+    public func welcomeBack(hungry: Bool, now: Date) {
+        pendingGreet = (hungry ? "glare" : "greet", hungry, now.addingTimeInterval(30))
+        if state == .napping { wake(now: now) }
+    }
+
+    public func acceptGift(now: Date) {
+        guard let t = toy, !t.batted else { return }
+        toy = nil
+        events.append(.giftAccepted)
+        if case .surface = place, state != .sick { oneShot = ("happy", now.addingTimeInterval(1.2)) }
+    }
+
+    /// Debug/test hook: offer a gift at the next opportunity.
+    public func forceGift(now: Date) { nextGiftAt = now }
+
     // MARK: - update
 
     public func update(dt rawDT: Double, now: Date, world: WorldSnapshot, metrics: PetMetrics) -> BrainOutput {
         let dt = CGFloat(min(max(rawDT, 0), 0.1))
+        events = []
+        if let c = world.cursor {
+            if let l = lastCursor, hypot(c.x - l.x, c.y - l.y) <= 3 {} else { cursorStillSince = now }
+            lastCursor = c
+        }
         let map: SurfaceMap
         if let c = cachedMap, cachedWindows == world.windows, c.screen == world.screen { map = c } else {
             map = SurfaceMap(world: world, tuning: tuning.nav)
@@ -213,7 +308,7 @@ public final class PetBrain {
         var moving = false
         var rodeThisFrame = false
 
-        if !screen.insetBy(dx: -60, dy: -60).contains(position) {   // moved to another display
+        if place != .held, !screen.insetBy(dx: -60, dy: -60).contains(position) {   // moved to another display
             position = CGPoint(x: min(max(position.x, screen.minX + 40), screen.maxX - 40), y: screen.maxY - 80)
             place = .air(vx: 0, vy: 0)
         }
@@ -234,7 +329,20 @@ public final class PetBrain {
             idleSince = now
         }
 
+        updateToy(map: map, now: now, dt: dt)
+
         switch place {
+        case .held:
+            facingRight = true
+
+        case .descend(let wall, let stopY):
+            guard let r = map.rects[wall.windowID] else { fall(); break }
+            position.x = wall.edgeIsMin ? r.minX : r.maxX
+            facingRight = wall.catOnLeft
+            position.y -= tuning.mopeSpeed * 1.4 * dt
+            moving = true
+            if position.y <= stopY { place = .air(vx: 0, vy: 0) }
+
         case .air(let vx, var vy):
             vy -= tuning.gravity * dt
             let ny = position.y + vy * dt
@@ -284,6 +392,8 @@ public final class PetBrain {
             state = .climbing
             facingRight = wall.catOnLeft
             position.x = wall.edgeIsMin ? r.minX : r.maxX
+            // a window slid in front of the edge: she loses her grip
+            guard map.edgeVisible(wall.windowID, x: position.x, from: position.y - 20, to: top) else { fall(); break }
             position.y += tuning.nav.climbSpeed * speedK * dt
             moving = true
             if position.y >= top - 6 {
@@ -315,33 +425,60 @@ public final class PetBrain {
                 guard let r = map.rects[id], let top = map.perchY(id) else { fall(); break }
                 let x = r.minX + offset
                 guard x >= r.minX - 8, x <= r.maxX + 8 else { fall(); break }
-                if perchID == id, let last = perchRect, last != r {
-                    perchMovedAt = now
-                    rodeThisFrame = true
-                    if !riding {
-                        riding = true
-                        hunt = nil
-                        if state == .napping { wake(now: now) }
+                if perchID == id, let last = perchRect {
+                    let d = CGVector(dx: r.minX - last.minX, dy: r.maxY - last.maxY)
+                    if last != r {
+                        perchMovedAt = now
+                        rodeThisFrame = true
+                        if let at = perchSampleAt, abs(d.dx) + abs(d.dy) > 0.5 {
+                            let span = max(now.timeIntervalSince(at), 1.0 / 120)
+                            let v = CGVector(dx: d.dx / span, dy: d.dy / span)
+                            perchVel = CGVector(dx: perchVel.dx * 0.4 + v.dx * 0.6, dy: perchVel.dy * 0.4 + v.dy * 0.6)
+                        }
+                        perchSampleAt = now
+                        if !riding {
+                            riding = true
+                            hunt = nil; rubTarget = nil
+                            if state == .napping { wake(now: now) }
+                        }
+                    } else if riding, world.perchTracked, let at = perchSampleAt, now.timeIntervalSince(at) < 0.15,
+                              hypot(perchVel.dx, perchVel.dy) > tuning.flingSpeed {
+                        // the window stopped dead; she keeps going
+                        let speed = hypot(perchVel.dx, perchVel.dy)
+                        position = CGPoint(x: x, y: top)
+                        place = .air(vx: max(-1200, min(1200, perchVel.dx * 0.7)), vy: max(perchVel.dy * 0.7, 0) + 320)
+                        landing = .fling(speed: speed)
+                        riding = false; perchVel = .zero; perchSampleAt = nil
+                        perchID = nil; perchRect = nil
+                        moving = true
+                        break
                     }
+                } else {
+                    perchVel = .zero; perchSampleAt = nil
                 }
                 perchID = id; perchRect = r
                 position = CGPoint(x: x, y: top)
             }
             if riding, let m = perchMovedAt, now.timeIntervalSince(m) >= tuning.settleDelay {
                 riding = false
+                perchVel = .zero; perchSampleAt = nil
                 if !sick { oneShot = ("glare", now.addingTimeInterval(tuning.glareDuration)) }
                 boredAt = nil
                 idleSince = now
             }
-            guard !riding, !sick, oneShot == nil, state != .napping else { break }
+            guard !riding, oneShot == nil, state != .napping else { break }
+            if sick {
+                moving = sickBehaviour(id: id, map: map, now: now, dt: dt)
+                break
+            }
             moving = surfaceBehaviour(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK,
-                                      sad: metrics.isSad)
+                                      sad: metrics.isSad, affection: metrics.affection)
         }
 
         let perch: Int? = {
             switch place {
             case .surface(let id, _): return id == 0 ? nil : id
-            case .wall(let w): return w.windowID
+            case .wall(let w), .descend(let w, _): return w.windowID
             case .hang(let id, _, _, _): return id
             default: return nil
             }
@@ -349,14 +486,15 @@ public final class PetBrain {
         return BrainOutput(anim: animName(now: now, metrics: metrics, moving: moving),
                            variant: variantName(metrics), facingRight: facingRight, position: position,
                            state: state, moving: moving, riding: riding || rodeThisFrame,
-                           perchWindowID: perch, hunting: hunt != nil)
+                           perchWindowID: perch, hunting: hunt != nil, held: place == .held,
+                           events: events, toy: toy?.pos)
     }
 
     // MARK: - on a surface
 
     /// Navigation, hunting and idling while standing on the floor or a window top. Returns "moving".
     private func surfaceBehaviour(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat,
-                                  speedK: CGFloat, sad: Bool) -> Bool {
+                                  speedK: CGFloat, sad: Bool, affection: Double) -> Bool {
         let target = world.active?.id
         if let tgt = target, tgt != id, map.rects[tgt] != nil {
             hunt = nil
@@ -365,6 +503,8 @@ public final class PetBrain {
             return navigate(from: id, to: tgt, map: map, now: now, dt: dt, speedK: speedK)
         }
         plan = nil
+        if let m = interactions(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK,
+                                sad: sad, affection: affection) { return m }
         if id != 0 {
             if hunt != nil { return huntStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) }
             if state != .idleAction { state = .resting }
@@ -493,11 +633,27 @@ public final class PetBrain {
         groomUntil = nil
         idleSince = now
         scheduleIdle(now)
+        switch landing {
+        case .drop(let fromY)?:
+            let h = fromY - s.y
+            events.append(.dropped(height: h))
+            if state != .sick {
+                if h > tuning.highDrop { oneShot = ("glare", now.addingTimeInterval(2.0)) }
+                else if h < tuning.gentleDrop { oneShot = ("happy", now.addingTimeInterval(1.0)) }
+            }
+        case .fling(let speed)?:
+            events.append(.flung(speed: speed))
+            if state != .sick {
+                oneShot = speed > 2500 ? ("hiss", now.addingTimeInterval(1.4)) : ("shake", now.addingTimeInterval(1.0))
+            }
+        case nil: break
+        }
+        landing = nil
     }
 
     private func arrived(now: Date) {
         perchID = nil; perchRect = nil
-        state = .resting
+        state = .roaming          // the idle branch decides next frame whether this is the destination
         plan = nil
         idleSince = now
         scheduleIdle(now)
@@ -505,6 +661,7 @@ public final class PetBrain {
 
     private func fall() {
         place = .air(vx: 0, vy: 0)
+        rubTarget = nil
         if state != .sick { state = .roaming }
         napUntil = nil
         groomUntil = nil
@@ -512,6 +669,174 @@ public final class PetBrain {
         hunt = nil
         plan = nil
         perchID = nil; perchRect = nil
+    }
+
+
+    // MARK: - sick
+
+    /// Sick: no climbing; shuffle and hop down window by window to the floor, then mope about.
+    private func sickBehaviour(id: Int, map: SurfaceMap, now: Date, dt: CGFloat) -> Bool {
+        hunt = nil; rubTarget = nil
+        if let v = vomitUntil, now < v { return false }          // never mid-vomit
+        if id != 0 {
+            if plan == nil || planTarget != 0 || planSurfaces != map.surfaces {
+                plan = map.plan(from: currentSurface(id, map: map), x: position.x, toWindow: 0, downOnly: true)
+                planTarget = 0
+                planSurfaces = map.surfaces
+                if plan == nil {
+                    let s = currentSurface(id, map: map)
+                    plan = [.walk(x: position.x - s.x0 < s.x1 - position.x ? s.x0 - 30 : s.x1 + 30)]
+                }
+            }
+            guard let move = plan?.first else { return false }
+            switch move {
+            case .walk(let x):
+                if abs(x - position.x) > 2 {
+                    step(toward: x, speed: tuning.mopeSpeed, dt: dt, surface: id, map: map)
+                    return true
+                }
+                plan?.removeFirst()
+            case .jump(let to, _, let wid):
+                plan?.removeFirst()
+                // a long way down: climb down the window's side instead of leaping
+                if position.y - to.y > 220, let r = map.rects[id] {
+                    let left = abs(position.x - r.minX) < abs(position.x - r.maxX)
+                    let wallX = left ? r.minX : r.maxX
+                    let stop = max(r.minY, to.y) + 24
+                    if map.edgeVisible(id, x: wallX, from: stop, to: position.y) {
+                        place = .descend(Wall(windowID: id, wallX: wallX, catOnLeft: left, edgeIsMin: left), stopY: stop)
+                        position = CGPoint(x: wallX, y: position.y - 10)
+                        facingRight = left
+                        state = .sick
+                        return true
+                    }
+                }
+                startJump(to: to, cornerX: nil, windowID: wid, allowNearMiss: false)
+                state = .sick
+                return true
+            case .climb:
+                plan = nil                                         // shouldn't happen (downOnly)
+            }
+            return false
+        }
+        plan = nil
+        if let t = mopeTarget {
+            if abs(t - position.x) > 2 {
+                step(toward: t, speed: tuning.mopeSpeed, dt: dt, surface: 0, map: map)
+                return true
+            }
+            mopeTarget = nil
+        }
+        if nextMopeAt == nil { nextMopeAt = now.addingTimeInterval(random(tuning.mopeEvery)) }
+        if let n = nextMopeAt, now >= n {
+            nextMopeAt = nil
+            let dx = CGFloat(random(60...200)) * (random(0...1) < 0.5 ? -1 : 1)
+            mopeTarget = min(max(position.x + dx, map.screen.minX + 40), map.screen.maxX - 40)
+        }
+        return false
+    }
+
+    // MARK: - interactions while idle
+
+    /// Cheek rub, welcome-back greeting and gifts. Returns nil when none of them is in charge.
+    private func interactions(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat,
+                              speedK: CGFloat, sad: Bool, affection: Double) -> Bool? {
+        let s = currentSurface(id, map: map)
+        // welcome back: greet (or glare, if she was left hungry) once she's settled
+        if let g = pendingGreet {
+            pendingGreet = nil
+            if now < g.until {
+                hunt = nil
+                if let c = world.cursor { facingRight = c.x >= position.x }
+                oneShot = (g.anim, now.addingTimeInterval(2.5))
+                events.append(.greeted(hungry: g.hungry))
+                return false
+            }
+        }
+        // cheek rub: walk up to a cursor parked next to her and bump it
+        if let t = rubTarget {
+            guard let c = world.cursor, abs(c.x - position.x) < 140 else { rubTarget = nil; return nil }
+            if abs(t - position.x) > 3 {
+                step(toward: t, speed: 110 * speedK, dt: dt, surface: id, map: map)
+                return true
+            }
+            rubTarget = nil
+            facingRight = c.x >= position.x
+            oneShot = ("headbump", now.addingTimeInterval(2.0))
+            rubBonusUntil = now.addingTimeInterval(2.0 + tuning.rubBonus)
+            rubCooldownUntil = now.addingTimeInterval(tuning.rubCooldown)
+            events.append(.rubbed)
+            return false
+        }
+        if hunt == nil, let c = world.cursor, let still = cursorStillSince,
+           now.timeIntervalSince(still) >= tuning.rubStill, now >= (rubCooldownUntil ?? .distantPast),
+           abs(c.x - position.x) < 90, c.y > position.y - 10, c.y < position.y + 120 {
+            let side: CGFloat = c.x >= position.x ? -1 : 1
+            rubTarget = min(max(c.x + side * 26, s.x0 + 10), s.x1 - 10)
+            hunt = nil
+            state = id == 0 ? .roaming : .resting
+            return false
+        }
+        // gift: a toy left by her paws, now and then, when she's very fond of you
+        if toy == nil, !sad, hunt == nil {
+            if nextGiftAt == nil { nextGiftAt = now.addingTimeInterval(random(tuning.giftEvery)) }
+            if let g = nextGiftAt, now >= g {
+                nextGiftAt = now.addingTimeInterval(random(tuning.giftEvery))
+                if affection >= tuning.giftAffection {
+                    let dir: CGFloat = facingRight ? 1 : -1
+                    let x = min(max(position.x + dir * 34, s.x0 + 10), s.x1 - 10)
+                    let off = id == 0 ? x : x - (map.rects[id]?.minX ?? 0)
+                    toy = Toy(windowID: id, offset: off, air: nil, pos: CGPoint(x: x, y: s.y), offeredAt: now)
+                    oneShot = ("greet", now.addingTimeInterval(2.5))
+                    events.append(.giftOffered)
+                    return false
+                }
+            }
+        }
+        // ignored gift: go and bat it off the edge
+        if let t = toy, !t.batted, t.air == nil, t.windowID == id,
+           now.timeIntervalSince(t.offeredAt) > tuning.giftPatience {
+            let toEdge: CGFloat = (t.pos.x - s.x0 < s.x1 - t.pos.x) ? -1 : 1
+            let stand = min(max(t.pos.x - toEdge * 30, s.x0 + 6), s.x1 - 6)
+            hunt = nil
+            if abs(stand - position.x) > 3 {
+                step(toward: stand, speed: tuning.nav.runSpeed * 0.4 * speedK, dt: dt, surface: id, map: map)
+                return true
+            }
+            facingRight = toEdge > 0
+            oneShot = ("bat", now.addingTimeInterval(0.5))
+            toy?.air = CGVector(dx: toEdge * 520, dy: 260)
+            toy?.batted = true
+            events.append(.giftBatted)
+            return false
+        }
+        return nil
+    }
+
+    private func updateToy(map: SurfaceMap, now: Date, dt: CGFloat) {
+        guard var t = toy else { return }
+        if let r = t.removeAt, now >= r { toy = nil; return }
+        if now.timeIntervalSince(t.offeredAt) > 240 && !t.batted { toy = nil; return }
+        if var v = t.air {
+            v.dy -= tuning.gravity * dt
+            let ny = t.pos.y + v.dy * dt, nx = t.pos.x + v.dx * dt
+            if v.dy <= 0, let s = map.landing(x: nx, from: t.pos.y, to: ny) {
+                t.pos = CGPoint(x: nx, y: s.y); t.air = nil
+                t.windowID = s.windowID; t.offset = s.isFloor ? nx : nx - (map.rects[s.windowID]?.minX ?? 0)
+                if t.batted { t.removeAt = now.addingTimeInterval(1.5) }
+            } else if nx < map.screen.minX - 80 || nx > map.screen.maxX + 80 {
+                toy = nil; return
+            } else {
+                t.pos = CGPoint(x: nx, y: ny); t.air = v
+            }
+        } else if t.windowID != 0 {
+            guard let r = map.rects[t.windowID], let top = map.perchY(t.windowID) else {
+                t.air = CGVector(dx: 0, dy: 0); toy = t; return
+            }
+            t.pos = CGPoint(x: r.minX + t.offset, y: top)
+            if t.pos.x < r.minX - 4 || t.pos.x > r.maxX + 4 { t.air = CGVector(dx: 0, dy: 0) }
+        }
+        toy = t
     }
 
     // MARK: - hunting the cursor
@@ -656,15 +981,18 @@ public final class PetBrain {
 
     private func animName(now: Date, metrics: PetMetrics, moving: Bool) -> String {
         switch place {
+        case .held: return "dangle"
         case .air(_, let vy): return vy > 0 ? "leap" : "fall"
         case .jump(_, _, let t, _, _, _, _, _): return t < 0.75 ? "leap" : "fall"
         case .wallLeap: return "leap"
-        case .wall: return "climb"
+        case .wall, .descend: return "climb"
         case .hang: return "scramble"
         case .surface: break
         }
+        if place == .held { return "dangle" }
         if state == .sick {
             if let v = vomitUntil, now < v { return "vomit" }
+            if moving { return "mope" }
             if let n = nextVomitAt, now >= n {
                 vomitUntil = now.addingTimeInterval(tuning.vomitDuration)
                 nextVomitAt = now.addingTimeInterval(tuning.vomitEvery)

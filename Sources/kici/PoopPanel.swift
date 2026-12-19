@@ -1,14 +1,14 @@
 import AppKit
 import QuartzCore
 
-/// The droppable mess: its own tiny panel on the floor near the pet. Click it to clear it.
+/// A small clickable prop in its own panel: the poop (click to scoop) or a gift toy (click to accept).
 final class PoopPanel {
     private let panel: OverlayPanel
     private let view: ClickView
     var onClear: (() -> Void)?
 
-    init?(library: SpriteLibrary) {
-        guard let (img, meta) = library.prop("poop") else { return nil }
+    init?(library: SpriteLibrary, prop: String = "poop") {
+        guard let (img, meta) = library.prop(prop) else { return nil }
         let size = CGFloat(Double(img.width) / library.manifest.scale)
         panel = OverlayPanel(size: CGSize(width: size, height: size))
         panel.ignoresMouseEvents = false
@@ -37,6 +37,12 @@ final class PoopPanel {
     }
 
     func hide() { panel.orderOut(nil) }
+
+    /// Follow a moving base point without the pop-in animation.
+    func move(to ground: CGPoint) {
+        if !panel.isVisible { show(at: ground); return }
+        panel.setFrameOrigin(CGPoint(x: (ground.x - view.anchor.x).rounded(), y: (ground.y - view.anchor.y).rounded()))
+    }
 
     private func clear() {
         let fade = CABasicAnimation(keyPath: "opacity")

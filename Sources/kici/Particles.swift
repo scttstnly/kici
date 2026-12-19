@@ -14,7 +14,7 @@ enum ParticleKind: CaseIterable {
         case .scribble: return CGSize(width: 44, height: 30)
         case .vein: return CGSize(width: 24, height: 24)
         case .zzz: return CGSize(width: 16, height: 16)
-        case .sparkle: return CGSize(width: 16, height: 16)
+        case .sparkle: return CGSize(width: 22, height: 22)
         }
     }
 
@@ -136,6 +136,7 @@ final class ParticleArt {
                 if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
             }
             p.closeSubpath()
+            ctx.setLineWidth(1.25)
             fillStroke(ctx, p)
         }
         return ctx.makeImage()

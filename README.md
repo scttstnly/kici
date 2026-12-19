@@ -11,7 +11,8 @@ item. Completely silent: all feedback is visual.
 
 ## Features
 - **Window-aware movement.** A surface map of every visible window top (occluded parts removed) plus the
-  floor, and a route planner over walks, jumps, side climbs and drops. Focus a window and she works her
+  floor, and a route planner over walks, jumps, side climbs and drops. She only climbs frame edges that
+  are fully visible, and loses her grip if a window slides over the edge mid-climb. Focus a window and she works her
   way there. Long jumps can near-miss into a corner scramble.
 - **Riding.** While a window she's on is dragged she follows it frame-by-frame; when it settles she glares.
 - **Hunting.** When bored and the cursor is in her window she follows it loosely, stalks, crouches and
@@ -21,6 +22,13 @@ item. Completely silent: all feedback is visual.
   10 minutes after a meal. Four meals in a day makes her sick.
 - **Idle life.** groom, stretch, yawn, ear scratch, roll over, knead, look around, sneeze, slow blink,
   sploot, chatter, nap.
+- **Interactions.** Pick her up by the scruff and drop her (a high drop earns a glare, a gentle
+  set-down a heart); fling her window and she's launched when it stops (then shakes it off); park the
+  cursor next to her and she comes over for a cheek rub (petting right after counts double); come back
+  after 10+ minutes away and she greets you (or glares, if you left her hungry); when she's very fond
+  of you she brings a toy mouse: click it to accept, ignore it and she bats it off the edge.
+- **Sick.** She mopes: no climbing up, shuffles and hops down window by window (climbing down long
+  edges) to the floor, then shuffles about between bouts of vomiting.
 - **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
   No Accessibility or Screen Recording permission needed (window bounds come from CGWindowList).
 
@@ -59,7 +67,8 @@ python3 art/pack_sheets.py   # frames -> Resources/Sprites/*.png strips + sprite
 ## Debugging
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
-`scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`. Probe runs use a separate save
+`scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
+`welcome [hungry]`, `affection A`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.
 

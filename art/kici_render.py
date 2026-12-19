@@ -936,11 +936,71 @@ def a_chatter(t, f):
                                   ground=True))
 
 
+
+# ---------------------------------------------------------------- interactions
+def a_mope(t, f):
+    """Sick shuffle: slow steps, head hung low, tail dragging."""
+    legs = stand_legs(gait=t, stride=0.06, lift=0.03, top_z=0.25)
+    b = abs(math.sin(math.tau * t)) * 0.01
+    return base_stand(root=(0, 0, b), chest=(0.12, 0, 0.27), legs=legs, neck=(0.24, 0, 0.32),
+                      head=(28, 0, 6 * math.sin(math.tau * t)), ears="droop", eyes="swirl", mouth="open",
+                      blush=False, tail=tail_pts((-0.27, 0.03, 0.26), 195, 10, length=0.44))
+
+
+def a_dangle(t, f):
+    """Held up by the scruff: limp legs, swaying a little, resigned look at the viewer."""
+    sw = math.sin(math.tau * t)
+    legs = {
+        "FN": ((0.14, -0.085, 0.26), (-0.06, -0.10, 0.27 + 0.02 * sw)),
+        "FF": ((0.14, 0.085, 0.26), (-0.05, 0.10, 0.25 + 0.02 * sw)),
+        "BN": ((-0.13, -0.09, 0.26), (-0.36, -0.10, 0.27 - 0.02 * sw)),
+        "BF": ((-0.13, 0.09, 0.26), (-0.35, 0.10, 0.25 - 0.02 * sw)),
+    }
+    return base_stand(root=(0.15, 0, 0.62), pitch=-90, yaw=-25, roll=5 * sw, legs=legs,
+                      neck=(0.22, 0, 0.36), head=(85, 0, -60), face=0, ears="side", eyes="annoyed",
+                      mouth="smile", tail=tail_pts((-0.27, 0.03, 0.30), 182, 15 * sw, length=0.42))
+
+
+def a_shake(t, f):
+    """Indignant full-body shake after a rough ride, fading out."""
+    fade = 1 - phase(t, 0.55, 0.95)
+    w = math.sin(math.tau * t * 6) * fade
+    return base_sit(roll=6 * w, head=(0, 22 * w, 25 * w), eyes="closed", ears="side" if w > 0 else "up",
+                    mouth="smile", tail=tail_pts((-0.24, 0.0, 0.10), 120, -60 + 40 * w, length=0.45))
+
+
+def a_headbump(t, f):
+    """Cheek rub / head bump: pushes the head up and forward into a hand, eyes shut, twice."""
+    k = max(0.0, math.sin(math.tau * t * 2))
+    return base_sit(head=(-14 * k, 10, -16 * k), neck=(0.07 + 0.04 * k, 0, 0.53 + 0.02 * k), eyes="happy",
+                    ears="side", mouth="smile",
+                    tail=tail_pts((-0.25, 0.02, 0.10), 100, -60 + 12 * k, length=0.45))
+
+
+def a_greet(t, f):
+    """Happy greeting / proud: standing tall, tail straight up with a hooked tip, little bounce."""
+    b = abs(math.sin(math.tau * t)) * 0.015
+    return base_stand(root=(0, 0, b), head=(-10, 0, 4 * math.sin(math.tau * t)), eyes="happy", ears="up",
+                      mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 92, -10, wave=4 * math.sin(math.tau * t), length=0.46)
+                      [:4] + [(-0.25, 0.03, 0.80), (-0.19, 0.03, 0.84)])
+
+
+def a_bat(t, f):
+    """Paw swipe: near front paw lifts and bats forward fast, then returns."""
+    k = phase(t, 0.1, 0.35) * (1 - phase(t, 0.45, 0.8))
+    legs = stand_legs()
+    legs["FN"] = ((0.14, -0.085, 0.27), (lerp(0.15, 0.40, k), -0.12, lerp(0.065, 0.20, math.sin(math.pi * k))))
+    return base_stand(legs=legs, head=(lerp(0, 12, k), 0, 0), eyes="wide" if k > 0.2 else "open",
+                      ears="alert", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 150, -95 + 20 * k, length=0.42))
+
+
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
     "run": (12, a_run, WEIGHTS),
-    "climb": (12, a_climb, WEIGHTS),
+    "climb": (12, a_climb, WEIGHTS + ("sick",)),
     "sit": (48, a_sit, WEIGHTS),
     "rest": (48, a_rest, WEIGHTS),
     "nap": (48, a_nap, WEIGHTS),
@@ -948,9 +1008,9 @@ ANIMS = {
     "eat": (16, a_eat, WEIGHTS),
     "hiss": (12, a_hiss, WEIGHTS),
     "sad": (24, a_sad, WEIGHTS),
-    "fall": (8, a_fall, WEIGHTS),
+    "fall": (8, a_fall, WEIGHTS + ("sick",)),
     "happy": (12, a_happy, WEIGHTS),
-    "leap": (8, a_leap, WEIGHTS),
+    "leap": (8, a_leap, WEIGHTS + ("sick",)),
     "scramble": (12, a_scramble, WEIGHTS),
     "glare": (24, a_glare, WEIGHTS),
     "wiggle": (12, a_wiggle, WEIGHTS),
@@ -966,6 +1026,12 @@ ANIMS = {
     "slowblink": (48, a_slowblink, WEIGHTS),
     "sploot": (48, a_sploot, WEIGHTS),
     "chatter": (24, a_chatter, WEIGHTS),
+    "mope": (24, a_mope, ("sick",)),
+    "dangle": (24, a_dangle, WEIGHTS + ("sick",)),
+    "shake": (24, a_shake, WEIGHTS),
+    "headbump": (24, a_headbump, WEIGHTS),
+    "greet": (24, a_greet, WEIGHTS),
+    "bat": (12, a_bat, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }
@@ -989,6 +1055,27 @@ def render_props(out):
     bpy.ops.render.render(write_still=True)
 
 
+def render_toy(out):
+    """Toy mouse prop (single frame): lilac body, pink ears, string tail."""
+    sc, cel, ink = setup_scene()
+    body = sphere("TB", 0.10, cel_mat("toy", PAL["toy"]), cel)
+    body.location = (0, 0, 0.075); body.scale = (1.35, 0.9, 0.8)
+    nose = sphere("TN", 0.022, cel_mat("tnose", PAL["nose"]), cel, None, 12, 6)
+    nose.location = (0.135, -0.01, 0.075)
+    for i, y in enumerate((-0.05, 0.05)):
+        e = sphere(f"TE{i}", 0.04, cel_mat(f"tear{i}", PAL["innerEar"]), cel, None, 16, 8)
+        e.location = (0.06, y - 0.03, 0.15); e.scale = (0.5, 1, 1)
+    eye = sphere("TEye", 0.012, flat_mat("teye", PAL["eye"]), ink, None, 8, 4)
+    eye.location = (0.10, -0.075, 0.10)
+    curve("TT", [(-0.13, 0, 0.06), (-0.20, -0.02, 0.10), (-0.26, -0.01, 0.06), (-0.31, 0, 0.09)],
+          INK_W * 0.9, flat_mat("tt", PAL["line"]), ink)
+    sc.camera.data.ortho_scale = 0.8
+    sc.camera.location = (-0.06, -6, 0.32)
+    sc.render.resolution_x = sc.render.resolution_y = 128
+    sc.render.filepath = os.path.join(out, "props", "toy.png")
+    bpy.ops.render.render(write_still=True)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else os.environ.get("KICI_RENDERS", "build/renders")
@@ -999,6 +1086,7 @@ def main():
         max_frames = int(argv[argv.index("--frames") + 1])
     if "props" in only:
         render_props(out)
+        render_toy(out)
     variants = sorted({v for a in only if a in ANIMS for v in ANIMS[a][2]})
     for v in variants:
         if vonly and v not in vonly:

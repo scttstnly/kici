@@ -10,6 +10,8 @@ public struct SpriteManifest: Codable, Sendable {
         /// Anchor in the frame, as fractions from the bottom-left. Ground anims: paws centre.
         /// Climb: the wall line (x) at mid-body height (y).
         public var anchor: [Double]
+        /// dangle only: scruff-to-paws distance (pt), used to put her down where she hung.
+        public var dropPt: Double?
     }
     public var frameSize: Int      // px
     public var scale: Double       // px per pt

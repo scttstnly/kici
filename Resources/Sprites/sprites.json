@@ -1,5 +1,35 @@
 {
  "anims": {
+  "bat_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
   "chatter_frail": {
    "anchor": [
     0.5,
@@ -60,6 +90,16 @@
    "frames": 12,
    "loop": true
   },
+  "climb_sick": {
+   "anchor": [
+    0.7417,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_sick.png",
+   "frames": 12,
+   "loop": true
+  },
   "crouch_frail": {
    "anchor": [
     0.5,
@@ -87,6 +127,50 @@
    ],
    "cols": 24,
    "file": "crouch_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_frail": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_normal": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_overweight": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_sick": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_sick.png",
    "frames": 24,
    "loop": true
   },
@@ -150,6 +234,16 @@
    "frames": 8,
    "loop": true
   },
+  "fall_sick": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_sick.png",
+   "frames": 8,
+   "loop": true
+  },
   "glare_frail": {
    "anchor": [
     0.5,
@@ -177,6 +271,36 @@
    ],
    "cols": 24,
    "file": "glare_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_overweight.png",
    "frames": 24,
    "loop": true
   },
@@ -238,6 +362,36 @@
    "cols": 12,
    "file": "happy_overweight.png",
    "frames": 12,
+   "loop": true
+  },
+  "headbump_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_overweight.png",
+   "frames": 24,
    "loop": true
   },
   "hiss_frail": {
@@ -330,6 +484,16 @@
    "frames": 8,
    "loop": true
   },
+  "leap_sick": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_sick.png",
+   "frames": 8,
+   "loop": true
+  },
   "lookaround_frail": {
    "anchor": [
     0.5,
@@ -358,6 +522,16 @@
    "cols": 72,
    "file": "lookaround_overweight.png",
    "frames": 72,
+   "loop": true
+  },
+  "mope_sick": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_sick.png",
+   "frames": 24,
    "loop": true
   },
   "nap_frail": {
@@ -567,6 +741,36 @@
    ],
    "cols": 24,
    "file": "scratch_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_overweight.png",
    "frames": 24,
    "loop": true
   },
@@ -841,6 +1045,16 @@
    ],
    "cols": 1,
    "file": "poop.png",
+   "frames": 1,
+   "loop": false
+  },
+  "toy": {
+   "anchor": [
+    0.575,
+    0.1
+   ],
+   "cols": 1,
+   "file": "toy.png",
    "frames": 1,
    "loop": false
   }

@@ -25,6 +25,8 @@ final class PetController: ObservableObject {
     private let particles: ParticleEmitter
     private let tracker = WindowTracker()
     private let poop: PoopPanel?
+    private let toyPanel: PoopPanel?
+    private var awaySince: Date?
 
     private var world: WorldSnapshot
     private var displayLink: CADisplayLink?
@@ -48,18 +50,21 @@ final class PetController: ObservableObject {
     private var fastTrackUntil: CFTimeInterval = 0
     private var debugCursor: CGPoint?
     private var animFXDone = false
+    private var debugHold: CGPoint?
     private let probe = DebugProbe()
     private var pollCount = 0
 
     private let panelSize: CGSize
-    private let panelAnchor: CGPoint
+    private let baseAnchor: CGPoint
+    private var panelAnchor: CGPoint
     private let spritePt: CGFloat
 
     init(library: SpriteLibrary) {
         self.library = library
         spritePt = library.pointSize
         panelSize = CGSize(width: spritePt * 1.9, height: spritePt * 1.9)
-        panelAnchor = CGPoint(x: panelSize.width / 2, y: spritePt * 0.55)
+        baseAnchor = CGPoint(x: panelSize.width / 2, y: spritePt * 0.55)
+        panelAnchor = baseAnchor
 
         var m = store.load() ?? PetMetrics()
         rules.rollover(&m, now: Date())
@@ -76,8 +81,14 @@ final class PetController: ObservableObject {
         panel.contentView = view
         particles = ParticleEmitter(art: ParticleArt(palette: library.palette), host: view.fxLayer)
         poop = PoopPanel(library: library)
+        toyPanel = PoopPanel(library: library, prop: "toy")
+        if let d = library.manifest.anims["dangle_normal"]?.dropPt { brain.tuning.scruffDrop = CGFloat(d) }
 
-        view.onMouseDown = { [weak self] in self?.petTapped() }
+        view.onMouseDown = { [weak self] in self?.squash() }
+        view.onClick = { [weak self] in self?.petTapped() }
+        view.onDrag = { [weak self] p in self?.brain.hold(at: p, now: Date()) }
+        view.onDragEnd = { [weak self] v in self?.brain.release(velocity: v, now: Date()) }
+        toyPanel?.onClear = { [weak self] in self?.brain.acceptGift(now: Date()) }
         poop?.onClear = { [weak self] in self?.scoop() }
     }
 
@@ -137,8 +148,11 @@ final class PetController: ObservableObject {
         let now = Date()
         var m = metrics
         let reaction = petting.pet(at: now, metrics: &m)
+        if reaction == .loved && brain.rubBonusActive(now: now) {       // petting right after a cheek rub
+            m.affection = min(1, m.affection + PettingTracker.loveGain)
+            particles.emit(.heart, at: headPoint(dx: -14), rise: 50, drift: -12, duration: 1.2)
+        }
         metrics = m
-        squash()
         brain.wake(now: now)
         switch reaction {
         case .loved:
@@ -168,6 +182,7 @@ final class PetController: ObservableObject {
 
     private func poll() {
         world = tracker.poll(near: shown)
+        checkAway()
         if probe != nil { debugProbe() }
         var d = diagnostics
         if let a = world.active {
@@ -236,6 +251,15 @@ final class PetController: ObservableObject {
             case "snap": probe.snapshot(view.layer!)
             case "poopnow": metrics.poopDueAt = Date()
             case "bored": brain.forceBored(now: Date())
+            case "gift": brain.forceGift(now: Date())
+            case "affection": if parts.count > 1, let a = Double(parts[1]) { metrics.affection = a }
+            case "welcome": brain.welcomeBack(hungry: parts.count > 1 && parts[1] == "hungry", now: Date())
+            case "hold":
+                if parts.count == 3, let x = Double(parts[1]), let y = Double(parts[2]) { debugHold = CGPoint(x: x, y: y) }
+            case "release":
+                let vx = parts.count > 1 ? Double(parts[1]) ?? 0 : 0, vy = parts.count > 2 ? Double(parts[2]) ?? 0 : 0
+                debugHold = nil
+                brain.release(velocity: CGVector(dx: vx, dy: vy), now: Date())
             case "cursor":
                 if parts.count == 3, let x = Double(parts[1]), let y = Double(parts[2]) { debugCursor = CGPoint(x: x, y: y) }
                 else { debugCursor = nil }
@@ -274,12 +298,16 @@ final class PetController: ObservableObject {
         // While the mouse button is down (or a drag just ended) follow her perch window every frame,
         // so a dragged window carries her without the 2 Hz poll's lag.
         let t = CACurrentMediaTime()
+        world.perchTracked = false
         if let id = lastOut?.perchWindowID {
             if NSEvent.pressedMouseButtons & 1 != 0 { fastTrackUntil = t + 0.6 }
-            if t < fastTrackUntil, let f = tracker.frame(of: id) { world.update(id: id, frame: f) }
+            if t < fastTrackUntil, let f = tracker.frame(of: id) { world.update(id: id, frame: f); world.perchTracked = true }
         }
+        if let h = debugHold { brain.hold(at: h, now: now) }
         let out = brain.update(dt: dt, now: now, world: world, metrics: metrics)
         if out.state != lastOut?.state { dirty = true }
+        handle(out.events)
+        if let tp = out.toy { toyPanel?.move(to: tp) } else if toyPanel?.isShown == true { toyPanel?.hide() }
         lastOut = out
 
         // Continuous motion (running, arcs, climbing, riding a dragged window) is applied directly;
@@ -302,6 +330,11 @@ final class PetController: ObservableObject {
             sheetKey = key
             sheet = library.sheet(out.anim, variant: out.variant)
             frame = -1
+            // dangling hangs far below its anchor (the scruff): give it room in the panel
+            panelAnchor = out.anim == "dangle" ? CGPoint(x: baseAnchor.x, y: panelSize.height - spritePt * 0.35) : baseAnchor
+            CATransaction.begin(); CATransaction.setDisableActions(true)
+            view.anchorLayer.position = panelAnchor
+            CATransaction.commit()
         }
         animTime += dt
         guard let sheet else { return }
@@ -341,7 +374,7 @@ final class PetController: ObservableObject {
         var u = Double(px / spritePt) * (facingRight ? 1 : -1) + sheet.anchor.x
         let v = Double(py / spritePt) + sheet.anchor.y
         if !(0..<1).contains(u) { u = -1 }
-        let hit = u >= 0 && sheet.alpha(frame: max(frame, 0), u: u, v: v) > 40
+        let hit = view.isDragging || (u >= 0 && sheet.alpha(frame: max(frame, 0), u: u, v: v) > 40)
         if panel.ignoresMouseEvents == hit { panel.ignoresMouseEvents = !hit }
     }
 
@@ -388,16 +421,66 @@ final class PetController: ObservableObject {
         switch animName {
         case "rest", "nap", "sick", "wiggle", "crouch", "stalk", "sploot", "roll", "stretch": p.y -= spritePt * 0.22
         case "climb": p = CGPoint(x: panelAnchor.x - dir * spritePt * 0.2, y: panelAnchor.y + spritePt * 0.45)
+        case "dangle": p = CGPoint(x: panelAnchor.x + dir * spritePt * 0.12, y: panelAnchor.y + spritePt * 0.12)
+        case "mope": p.y -= spritePt * 0.15
         case "scramble": p = CGPoint(x: panelAnchor.x - dir * spritePt * 0.3, y: panelAnchor.y + spritePt * 0.2)
         default: break
         }
         return CGPoint(x: p.x + dir * dx, y: p.y + dy)
     }
 
+    // MARK: - brain events
+
+    private func handle(_ events: [BrainEvent]) {
+        for e in events {
+            switch e {
+            case .dropped(let h):
+                if h > brain.tuning.highDrop {
+                    metrics.affection = max(0, metrics.affection - 0.05)
+                    particles.emit(.smoke, at: headPoint(dx: 10), rise: 24, duration: 0.9)
+                } else if h < brain.tuning.gentleDrop {
+                    metrics.affection = min(1, metrics.affection + 0.03)
+                    particles.emit(.heart, at: headPoint(), rise: 34, duration: 1.0, startScale: 0.4, endScale: 0.8)
+                }
+                dirty = true
+            case .flung(let speed):
+                for i in 0..<3 { particles.emit(.sweat, at: headPoint(dx: CGFloat(i * 12 - 12), dy: 6), rise: 16,
+                                                drift: CGFloat(i * 10 - 10), duration: 0.8) }
+                if speed > 2500 { metrics.affection = max(0, metrics.affection - 0.05); dirty = true }
+            case .rubbed:
+                particles.emit(.heart, at: headPoint(dx: 12), rise: 30, duration: 1.0, startScale: 0.4, endScale: 0.8)
+            case .greeted(let hungry):
+                if hungry { particles.emit(.vein, at: headPoint(dx: 14, dy: 16), rise: 4, duration: 1.4, startScale: 0.3, hold: true) }
+                else { for i in 0..<2 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 16 - 8)), rise: 40, duration: 1.2) } }
+            case .giftOffered:
+                particles.emit(.sparkle, at: headPoint(dy: -4), rise: 20, duration: 0.9)
+            case .giftAccepted:
+                metrics.affection = min(1, metrics.affection + 0.1)
+                for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 44, duration: 1.2) }
+                dirty = true
+            case .giftBatted:
+                break
+            }
+        }
+    }
+
+    /// Welcome-back: the system has had no input for 10+ minutes, then input resumes.
+    private func checkAway() {
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState,
+                                                          eventType: CGEventType(rawValue: ~0)!)
+        if idle >= 600 {
+            if awaySince == nil { awaySince = Date().addingTimeInterval(-idle) }
+        } else if let since = awaySince, idle < 3 {
+            awaySince = nil
+            let away = Date().timeIntervalSince(since)
+            brain.welcomeBack(hungry: metrics.hunger < 0.3 && away > 2 * 3600, now: Date())
+        }
+    }
+
     // MARK: - feedback motion
 
     /// 120 ms squash-and-stretch: 1.1x / 0.9y back to 1.0 with ease-out, pivoting on the paws.
-    private func squash() {
+    func squash() {
         let anim = CABasicAnimation(keyPath: "transform")
         anim.fromValue = NSValue(caTransform3D: CATransform3DMakeScale(1.1, 0.9, 1))
         anim.toValue = NSValue(caTransform3D: CATransform3DIdentity)

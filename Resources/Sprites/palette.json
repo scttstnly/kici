@@ -17,6 +17,7 @@
   "bowl": ["#A8D8EA", "#7DB9D4"],
   "kibble": ["#C98B5A", "#A2683F"],
   "poop": ["#B07A52", "#87573A"],
+  "toy": ["#CFC6EE", "#A99ED6"],
   "particles": {
     "heart": "#FF8FA3",
     "sweat": "#A8D8F0",

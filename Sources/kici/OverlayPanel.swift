@@ -30,7 +30,13 @@ final class PetView: NSView {
     let anchorLayer = CALayer()
     let spriteLayer = CALayer()
     let fxLayer = CALayer()
-    var onMouseDown: (() -> Void)?
+    var onMouseDown: (() -> Void)?          // press: squash feedback
+    var onClick: (() -> Void)?              // released without dragging: a pet
+    var onDrag: ((CGPoint) -> Void)?        // dragging; screen point
+    var onDragEnd: ((CGVector) -> Void)?    // let go; velocity pt/s
+    private var downAt: CGPoint?
+    private var dragging = false
+    private var samples: [(CGPoint, TimeInterval)] = []
 
     init(size: CGSize, anchor: CGPoint, spriteSize: CGFloat) {
         super.init(frame: CGRect(origin: .zero, size: size))
@@ -60,6 +66,33 @@ final class PetView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { onMouseDown?() }
+    var isDragging: Bool { dragging }
+
+    override func mouseDown(with event: NSEvent) {
+        downAt = NSEvent.mouseLocation
+        dragging = false
+        samples = []
+        onMouseDown?()
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let p = NSEvent.mouseLocation
+        guard let d = downAt else { return }
+        if !dragging && hypot(p.x - d.x, p.y - d.y) > 6 { dragging = true }
+        guard dragging else { return }
+        samples.append((p, event.timestamp))
+        if samples.count > 6 { samples.removeFirst() }
+        onDrag?(p)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { downAt = nil; dragging = false }
+        guard dragging else { onClick?(); return }
+        var v = CGVector.zero
+        if let a = samples.first, let b = samples.last, b.1 - a.1 > 0.005 {
+            v = CGVector(dx: (b.0.x - a.0.x) / (b.1 - a.1), dy: (b.0.y - a.0.y) / (b.1 - a.1))
+        }
+        onDragEnd?(v)
+    }
     override func rightMouseDown(with event: NSEvent) {}
 }

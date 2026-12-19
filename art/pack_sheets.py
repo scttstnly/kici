@@ -40,6 +40,7 @@ for name in sorted(os.listdir(SRC)):
     for i, im in enumerate(ims):
         strip.paste(im, (i * RES, 0))
     anim = name.split("_")[0]
+    extra = {}
     if anim == "climb":
         right = 0
         for im in ims:
@@ -47,20 +48,33 @@ for name in sorted(os.listdir(SRC)):
             if bbox:
                 right = max(right, bbox[2])
         anchor = [round(right / RES - 0.02, 4), round(CLIMB_V, 4)]
+    elif anim == "dangle":
+        # anchor at the scruff: top of the silhouette, horizontally at the neck
+        top = RES
+        for im in ims:
+            bb = im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+            if bb: top = min(top, bb[1])
+        band = ims[0].getchannel("A").crop((0, top, RES, top + 24)).point(lambda a: 255 if a > 40 else 0).getbbox()
+        cx = (band[0] + band[2]) / 2 if band else RES / 2
+        sv = 1 - (top + 14) / RES
+        anchor = [round(cx / RES, 4), round(sv, 4)]
+        extra["dropPt"] = round((sv - (0.26 - (CAM_Z - ORTHO / 2)) / ORTHO) * RES / 2, 1)
     elif anim == "scramble":
         anchor = SCRAMBLE_ANCHOR                      # the window corner the paws hook over
     else:
         anchor = [0.5, round(GROUND_V, 4)]
     strip.save(os.path.join(OUT, f"{name}.png"), optimize=True)
     manifest["anims"][name] = {"file": f"{name}.png", "frames": len(ims), "cols": len(ims), "loop": True,
-                               "anchor": anchor}
+                               "anchor": anchor, **extra}
     print(f"{name}: {len(ims)} frames anchor={anchor}")
 
-poop = os.path.join(SRC, "props", "poop.png")
-if os.path.exists(poop):
-    Image.open(poop).save(os.path.join(OUT, "poop.png"), optimize=True)
-    manifest["props"]["poop"] = {"file": "poop.png", "frames": 1, "cols": 1, "loop": False,
-                                 "anchor": [0.5, round(PROP_GROUND_V, 4)]}
+for prop in ("poop", "toy"):
+    src = os.path.join(SRC, "props", f"{prop}.png")
+    if os.path.exists(src):
+        Image.open(src).save(os.path.join(OUT, f"{prop}.png"), optimize=True)
+        ax = 0.5 if prop == "poop" else 0.5 + 0.06 / 0.8        # toy camera is offset 0.06 left
+        manifest["props"][prop] = {"file": f"{prop}.png", "frames": 1, "cols": 1, "loop": False,
+                                   "anchor": [round(ax, 4), round(PROP_GROUND_V, 4)]}
 
 json.dump(manifest, open(os.path.join(OUT, "sprites.json"), "w"), indent=1, sort_keys=True)
 shutil.copy(os.path.join(HERE, "palette.json"), os.path.join(OUT, "palette.json"))

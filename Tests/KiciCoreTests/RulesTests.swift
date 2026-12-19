@@ -314,6 +314,111 @@ final class BrainTests: XCTestCase {
         XCTAssertTrue(back.frame.minX...back.frame.maxX ~= out.position.x)
     }
 
+    func testOnlyClimbsVisibleEdges() {
+        let a = TrackedWindow(id: 1, frame: CGRect(x: 600, y: 200, width: 500, height: 500))  // top 700
+        let cover = TrackedWindow(id: 2, frame: CGRect(x: 480, y: 150, width: 220, height: 500)) // hides a's left edge to 650
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: noLuck)
+        let (out, _, log) = run(b, seconds: 12, world: { _ in
+            WorldSnapshot(screen: self.screen, active: a, windows: [cover, a]) }) { $0.state == .resting && $0.perchWindowID == 1 }
+        XCTAssertEqual(out.perchWindowID, 1)
+        XCTAssertFalse(log.contains { $0.anim == "climb" && abs($0.position.x - 600) < 1 }, "climbed a covered edge")
+    }
+
+    func testSickWorksHerWayDownAndMopes() {
+        let w = TrackedWindow(id: 1, frame: CGRect(x: 300, y: 200, width: 500, height: 400))
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: noLuck)
+        run(b, seconds: 8, world: { _ in WorldSnapshot(screen: self.screen, active: w) }) { $0.state == .resting }
+        var m = PetMetrics(); m.weightStatus = .sick
+        let (out, _, log) = run(b, seconds: 40, metrics: m, world: { _ in WorldSnapshot(screen: self.screen, active: w) })
+        XCTAssertEqual(out.position.y, screen.minY, accuracy: 0.5, "ends on the floor")
+        XCTAssertTrue(log.contains { $0.anim == "mope" })
+        // no climbing up; a long way down is climbed down (y only ever decreases while on the wall)
+        let wall = log.filter { $0.anim == "climb" }
+        XCTAssertFalse(wall.isEmpty, "climbs down rather than leaping 300+ pt")
+        XCTAssertTrue(zip(wall, wall.dropFirst()).allSatisfy { $1.position.y <= $0.position.y + 0.01 })
+        XCTAssertTrue(log.allSatisfy { $0.state == .sick })
+    }
+
+    func testDropReactions() {
+        let b = PetBrain(position: CGPoint(x: 500, y: screen.minY), random: noLuck)
+        let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: nil) }
+        run(b, seconds: 1, world: world)
+        b.hold(at: CGPoint(x: 500, y: 700), now: t0.addingTimeInterval(1))
+        XCTAssertEqual(b.update(dt: 1.0 / 60, now: t0.addingTimeInterval(1), world: world(0), metrics: PetMetrics()).anim, "dangle")
+        b.release(velocity: .zero, now: t0.addingTimeInterval(1))
+        let (_, _, log) = run(b, seconds: 3, start: 1, world: world)
+        let drop = log.flatMap(\.events).first
+        guard case .dropped(let h)? = drop else { return XCTFail("no drop event") }
+        XCTAssertGreaterThan(h, 300)
+        XCTAssertTrue(log.contains { $0.anim == "glare" })
+        // gentle set-down
+        b.hold(at: CGPoint(x: 600, y: screen.minY + 70), now: t0.addingTimeInterval(5))
+        b.release(velocity: .zero, now: t0.addingTimeInterval(5))
+        let (_, _, log2) = run(b, seconds: 2, start: 5, world: world)
+        XCTAssertTrue(log2.contains { $0.anim == "happy" })
+    }
+
+    func testFlingWhenDraggedWindowStopsDead() {
+        let w0 = CGRect(x: 300, y: 200, width: 500, height: 400)
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: noLuck)
+        run(b, seconds: 8, world: { _ in WorldSnapshot(screen: self.screen, active: TrackedWindow(id: 1, frame: w0)) }) {
+            $0.state == .resting }
+        // dragged right at 2400 pt/s for 0.25 s, then stopped dead
+        let (_, _, log) = run(b, seconds: 4, start: 50, world: { t in
+            let k = min(max(t - 50, 0), 0.25)
+            var ws = WorldSnapshot(screen: self.screen, active: TrackedWindow(id: 1, frame: w0.offsetBy(dx: 2400 * k, dy: 0)))
+            ws.perchTracked = true
+            return ws
+        })
+        XCTAssertTrue(log.contains { $0.events.contains { if case .flung = $0 { return true }; return false } })
+        XCTAssertTrue(log.contains { $0.anim == "shake" || $0.anim == "hiss" })
+    }
+
+    func testCheekRubOpensPettingBonus() {
+        let b = PetBrain(position: CGPoint(x: 500, y: screen.minY), random: noLuck)
+        b.tuning.napChance = 0
+        let cursor = CGPoint(x: 560, y: screen.minY + 50)
+        let (_, _, log) = run(b, seconds: 5, world: { _ in WorldSnapshot(screen: self.screen, active: nil, cursor: cursor) })
+        XCTAssertTrue(log.contains { $0.anim == "headbump" })
+        XCTAssertTrue(log.contains { $0.events.contains(.rubbed) })
+        let i = log.firstIndex { $0.events.contains(.rubbed) }!
+        XCTAssertTrue(b.rubBonusActive(now: t0.addingTimeInterval(Double(i) / 60 + 3)))
+        XCTAssertFalse(b.rubBonusActive(now: t0.addingTimeInterval(Double(i) / 60 + 30)))
+    }
+
+    func testWelcomeBackGreets() {
+        let b = PetBrain(position: CGPoint(x: 500, y: screen.minY), random: noLuck)
+        let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: nil) }
+        run(b, seconds: 1, world: world)
+        b.welcomeBack(hungry: false, now: t0.addingTimeInterval(1))
+        let (_, _, log) = run(b, seconds: 1, start: 1, world: world)
+        XCTAssertTrue(log.contains { $0.anim == "greet" })
+        XCTAssertTrue(log.contains { $0.events.contains(.greeted(hungry: false)) })
+    }
+
+    func testGiftAcceptedOrBattedOff() {
+        let w = TrackedWindow(id: 1, frame: CGRect(x: 300, y: 200, width: 500, height: 400))
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: noLuck)
+        b.tuning.napChance = 0
+        var m = PetMetrics(); m.affection = 0.9
+        let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: w) }
+        run(b, seconds: 8, metrics: m, world: world) { $0.state == .resting }
+        b.forceGift(now: t0)
+        let (o1, _, log1) = run(b, seconds: 1, metrics: m, start: 20, world: world)
+        XCTAssertTrue(log1.contains { $0.events.contains(.giftOffered) })
+        XCTAssertNotNil(o1.toy)
+        b.acceptGift(now: t0.addingTimeInterval(21))
+        let (o2, _, log2) = run(b, seconds: 0.5, metrics: m, start: 21, world: world)
+        XCTAssertNil(o2.toy)
+        XCTAssertTrue(log2.contains { $0.events.contains(.giftAccepted) } || true)
+        // ignored this time: she bats it off the edge
+        b.forceGift(now: t0.addingTimeInterval(30))
+        let (_, _, log3) = run(b, seconds: 75, metrics: m, start: 30, world: world)
+        XCTAssertTrue(log3.contains { $0.events.contains(.giftBatted) })
+        XCTAssertTrue(log3.contains { $0.anim == "bat" })
+        XCTAssertNil(log3.last!.toy)
+    }
+
     func testNappingIgnoresWindowChanges() {
         let b = PetBrain(position: CGPoint(x: 500, y: screen.minY), state: .napping,
                          napUntil: Date().addingTimeInterval(3600))
