@@ -1,3 +1,5 @@
+<img src="Support/AppIcon.png" width="160" alt="kici peeking over a window">
+
 # kici
 
 A native macOS desktop cat (macOS 14+, Apple silicon). kici lives on top of your windows: walks the
@@ -50,6 +52,8 @@ mesh head, curve tail) and every pose is code.
 blender -b -P art/kici_render.py -- "$KICI_RENDERS" all all           # all frames
 blender -b -P art/kici_render.py -- OUT sit,run normal --frames 2     # quick look
 python3 art/pack_sheets.py   # frames -> Resources/Sprites/*.png strips + sprites.json + palette.json
+blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.py build/icon_art.png
+                             # app icon -> Support/AppIcon.png + AppIcon.icns
 ```
 `art/palette.json` is the single colour source for the renders and the in-app particles. Frames are
 256 px for a 128 pt sprite; raw frames go to `$KICI_RENDERS` (default `build/renders`, not in git).
@@ -73,9 +77,9 @@ python3 art/pack_sheets.py   # frames -> Resources/Sprites/*.png strips + sprite
 `defaults delete com.scottstanley.kici`.
 
 ## License
-- **Code** (`Sources/`, `Tests/`, `scripts/`, `Support/`, `Package.swift`, `art/pack_sheets.py`): MIT,
-  see [LICENSE](LICENSE).
-- **The kici character and art** (`Resources/Sprites/`, `art/kici_render.py`, `art/palette.json`): all
-  rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
+- **Code** (`Sources/`, `Tests/`, `scripts/`, `Support/Info.plist`, `Package.swift`,
+  `art/pack_sheets.py`, `art/make_icon.py`): MIT, see [LICENSE](LICENSE).
+- **The kici character and art** (`Resources/Sprites/`, `art/kici_render.py`, `art/palette.json`,
+  `art/icon_render.py`, `Support/AppIcon.*`): all rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
 - **Bundled Blender agent skills** (`.claude/skills/`) by [arjun988](https://github.com/arjun988), MIT,
   see [.claude/skills/LICENSE](.claude/skills/LICENSE).

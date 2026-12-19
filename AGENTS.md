@@ -11,7 +11,8 @@ with hunger/weight/affection/poop and a menu bar item. Sprites are rendered in B
 - `Resources/Sprites` — packed strips + `sprites.json` (generated; commit after re-rendering).
 - Licensing: code MIT (`LICENSE`); character art all rights reserved (`ART-LICENSE.md`); bundled skills
   MIT by arjun988 (`.claude/skills/LICENSE`). Keep these notices when adding files.
-- `Support/Info.plist`, `scripts/build-app.sh` — .app bundling + signing (runs on the MBP).
+- `Support/Info.plist`, `Support/AppIcon.*`, `scripts/build-app.sh` — .app bundling, icon, signing (runs on the MBP).
+- `art/icon_render.py` + `art/make_icon.py` — app icon (Blender art, then squircle composite + .icns).
 - `scripts/mbp.sh` — sync the edit host -> the Mac and test/build/run there.
 - `.claude/skills/` — project-local Blender / technical-art skills.
 - `.agent/` — memory, backups, scratch (gitignored).
