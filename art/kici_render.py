@@ -996,6 +996,58 @@ def a_bat(t, f):
                       tail=tail_pts((-0.27, 0.03, 0.34), 150, -95 + 20 * k, length=0.42))
 
 
+
+# ---------------------------------------------------------------- call-and-response extras
+def a_beg(t, f):
+    """Sitting up on her hind legs for a treat, paws together, little bob."""
+    b = 0.012 * math.sin(math.tau * t * 2)
+    legs = {
+        "FN": ((0.06, -0.08, 0.50 + b), (0.15, -0.04, 0.47 + b)),
+        "FF": ((0.06, 0.08, 0.50 + b), (0.15, 0.04, 0.47 + b)),
+        "BN": ((-0.08, -0.12, 0.14), (0.04, -0.13, 0.055)),
+        "BF": ((-0.08, 0.12, 0.14), (0.04, 0.13, 0.055)),
+    }
+    return base_sit(chest=(0.02, 0, 0.50 + b), hip=(-0.08, 0, 0.20), legs=legs, neck=(0.04, 0, 0.70 + b),
+                    head=(-12, 0, 6), eyes="wide", ears="up", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 10 * math.sin(math.tau * t), length=0.58, ground=True))
+
+
+def a_bunnykick(t, f):
+    """Belly trap: on her back, front paws clutch, hind legs bunny-kick fast."""
+    k = math.sin(math.tau * t * 4)
+    k2 = math.sin(math.tau * t * 4 + math.pi)
+    legs = {
+        "FN": ((0.12, -0.085, 0.27), (0.20, -0.04, -0.12)),
+        "FF": ((0.12, 0.085, 0.27), (0.20, 0.04, -0.12)),
+        "BN": ((-0.13, -0.09, 0.27), (-0.08 + 0.10 * k, -0.10, -0.10 - 0.04 * k)),
+        "BF": ((-0.13, 0.09, 0.27), (-0.08 + 0.10 * k2, 0.10, -0.10 - 0.04 * k2)),
+    }
+    return base_stand(root=(0, 0, 0.52), roll=180, legs=legs, neck=(0.22, 0, 0.36),
+                      head=(20, 0, 180 + 6 * k), face=30, eyes="wide", ears="side", mouth="open",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 200, 30 * k, length=0.42))
+
+
+def a_cling(t, f):
+    """Earthquake: flattened on the window top, claws dug in, tail puffed, eyes huge."""
+    tr = 0.008 * math.sin(math.tau * t * 4)
+    legs = {
+        "FN": ((0.12, -0.09, 0.14), (0.30 + tr, -0.13, 0.05)),
+        "FF": ((0.12, 0.09, 0.14), (0.28 + tr, 0.13, 0.05)),
+        "BN": ((-0.12, -0.09, 0.14), (-0.30 + tr, -0.13, 0.05)),
+        "BF": ((-0.12, 0.09, 0.14), (-0.28 + tr, 0.13, 0.05)),
+    }
+    return base_stand(root=(tr, 0, 0), chest=(0.12, 0, 0.15), hip=(-0.12, 0, 0.15), legs=legs, neck=(0.22, 0, 0.20),
+                      head=(-4, 0, 0), eyes="wide", ears="back", mouth="open", tail_puff=1.7,
+                      tail=tail_pts((-0.26, 0.03, 0.20), 110, -20, wave=6 * math.sin(math.tau * t * 4), length=0.42))
+
+
+def a_stare(t, f):
+    """Break buddy: sits facing you and just... looks. Tail tip flicks."""
+    return base_sit(head=(2, 0, -6 + 3 * math.sin(math.tau * t)), face=-64, eyes="open", ears="up", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 14 * math.sin(math.tau * t), length=0.58,
+                                  ground=True))
+
+
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
@@ -1032,6 +1084,10 @@ ANIMS = {
     "headbump": (24, a_headbump, WEIGHTS),
     "greet": (24, a_greet, WEIGHTS),
     "bat": (12, a_bat, WEIGHTS),
+    "beg": (24, a_beg, WEIGHTS),
+    "bunnykick": (12, a_bunnykick, WEIGHTS),
+    "cling": (12, a_cling, WEIGHTS),
+    "stare": (48, a_stare, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }

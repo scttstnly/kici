@@ -19,7 +19,11 @@ final class WindowTracker {
 
         var windows: [TrackedWindow] = []
         var active: TrackedWindow?
+        var banner: CGRect?
         for w in info {
+            // Notification banners can't be seen here: on macOS 27 Notification Center draws them inside a
+            // permanent full-screen overlay window, so banner bounds need Accessibility or Screen Recording.
+            // (banner stays nil; the brain's swat behaviour is driven only by the debug probe for now.)
             guard (w[kCGWindowLayer as String] as? Int) == 0,
                   let pid = w[kCGWindowOwnerPID as String] as? Int32, pid != myPID,
                   (w[kCGWindowAlpha as String] as? Double ?? 1) > 0.01,
@@ -41,8 +45,10 @@ final class WindowTracker {
         let anchor = active.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) } ?? point
         let screen = NSScreen.screens.first { $0.frame.contains(anchor) }
             ?? NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
-        return WorldSnapshot(screen: screen?.visibleFrame ?? .zero, active: active, windows: windows,
-                             cursor: NSEvent.mouseLocation)
+        var snap = WorldSnapshot(screen: screen?.visibleFrame ?? .zero, active: active, windows: windows,
+                                 cursor: NSEvent.mouseLocation)
+        snap.banner = banner
+        return snap
     }
 
     /// Current frame of one window (cheap; used every frame while her perch is being dragged).

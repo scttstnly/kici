@@ -67,6 +67,26 @@ struct StatusView: View {
                 }
             }
 
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Play").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Button("Treat (\(pet.treatsLeft))") { pet.giveTreat() }
+                        .disabled(m.weightStatus == .sick)
+                        .help("3 a day; more count as half a meal")
+                    Button("Call") { pet.callHer() }
+                        .help("Or press ⌃⌥K anywhere")
+                    Spacer()
+                }
+                HStack {
+                    Toggle("Laser", isOn: Binding(get: { pet.laserOn }, set: { _ in pet.toggleLaser() }))
+                        .toggleStyle(.button)
+                    Toggle("Brush", isOn: Binding(get: { pet.brushOn }, set: { _ in pet.toggleBrush() }))
+                        .toggleStyle(.button)
+                        .help("Stroke back and forth over her")
+                    Spacer()
+                }
+            }
+
             DisclosureGroup("Diagnostics", isExpanded: $showDiagnostics) {
                 VStack(alignment: .leading, spacing: 4) {
                     row("State", m.petState.rawValue)

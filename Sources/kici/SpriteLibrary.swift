@@ -53,7 +53,7 @@ final class SpriteLibrary {
     let palette: Palette
     private var cache: [String: SpriteSheet] = [:]
     private var order: [String] = []
-    private let capacity = 5
+    private let capacity = 12
 
     init?(dir: URL) {
         guard let data = try? Data(contentsOf: dir.appendingPathComponent("sprites.json")),
@@ -76,13 +76,15 @@ final class SpriteLibrary {
     var pointSize: CGFloat { CGFloat(Double(manifest.frameSize) / manifest.scale) }
 
     func sheet(_ anim: String, variant: String) -> SpriteSheet? {
-        let key = manifest.anims["\(anim)_\(variant)"] != nil ? "\(anim)_\(variant)" : "\(anim)_normal"
+        let key = manifest.anims["\(anim)_\(variant)"] != nil ? "\(anim)_\(variant)"
+            : manifest.anims[anim] != nil ? anim : "\(anim)_normal"
         if let s = cache[key] {
             order.removeAll { $0 == key }; order.append(key)
             return s
         }
         guard let a = manifest.anims[key],
-              let s = SpriteSheet(url: dir.appendingPathComponent(a.file), anim: a, framePx: manifest.frameSize)
+              let s = SpriteSheet(url: dir.appendingPathComponent(a.file), anim: a,
+                                  framePx: a.frameSize ?? manifest.frameSize)
         else { return nil }
         cache[key] = s
         order.append(key)

@@ -26,6 +26,27 @@ final class PetController: ObservableObject {
     private let tracker = WindowTracker()
     private let poop: PoopPanel?
     private let toyPanel: PoopPanel?
+    private let art: ParticleArt
+    private let mice = MouseDirector()
+    private let birds = BirdDirector()
+    private var critterPanels: [String: CritterPanel] = [:]
+    @Published private(set) var laserOn = false
+    @Published private(set) var brushOn = false
+    private var laserToy: CursorToy?
+    private var brushToy: CursorToy?
+    private var brushLastX: CGFloat = 0
+    private var brushDir = 0
+    private var brushStrokes = 0
+    private var brushSessionStart: Date?
+    private var brushLastStroke = Date.distantPast
+    private var brushGain = 0.0
+    private var cursorOverHer = false
+    private var lastInteraction = Date()
+    private var typingSince: Date?
+    private var lastTypingAt: Date?
+    private var breakShown = false
+    private var hotKey: HotKey?
+    private var debugBanner: CGRect?
     private var awaySince: Date?
 
     private var world: WorldSnapshot
@@ -79,14 +100,18 @@ final class PetController: ObservableObject {
         panel = OverlayPanel(size: panelSize)
         view = PetView(size: panelSize, anchor: panelAnchor, spriteSize: spritePt)
         panel.contentView = view
-        particles = ParticleEmitter(art: ParticleArt(palette: library.palette), host: view.fxLayer)
+        art = ParticleArt(palette: library.palette)
+        particles = ParticleEmitter(art: art, host: view.fxLayer)
+        laserToy = CursorToy.laserImage().map { CursorToy(image: $0, size: CGSize(width: 24, height: 24), hotSpot: CGPoint(x: 12, y: 12)) }
+        brushToy = CursorToy.brushImage(ink: library.palette.line).map {
+            CursorToy(image: $0, size: CGSize(width: 34, height: 34), hotSpot: CGPoint(x: 17, y: 2)) }
         poop = PoopPanel(library: library)
         toyPanel = PoopPanel(library: library, prop: "toy")
         if let d = library.manifest.anims["dangle_normal"]?.dropPt { brain.tuning.scruffDrop = CGFloat(d) }
 
         view.onMouseDown = { [weak self] in self?.squash() }
         view.onClick = { [weak self] in self?.petTapped() }
-        view.onDrag = { [weak self] p in self?.brain.hold(at: p, now: Date()) }
+        view.onDrag = { [weak self] p in self?.lastInteraction = Date(); self?.brain.hold(at: p, now: Date()) }
         view.onDragEnd = { [weak self] v in self?.brain.release(velocity: v, now: Date()) }
         toyPanel?.onClear = { [weak self] in self?.brain.acceptGift(now: Date()) }
         poop?.onClear = { [weak self] in self?.scoop() }
@@ -102,6 +127,7 @@ final class PetController: ObservableObject {
         link.add(to: .main, forMode: .common)
         displayLink = link
 
+        hotKey = HotKey { [weak self] in self?.callHer() }             // ⌃⌥K
         pollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
         pollTimer?.tolerance = 0.05
         metricsTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.metricsTick() }
@@ -135,6 +161,41 @@ final class PetController: ObservableObject {
         save()
     }
 
+    var treatsLeft: Int { rules.treatsLeft(metrics) }
+
+    /// A treat: she sits up and begs, then eats. Up to 3 a day; after that each counts as half a meal.
+    func giveTreat() {
+        lastInteraction = Date()
+        var m = metrics
+        let r = rules.treat(&m, now: Date())
+        if r == .refusedSick { return }
+        metrics = m
+        brain.wake(now: Date())
+        brain.playSequence([("beg", 1.3), ("eat", 1.2)], now: Date())
+        particles.emit(.sparkle, at: headPoint(dy: 6), rise: 24, duration: 0.9)
+        if case .countedAsMeal(let ev) = r { handle(ev) }
+        save()
+    }
+
+    /// "kici!" (menu or ⌃⌥K): she comes to where the cursor is. Low affection: she may just look.
+    func callHer() {
+        lastInteraction = Date()
+        let ignore = metrics.affection < 0.3 && Double.random(in: 0...1) < 0.5
+        brain.call(to: NSEvent.mouseLocation, ignore: ignore, now: Date())
+    }
+
+    func toggleLaser() {
+        lastInteraction = Date()
+        laserOn.toggle()
+        if laserOn { brushOn = false; brushToy?.hide(); laserToy?.show() } else { laserToy?.hide() }
+    }
+
+    func toggleBrush() {
+        lastInteraction = Date()
+        brushOn.toggle()
+        if brushOn { laserOn = false; laserToy?.hide(); brushToy?.show(); brushSessionStart = nil } else { brushToy?.hide() }
+    }
+
     func scoop() {
         guard metrics.pendingPoop else { return }
         rules.clearPoop(&metrics)
@@ -146,6 +207,23 @@ final class PetController: ObservableObject {
 
     private func petTapped() {
         let now = Date()
+        lastInteraction = now
+        if brain.isHiding {                                         // found her!
+            brain.foundHiding(now: now)
+            particles.emit(.exclaim, at: headPoint(dy: 10), rise: 16, duration: 0.9, startScale: 0.4, endScale: 1.1)
+            return
+        }
+        if brain.isStaring {                                        // break taken
+            brain.breakTaken(now: now)
+            metrics.affection = min(1, metrics.affection + 0.1)
+            for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 44, duration: 1.2) }
+            typingSince = nil; breakShown = false; dirty = true
+            return
+        }
+        if animName == "roll" {                                     // belly trap: not a pet
+            brain.bellyTrap(now: now)
+            return
+        }
         var m = metrics
         let reaction = petting.pet(at: now, metrics: &m)
         if reaction == .loved && brain.rubBonusActive(now: now) {       // petting right after a cheek rub
@@ -183,6 +261,7 @@ final class PetController: ObservableObject {
     private func poll() {
         world = tracker.poll(near: shown)
         checkAway()
+        checkTypingAndBoredom()
         if probe != nil { debugProbe() }
         var d = diagnostics
         if let a = world.active {
@@ -248,11 +327,25 @@ final class PetController: ObservableObject {
             case "feed": feed(parts.count > 1 && parts[1] == "half" ? .half : .full)
             case "pet": petTapped()
             case "scoop": scoop()
-            case "snap": probe.snapshot(view.layer!)
+            case "snap":
+                probe.snapshot(view.layer!)
+                for (k, p) in critterPanels { if let l = p.layer { probe.snapshot(l, name: "snap_\(k).png") } }
             case "poopnow": metrics.poopDueAt = Date()
             case "bored": brain.forceBored(now: Date())
             case "gift": brain.forceGift(now: Date())
             case "affection": if parts.count > 1, let a = Double(parts[1]) { metrics.affection = a }
+            case "mouse": mice.spawnSoon()
+            case "bird": birds.spawnSoon()
+            case "laser": if (parts.count > 1 && parts[1] == "on") != laserOn { toggleLaser() }
+            case "brush": if (parts.count > 1 && parts[1] == "on") != brushOn { toggleBrush() }
+            case "treat": giveTreat()
+            case "call": callHer()
+            case "hide": brain.startHiding(now: Date())
+            case "break": brain.breakReminder(now: Date())
+            case "tap": petTapped()
+            case "banner":
+                if parts.count == 5, let x = Double(parts[1]), let y = Double(parts[2]), let w = Double(parts[3]),
+                   let h = Double(parts[4]) { debugBanner = CGRect(x: x, y: y, width: w, height: h) } else { debugBanner = nil }
             case "welcome": brain.welcomeBack(hungry: parts.count > 1 && parts[1] == "hungry", now: Date())
             case "hold":
                 if parts.count == 3, let x = Double(parts[1]), let y = Double(parts[2]) { debugHold = CGPoint(x: x, y: y) }
@@ -275,6 +368,8 @@ final class PetController: ObservableObject {
             "meals": metrics.dailyMealsFed, "poop": metrics.pendingPoop, "poopShown": poop?.isShown ?? false,
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
+            "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
+            "laser": laserOn, "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -304,6 +399,30 @@ final class PetController: ObservableObject {
             if t < fastTrackUntil, let f = tracker.frame(of: id) { world.update(id: id, frame: f); world.perchTracked = true }
         }
         if let h = debugHold { brain.hold(at: h, now: now) }
+        // critters first (they react to where she was), then her
+        let kpos = lastOut?.position ?? shown
+        let airborne = ["leap", "fall"].contains(lastOut?.anim ?? "")
+        let mr = mice.update(dt: dt, now: now, world: world, kici: kpos, kiciAirborne: airborne)
+        let br = birds.update(dt: dt, now: now, world: world, kici: kpos, kiciAirborne: airborne)
+        world.mice = mr.seen
+        world.birds = br.seen
+        renderCritters(mr.draw, br.draw, dt: dt)
+        for e in mr.events { if case .startled(let id, _) = e { critterPanels["m\(id)"].map {
+            $0.particles.emit(.exclaim, at: $0.headPoint, rise: 14, duration: 0.8, startScale: 0.4, endScale: 1.1) } } }
+        for e in br.events {
+            switch e {
+            case .mocked(let id, _): critterPanels["b\(id)"].map { p in
+                for i in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.35) {
+                    p.particles.emit(.note, at: p.headPoint, rise: 26, drift: CGFloat(i % 2 == 0 ? 10 : -8), duration: 1.0,
+                                     startScale: 0.5, endScale: 0.9) } } }
+            case .flushed(let id, _): critterPanels["b\(id)"].map {
+                $0.particles.emit(.smoke, at: $0.headPoint, rise: 10, duration: 0.6, startScale: 0.5, endScale: 0.9) }
+            }
+        }
+        world.laser = laserOn ? world.cursor : nil
+        if laserOn, let c = world.cursor { laserToy?.move(to: c) }
+        if brushOn, let c = world.cursor { brushToy?.move(to: c); brushStep(cursor: c, now: now) }
+        if let b = debugBanner { world.banner = b }
         let out = brain.update(dt: dt, now: now, world: world, metrics: metrics)
         if out.state != lastOut?.state { dirty = true }
         handle(out.events)
@@ -352,12 +471,14 @@ final class PetController: ObservableObject {
             CATransaction.commit()
         }
 
-        panel.setFrameOrigin(CGPoint(x: (shown.x - panelAnchor.x).rounded(), y: (shown.y - panelAnchor.y).rounded()))
-        updateHitTest(sheet)
+        let origin = CGPoint(x: (shown.x - panelAnchor.x).rounded(), y: (shown.y - panelAnchor.y).rounded())
+        panel.setFrameOrigin(origin)
+        updateMask(out, origin: origin)
+        updateHitTest(sheet, out: out)
         ambientParticles(out, dt: dt)
 
         // drop to 24 Hz when nothing is travelling (sprite rate is 24 fps anyway)
-        let settled = !out.moving && !out.hunting && t >= fastTrackUntil
+        let settled = !out.moving && !out.hunting && t >= fastTrackUntil && critterPanels.isEmpty && !laserOn && !brushOn
             && abs(out.position.x - shown.x) < 0.5 && abs(out.position.y - shown.y) < 0.5
         if settled != idleRate, let link = displayLink {
             idleRate = settled
@@ -368,13 +489,16 @@ final class PetController: ObservableObject {
 
     /// Clicks go to the pet only over opaque pixels; everywhere else the panel ignores the mouse so
     /// the desktop/app underneath receives it.
-    private func updateHitTest(_ sheet: SpriteSheet) {
+    private func updateHitTest(_ sheet: SpriteSheet, out: BrainOutput) {
         let m = NSEvent.mouseLocation
+        let masked = (out.occluder?.contains(m) ?? false) || (out.clipBelow.map { m.y < $0 } ?? false)
         let px = m.x - shown.x, py = m.y - shown.y          // relative to the anchor, in points
         var u = Double(px / spritePt) * (facingRight ? 1 : -1) + sheet.anchor.x
         let v = Double(py / spritePt) + sheet.anchor.y
         if !(0..<1).contains(u) { u = -1 }
-        let hit = view.isDragging || (u >= 0 && sheet.alpha(frame: max(frame, 0), u: u, v: v) > 40)
+        let over = !masked && u >= 0 && sheet.alpha(frame: max(frame, 0), u: u, v: v) > 40
+        cursorOverHer = over
+        let hit = view.isDragging || over
         if panel.ignoresMouseEvents == hit { panel.ignoresMouseEvents = !hit }
     }
 
@@ -422,6 +546,8 @@ final class PetController: ObservableObject {
         case "rest", "nap", "sick", "wiggle", "crouch", "stalk", "sploot", "roll", "stretch": p.y -= spritePt * 0.22
         case "climb": p = CGPoint(x: panelAnchor.x - dir * spritePt * 0.2, y: panelAnchor.y + spritePt * 0.45)
         case "dangle": p = CGPoint(x: panelAnchor.x + dir * spritePt * 0.12, y: panelAnchor.y + spritePt * 0.12)
+        case "crouch", "cling", "bunnykick": p.y -= spritePt * 0.22
+        case "beg": p.y += spritePt * 0.1
         case "mope": p.y -= spritePt * 0.15
         case "scramble": p = CGPoint(x: panelAnchor.x - dir * spritePt * 0.3, y: panelAnchor.y + spritePt * 0.2)
         default: break
@@ -458,9 +584,117 @@ final class PetController: ObservableObject {
                 metrics.affection = min(1, metrics.affection + 0.1)
                 for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 44, duration: 1.2) }
                 dirty = true
-            case .giftBatted:
+            case .giftBatted, .breakReminder:
                 break
+            case .mouseMissed:
+                particles.emit(.sweat, at: headPoint(dx: 20, dy: -4), rise: -14, duration: 0.8)
+            case .birdMissed:
+                particles.emit(.vein, at: headPoint(dx: 16, dy: 16), rise: 4, duration: 1.0, startScale: 0.3, endScale: 0.8, hold: true)
+            case .tired:
+                for i in 0..<3 { particles.emit(.sweat, at: headPoint(dx: CGFloat(i * 12 - 12)), rise: 18, duration: 0.9) }
+            case .found:
+                break
+            case .quakeOver:
+                particles.emit(.vein, at: headPoint(dx: 16, dy: 18), rise: 6, duration: 1.4, startScale: 0.3, endScale: 1.1, hold: true)
+                for i in 0..<2 { particles.emit(.smoke, at: headPoint(dx: CGFloat(i * 20 - 10)), rise: 30, duration: 0.9) }
+            case .called(let ignored):
+                if ignored { particles.emit(.sweat, at: headPoint(dx: 18), rise: -10, duration: 0.8) }
             }
+        }
+    }
+
+    // MARK: - critters, masks, brushing, timers
+
+    private func renderCritters(_ m: [MouseOutput], _ b: [BirdOutput], dt: Double) {
+        var live = Set<String>()
+        func panel(_ key: String) -> CritterPanel {
+            if let p = critterPanels[key] { return p }
+            let p = CritterPanel(library: library, art: art)
+            critterPanels[key] = p
+            p.show()
+            return p
+        }
+        for o in m {
+            let k = "m\(o.id)"; live.insert(k)
+            panel(k).update(kind: "mouse", anim: o.anim, position: o.position, facingRight: o.facingRight,
+                            clipBelow: o.clipBelow, dt: dt)
+        }
+        for o in b {
+            let k = "b\(o.id)"; live.insert(k)
+            panel(k).update(kind: "bird", anim: o.anim, position: o.position, facingRight: o.facingRight,
+                            clipBelow: nil, dt: dt)
+        }
+        for (k, p) in critterPanels where !live.contains(k) { p.close(); critterPanels[k] = nil }
+    }
+
+    /// Hide her pixels behind a window (occluder) or below a small window's lower edge (clipBelow).
+    private func updateMask(_ out: BrainOutput, origin: CGPoint) {
+        guard out.occluder != nil || out.clipBelow != nil else {
+            if view.clipLayer.mask != nil { view.clipLayer.mask = nil }
+            return
+        }
+        var visible = CGRect(origin: .zero, size: panelSize)
+        if let c = out.clipBelow {
+            let y = c - origin.y
+            visible = CGRect(x: 0, y: y, width: panelSize.width, height: max(0, panelSize.height - y))
+        }
+        let path = CGMutablePath()
+        path.addRect(visible)
+        if let o = out.occluder {
+            let r = o.offsetBy(dx: -origin.x, dy: -origin.y).intersection(visible)
+            if !r.isNull { path.addRect(r) }
+        }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        view.clipMask.path = path
+        view.clipLayer.mask = view.clipMask
+        CATransaction.commit()
+    }
+
+    /// Brushing: back-and-forth strokes over her. She leans in and purrs; brushed too long, she nips.
+    private func brushStep(cursor c: CGPoint, now: Date) {
+        defer { brushLastX = c.x }
+        guard cursorOverHer else { return }
+        let dx = c.x - brushLastX
+        guard abs(dx) > 2 else { return }
+        let dir = dx > 0 ? 1 : -1
+        if brushDir != 0 && dir != brushDir {
+            if brushSessionStart == nil || now.timeIntervalSince(brushLastStroke) > 3 {
+                brushSessionStart = now; brushGain = 0; brushStrokes = 0
+            }
+            brushLastStroke = now
+            brushStrokes += 1
+            brain.lean(now: now)
+            particles.emit(.purr, at: headPoint(dx: -22, dy: -30), rise: 10, drift: -8, duration: 0.7)
+            if brushStrokes % 2 == 0 && brushGain < 0.15 {
+                metrics.affection = min(1, metrics.affection + 0.02); brushGain += 0.02; dirty = true
+            }
+            if let s = brushSessionStart, now.timeIntervalSince(s) > 8 {
+                brain.nip(now: now)
+                shake()
+                particles.emit(.vein, at: headPoint(dx: 16, dy: 18), rise: 6, duration: 1.0, startScale: 0.3, hold: true)
+                toggleBrush()
+            }
+        }
+        brushDir = dir
+    }
+
+    /// Break buddy (50 min of typing) and hide-and-seek (20 min without any attention).
+    private func checkTypingAndBoredom() {
+        let now = Date()
+        let kIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+        if kIdle < 5 {
+            if typingSince == nil { typingSince = now.addingTimeInterval(-kIdle) }
+            lastTypingAt = now
+        } else if let l = lastTypingAt, now.timeIntervalSince(l) > 300 {
+            typingSince = nil; breakShown = false
+        }
+        if let s = typingSince, !breakShown, now.timeIntervalSince(s) >= 50 * 60 {
+            breakShown = true
+            brain.breakReminder(now: now)
+        }
+        if now.timeIntervalSince(lastInteraction) > 20 * 60, !brain.isHiding {
+            lastInteraction = now
+            brain.startHiding(now: now)
         }
     }
 

@@ -36,12 +36,15 @@ for name in sorted(os.listdir(SRC)):
         continue
     frames = sorted(f for f in os.listdir(d) if f.endswith(".png"))
     ims = [Image.open(os.path.join(d, f)).convert("RGBA") for f in frames]
-    strip = Image.new("RGBA", (RES * len(ims), RES), (0, 0, 0, 0))
+    fs = ims[0].width
+    strip = Image.new("RGBA", (fs * len(ims), fs), (0, 0, 0, 0))
     for i, im in enumerate(ims):
-        strip.paste(im, (i * RES, 0))
+        strip.paste(im, (i * fs, 0))
     anim = name.split("_")[0]
-    extra = {}
-    if anim == "climb":
+    extra = {} if fs == RES else {"frameSize": fs}
+    if anim in ("mouse", "bird"):
+        anchor = [0.5, round((0 - (0.30 - 0.8 / 2)) / 0.8, 4)]   # mouse camera: ortho 0.8 centred at z 0.30
+    elif anim == "climb":
         right = 0
         for im in ims:
             bbox = im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()

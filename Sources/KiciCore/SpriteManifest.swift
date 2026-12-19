@@ -12,6 +12,8 @@ public struct SpriteManifest: Codable, Sendable {
         public var anchor: [Double]
         /// dangle only: scruff-to-paws distance (pt), used to put her down where she hung.
         public var dropPt: Double?
+        /// Frame size in px when it differs from the manifest default (the mice are 128).
+        public var frameSize: Int?
     }
     public var frameSize: Int      // px
     public var scale: Double       // px per pt

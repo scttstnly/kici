@@ -29,6 +29,8 @@ final class OverlayPanel: NSPanel {
 final class PetView: NSView {
     let anchorLayer = CALayer()
     let spriteLayer = CALayer()
+    let clipLayer = CALayer()           // masks her when she's behind a window or inside a small one
+    let clipMask = CAShapeLayer()
     let fxLayer = CALayer()
     var onMouseDown: (() -> Void)?          // press: squash feedback
     var onClick: (() -> Void)?              // released without dragging: a pet
@@ -53,7 +55,11 @@ final class PetView: NSView {
         spriteLayer.magnificationFilter = .linear
         spriteLayer.minificationFilter = .trilinear
         anchorLayer.addSublayer(spriteLayer)
-        root.addSublayer(anchorLayer)
+        clipLayer.frame = bounds
+        clipLayer.addSublayer(anchorLayer)
+        root.addSublayer(clipLayer)
+        clipMask.fillRule = .evenOdd
+        clipMask.actions = ["path": NSNull()]
         fxLayer.frame = bounds
         root.addSublayer(fxLayer)
         // nothing here should animate implicitly

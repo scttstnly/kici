@@ -4,7 +4,7 @@ import QuartzCore
 /// Silent feedback: hearts, sweat drops, smoke puffs, scribble clouds, vein marks, Zs and sparkles,
 /// drawn as vector art in the same manga style as the sprites (flat pastel fill, dark-brown 2 pt ink).
 enum ParticleKind: CaseIterable {
-    case heart, sweat, smoke, scribble, vein, zzz, sparkle
+    case heart, sweat, smoke, scribble, vein, zzz, sparkle, exclaim, note, purr
 
     var size: CGSize {
         switch self {
@@ -15,6 +15,9 @@ enum ParticleKind: CaseIterable {
         case .vein: return CGSize(width: 24, height: 24)
         case .zzz: return CGSize(width: 16, height: 16)
         case .sparkle: return CGSize(width: 22, height: 22)
+        case .exclaim: return CGSize(width: 12, height: 26)
+        case .note: return CGSize(width: 16, height: 20)
+        case .purr: return CGSize(width: 22, height: 14)
         }
     }
 
@@ -23,6 +26,7 @@ enum ParticleKind: CaseIterable {
         case .heart: return "heart"; case .sweat: return "sweat"; case .smoke: return "smoke"
         case .scribble: return "scribble"; case .vein: return "vein"; case .zzz: return "zzz"
         case .sparkle: return "sparkle"
+        case .exclaim: return "exclaim"; case .note: return "note"; case .purr: return "purr"
         }
     }
 }
@@ -127,6 +131,33 @@ final class ParticleArt {
             ctx.addPath(p); ctx.strokePath()
             ctx.setStrokeColor(fill); ctx.setLineWidth(2.4)
             ctx.addPath(p); ctx.strokePath()
+        case .exclaim:
+            // fat "!" : yellow bar + dot with ink outline
+            let bar = CGPath(roundedRect: CGRect(x: r.midX - 3.5, y: r.minY + 8, width: 7, height: r.height - 9),
+                             cornerWidth: 3.5, cornerHeight: 3.5, transform: nil)
+            fillStroke(ctx, bar)
+            fillStroke(ctx, CGPath(ellipseIn: CGRect(x: r.midX - 3.5, y: r.minY, width: 7, height: 6), transform: nil))
+            return ctx.makeImage()
+        case .note:
+            // eighth note in ink
+            ctx.setFillColor(ink)
+            ctx.fillEllipse(in: CGRect(x: r.minX, y: r.minY, width: 8, height: 6.5))
+            ctx.setLineWidth(2)
+            ctx.move(to: CGPoint(x: r.minX + 7.5, y: r.minY + 3)); ctx.addLine(to: CGPoint(x: r.minX + 7.5, y: r.maxY))
+            ctx.addLine(to: CGPoint(x: r.maxX, y: r.maxY - 5))
+            ctx.strokePath()
+            return ctx.makeImage()
+        case .purr:
+            // three short wavy vibration lines
+            ctx.setStrokeColor(fill); ctx.setLineWidth(2)
+            for i in 0..<3 {
+                let y = r.minY + 2 + CGFloat(i) * 4.5
+                ctx.move(to: CGPoint(x: r.minX, y: y))
+                ctx.addCurve(to: CGPoint(x: r.maxX, y: y), control1: CGPoint(x: r.midX - 3, y: y + 3),
+                             control2: CGPoint(x: r.midX + 3, y: y - 3))
+            }
+            ctx.strokePath()
+            return ctx.makeImage()
         case .sparkle:
             let c = CGPoint(x: r.midX, y: r.midY), R = r.width / 2, q = R * 0.28
             for i in 0..<8 {

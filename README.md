@@ -29,6 +29,18 @@ item. Completely silent: all feedback is visual.
   cursor next to her and she comes over for a cheek rub (petting right after counts double); come back
   after 10+ minutes away and she greets you (or glares, if you left her hungry); when she's very fond
   of you she brings a toy mouse: click it to accept, ignore it and she bats it off the edge.
+- **Mice.** Every few minutes a mouse pops up from behind a window top (or the bottom of the screen),
+  mugs for the camera, teases her (tongue out, butt wiggle), sniffs, dances, waves, then drops back
+  behind the window or runs off screen. Mice ignore the screen edges; she doesn't. She chases, pounces,
+  and never catches one.
+- **Birds.** Fly in from above, perch on a window top, hop, preen and laugh at her; she notices,
+  stalks, pounces, and they flap off (sometimes just to another window, to laugh again). She chatters.
+- **Play.** Treats (she begs first; 3 a day, then they count as half a meal), call her (menu or ⌃⌥K),
+  laser pointer (she goes wild until she's worn out), brushing (she leans in and purrs; overdo it and
+  she nips), a belly trap when she's rolled over, if-it-fits-she-sits for small new windows, hide and
+  seek (ignore her for 20 min and she hides behind a window with her tail poking out: click it),
+  earthquakes (shake her window and she clings, then hisses and leaves), and a break buddy (after 50
+  min of typing she sits and stares until you click her; then she naps).
 - **Sick.** She mopes: no climbing up, shuffles and hops down window by window (climbing down long
   edges) to the floor, then shuffles about between bouts of vomiting.
 - **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
@@ -52,6 +64,8 @@ mesh head, curve tail) and every pose is code.
 blender -b -P art/kici_render.py -- "$KICI_RENDERS" all all           # all frames
 blender -b -P art/kici_render.py -- OUT sit,run normal --frames 2     # quick look
 python3 art/pack_sheets.py   # frames -> Resources/Sprites/*.png strips + sprites.json + palette.json
+blender -b -P art/mouse_render.py -- "$KICI_RENDERS" all                  # the mice (128 px frames)
+blender -b -P art/bird_render.py -- "$KICI_RENDERS" all                   # the birds
 blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.py build/icon_art.png
                              # app icon -> Support/AppIcon.png + AppIcon.icns
 ```
@@ -72,7 +86,8 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
 `scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
-`welcome [hungry]`, `affection A`. Probe runs use a separate save
+`welcome [hungry]`, `affection A`, `mouse`, `bird`, `laser on|off`, `brush on|off`, `treat`, `call`,
+`hide`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.
 
@@ -80,6 +95,6 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 - **Code** (`Sources/`, `Tests/`, `scripts/`, `Support/Info.plist`, `Package.swift`,
   `art/pack_sheets.py`, `art/make_icon.py`): MIT, see [LICENSE](LICENSE).
 - **The kici character and art** (`Resources/Sprites/`, `art/kici_render.py`, `art/palette.json`,
-  `art/icon_render.py`, `Support/AppIcon.*`): all rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
+  `art/icon_render.py`, `art/mouse_render.py`, `art/bird_render.py`, `Support/AppIcon.*`): all rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
 - **Bundled Blender agent skills** (`.claude/skills/`) by [arjun988](https://github.com/arjun988), MIT,
   see [.claude/skills/LICENSE](.claude/skills/LICENSE).

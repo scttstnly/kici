@@ -31,14 +31,47 @@ public struct PetMetrics: Codable, Equatable, Sendable {
     public var dietStreak = 0                  // consecutive finished days fed only half meals
     public var lastDietDayKey: String?
     public var napUntil: Date?
+    public var treatsToday = 0                 // resets at midnight; the 4th+ counts as half a meal
 
     public init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case hunger, weightStatus, dailyMealsFed, affection, pendingPoop, petState, poopDueAt, dayKey
+        case fullMealToday, halfMealToday, dietStreak, lastDietDayKey, napUntil, treatsToday
+    }
+
+    /// Tolerant decoding: fields added in later versions fall back to defaults, so an older save
+    /// still loads instead of resetting the pet.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = PetMetrics()
+        hunger = try c.decodeIfPresent(Double.self, forKey: .hunger) ?? d.hunger
+        weightStatus = try c.decodeIfPresent(WeightStatus.self, forKey: .weightStatus) ?? d.weightStatus
+        dailyMealsFed = try c.decodeIfPresent(Double.self, forKey: .dailyMealsFed) ?? d.dailyMealsFed
+        affection = try c.decodeIfPresent(Double.self, forKey: .affection) ?? d.affection
+        pendingPoop = try c.decodeIfPresent(Bool.self, forKey: .pendingPoop) ?? d.pendingPoop
+        petState = try c.decodeIfPresent(PetState.self, forKey: .petState) ?? d.petState
+        poopDueAt = try c.decodeIfPresent(Date.self, forKey: .poopDueAt)
+        dayKey = try c.decodeIfPresent(String.self, forKey: .dayKey) ?? d.dayKey
+        fullMealToday = try c.decodeIfPresent(Bool.self, forKey: .fullMealToday) ?? false
+        halfMealToday = try c.decodeIfPresent(Bool.self, forKey: .halfMealToday) ?? false
+        dietStreak = try c.decodeIfPresent(Int.self, forKey: .dietStreak) ?? 0
+        lastDietDayKey = try c.decodeIfPresent(String.self, forKey: .lastDietDayKey)
+        napUntil = try c.decodeIfPresent(Date.self, forKey: .napUntil)
+        treatsToday = try c.decodeIfPresent(Int.self, forKey: .treatsToday) ?? 0
+    }
 
     public var isSad: Bool { affection < PetRules.sadBelow }
 }
 
 public enum MetricsEvent: Equatable, Sendable {
     case poopAppeared, becameFrail, becameOverweight, becameSick, recovered, dayRolledOver
+}
+
+public enum TreatResult: Equatable, Sendable {
+    case treat                    // a small snack: +hunger, +affection
+    case countedAsMeal([MetricsEvent])   // over the daily treat allowance: counts as half a meal
+    case refusedSick
 }
 
 public enum FeedResult: Equatable, Sendable {
@@ -56,6 +89,9 @@ public struct PetRules: Sendable {
     public static let poopDelay: TimeInterval = 10 * 60
     public static let overweightAbove = 1.0
     public static let sickAbove = 3.0
+    public static let treatsPerDay = 3
+    public static let treatHunger = 0.1
+    public static let treatAffection = 0.08
 
     public var calendar: Calendar
 
@@ -111,6 +147,7 @@ public struct PetRules: Sendable {
         if m.weightStatus == .overweight && m.dietStreak >= 2 { m.weightStatus = .normal }
 
         m.dayKey = today
+        m.treatsToday = 0
         m.dailyMealsFed = 0
         m.fullMealToday = false
         m.halfMealToday = false
@@ -164,6 +201,28 @@ public struct PetRules: Sendable {
     }
 
     public func clearPoop(_ m: inout PetMetrics) { m.pendingPoop = false }
+
+    public func treatsLeft(_ m: PetMetrics) -> Int { max(0, Self.treatsPerDay - m.treatsToday) }
+
+    /// A treat: small and good, up to 3 a day; after that each one counts as half a meal (weight rules apply).
+    public func treat(_ m: inout PetMetrics, now: Date) -> TreatResult {
+        rollover(&m, now: now)
+        if m.weightStatus == .sick { return .refusedSick }
+        m.treatsToday += 1
+        m.affection = clamp(m.affection + Self.treatAffection)
+        if m.treatsToday <= Self.treatsPerDay {
+            m.hunger = clamp(m.hunger + Self.treatHunger)
+            return .treat
+        }
+        let before = m.weightStatus
+        m.dailyMealsFed += 0.5
+        m.hunger = clamp(m.hunger + 0.5)
+        if m.dailyMealsFed > Self.sickAbove { m.weightStatus = .sick }
+        else if m.dailyMealsFed > Self.overweightAbove { m.weightStatus = .overweight }
+        var ev: [MetricsEvent] = []
+        if m.weightStatus != before { ev.append(m.weightStatus == .sick ? .becameSick : .becameOverweight) }
+        return .countedAsMeal(ev)
+    }
 
     private func date(fromKey k: String) -> Date? {
         let p = k.split(separator: "-").compactMap { Int($0) }

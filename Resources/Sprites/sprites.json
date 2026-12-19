@@ -30,6 +30,132 @@
    "frames": 12,
    "loop": true
   },
+  "beg_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bird_fly": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 8,
+   "file": "bird_fly.png",
+   "frameSize": 128,
+   "frames": 8,
+   "loop": true
+  },
+  "bird_hop": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 12,
+   "file": "bird_hop.png",
+   "frameSize": 128,
+   "frames": 12,
+   "loop": true
+  },
+  "bird_look": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "bird_look.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "bird_mock": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "bird_mock.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "bird_perch": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "bird_perch.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "bird_preen": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "bird_preen.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "bunnykick_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
   "chatter_frail": {
    "anchor": [
     0.5,
@@ -97,6 +223,36 @@
    ],
    "cols": 12,
    "file": "climb_sick.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_overweight.png",
    "frames": 12,
    "loop": true
   },
@@ -534,6 +690,105 @@
    "frames": 24,
    "loop": true
   },
+  "mouse_butt": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "mouse_butt.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "mouse_dance": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "mouse_dance.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "mouse_look": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "mouse_look.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "mouse_peek": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 12,
+   "file": "mouse_peek.png",
+   "frameSize": 128,
+   "frames": 12,
+   "loop": true
+  },
+  "mouse_scurry": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 8,
+   "file": "mouse_scurry.png",
+   "frameSize": 128,
+   "frames": 8,
+   "loop": true
+  },
+  "mouse_sniff": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "mouse_sniff.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "mouse_startle": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 12,
+   "file": "mouse_startle.png",
+   "frameSize": 128,
+   "frames": 12,
+   "loop": true
+  },
+  "mouse_tease": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "mouse_tease.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "mouse_wave": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 24,
+   "file": "mouse_wave.png",
+   "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
   "nap_frail": {
    "anchor": [
     0.5,
@@ -932,6 +1187,36 @@
    "cols": 16,
    "file": "stalk_overweight.png",
    "frames": 16,
+   "loop": true
+  },
+  "stare_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_overweight.png",
+   "frames": 48,
    "loop": true
   },
   "stretch_frail": {
