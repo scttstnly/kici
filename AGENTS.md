@@ -19,7 +19,7 @@ with hunger/weight/affection/poop and a menu bar item. Sprites are rendered in B
 - `.agent/` — memory, backups, scratch (gitignored).
 
 ## Build / test / run
-Edit anywhere; on the Mac: `scripts/mbp.sh test` (swift test), `build` (kici.app), `run`, `deploy`.
+Edit anywhere; on the Mac: `scripts/mbp.sh test` (swift test), `build` (kici.app), `install` (to ~/Applications), `run`, `deploy` (all of it).
 Never build output into the repo. Art: `~/bin/blender -b -P art/kici_render.py -- OUT [anims] [variants]`
 then `python3 art/pack_sheets.py`. Verify visually by reading the rendered PNGs / debug-probe snapshots.
 

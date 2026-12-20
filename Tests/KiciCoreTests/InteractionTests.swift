@@ -174,6 +174,39 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(log.contains { $0.anim == "leap" }, "pounces at the dot")
     }
 
+    func testSprintsToAFreshLaserDotAndBrakesOnArrival() {
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: noLuck)
+        let (_, log) = run(b, seconds: 2.5, world: { _ in
+            var w = WorldSnapshot(screen: self.screen, active: nil)
+            w.laser = CGPoint(x: 1400, y: self.screen.minY + 10)
+            return w
+        })
+        let xs = log.map(\.position.x)
+        // steps are 1/60 s: a sprint is far beyond the old 360 pt/s chase
+        let fastest = zip(xs.dropFirst(), xs).map { ($0 - $1) * 60 }.max() ?? 0
+        XCTAssertGreaterThan(fastest, 800)
+        XCTAssertTrue(log.contains { $0.anim == "run" && $0.animRate > 2 }, "run cycle speeds up with her")
+        XCTAssertEqual(xs.last ?? 0, 1400, accuracy: 20, "arrives without overshooting")
+    }
+
+    func testClimbsToReachALaserHighOnAnInactiveWindow() {
+        let active = TrackedWindow(id: 1, frame: CGRect(x: 100, y: 200, width: 400, height: 300))
+        let tall = TrackedWindow(id: 2, frame: CGRect(x: 900, y: 150, width: 500, height: 600))   // top 750
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: noLuck)
+        b.tuning.nearMissChance = 0
+        let windows = [active, tall]
+        perched(on: active, b, windows: windows)
+        // dot on the tall window's face, just under its top: way out of reach from the floor
+        let (_, log) = run(b, seconds: 10, start: 20, world: { _ in
+            var w = WorldSnapshot(screen: self.screen, active: active, windows: windows)
+            w.laser = CGPoint(x: 1150, y: 680)
+            return w
+        })
+        XCTAssertTrue(log.contains { $0.perchWindowID == 2 }, "got up onto the tall window")
+        XCTAssertTrue(log.contains { $0.anim == "leap" && $0.perchWindowID == nil && $0.position.y > 600 },
+                      "pounced down at the dot from the top")
+    }
+
     func testLaserVanishSearchThenForget() {
         let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: noLuck)
         b.tuning.laserSearch = 3
@@ -192,6 +225,18 @@ final class InteractionTests: XCTestCase {
         let forgot = log.firstIndex { $0.events.contains(.laserForgotten) }!
         XCTAssertTrue(log[..<forgot].contains { $0.anim == "crouch" }, "stares at the spot before forgetting")
         XCTAssertEqual(log[forgot + 1].anim, "groom")
+    }
+
+    func testAMouseBeatsSearchingForTheLaser() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: noLuck)
+        let (_, log) = run(b, seconds: 6, world: { t in
+            var w = WorldSnapshot(screen: self.screen, active: nil)
+            if t < 1 { w.laser = CGPoint(x: 380, y: self.screen.minY + 10) }
+            if t > 3 { w.mice = [MouseInfo(id: 1, position: CGPoint(x: 900, y: self.screen.minY), windowID: 0, visible: true)] }
+            return w
+        })
+        XCTAssertTrue(log.contains { $0.events.contains(.laserLost) })
+        XCTAssertTrue(log.suffix(60).contains { $0.anim == "run" || $0.anim == "leap" }, "goes after the mouse")
     }
 
     func testLaserComesBackAfterForgettingIsAFirstSighting() {
@@ -252,6 +297,28 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(log.contains { $0.events.contains(.found) } || true)
         XCTAssertTrue(log.contains { $0.anim == "greet" })
         XCTAssertNil(log.last!.occluder)
+    }
+
+    func testHidesBelowTheBottomEdgeWhenNoWindowWillDo() {
+        let max = TrackedWindow(id: 1, frame: screen)                 // one maximized window
+        let b = PetBrain(position: CGPoint(x: 200, y: screen.minY), random: noLuck)
+        b.tuning.napChance = 0
+        let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: nil, windows: [max]) }
+        run(b, seconds: 1, world: world)
+        b.startHiding(now: t0.addingTimeInterval(1))
+        let (o0, _) = run(b, seconds: 10, start: 1, world: world) { $0.clipBelow != nil }
+        XCTAssertNotNil(o0.clipBelow)
+        let (o, _) = run(b, seconds: 0.5, start: 10.5, world: world)
+        XCTAssertTrue(b.isHiding)
+        XCTAssertEqual(o.clipBelow, screen.minY)
+        XCTAssertLessThan(o.position.y, screen.minY - 40, "sunk below the edge")
+        XCTAssertGreaterThan(abs(o.position.x - 200), 250, "went somewhere else to hide")
+        XCTAssertEqual(o.anim, "stare")
+        b.foundHiding(now: t0.addingTimeInterval(11))
+        let (last, log) = run(b, seconds: 4, start: 11, world: world)
+        XCTAssertTrue(log.contains { $0.anim == "greet" })
+        XCTAssertNil(last.clipBelow)
+        XCTAssertEqual(last.position.y, screen.minY, accuracy: 1, "back up on the floor")
     }
 
     func testEarthquakeClingsThenLeaves() {

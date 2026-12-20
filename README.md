@@ -16,6 +16,10 @@ item. Completely silent: all feedback is visual.
   floor, and a route planner over walks, jumps, side climbs and drops. She only climbs frame edges that
   are fully visible, and loses her grip if a window slides over the edge mid-climb. Focus a window and she works her
   way there. Long jumps can near-miss into a corner scramble.
+- **Variable pace.** Walk, trot, run and a ~1000 pt/s sprint, with momentum (she accelerates, brakes
+  into her stop and skids when she turns round). Every trip gets its own pace and long ones are sometimes
+  a dash; lasers, mice, birds and an eager call get a flat-out sprint with quicker climbs and jumps. The
+  run cycle plays faster or slower to match.
 - **Riding.** While a window she's on is dragged she follows it frame-by-frame; when it settles she glares.
 - **Hunting.** When bored and the cursor is in her window she follows it loosely, stalks, crouches and
   holds, wiggles, and pounces if it rises above the window top.
@@ -36,15 +40,18 @@ item. Completely silent: all feedback is visual.
 - **Birds.** Fly in from above, perch on a window top, hop, preen and laugh at her; she notices,
   stalks, pounces, and they flap off (sometimes just to another window, to laugh again). She chatters.
 - **Play.** Treats (she begs first; 3 a day, then they count as half a meal), call her (menu or ⌃⌥K),
-  laser pointer (pick it up from the menu, click to switch the dot on and off, right-click to put it
-  away: she scurries to it, stalks and pounces once it's been on a while, searches frantically when it
+  laser pointer (pick it up from the menu, click to switch the dot on and off; right-click or the
+  floating button at the top of the screen puts it away: she scurries to it, stalks and pounces once it's been on a while, searches frantically when it
   vanishes in front of her, and forgets it after a minute out of sight), brushing (she leans in and purrs; overdo it and
   she nips), a belly trap when she's rolled over, if-it-fits-she-sits for small new windows, hide and
-  seek (ignore her for 20 min and she hides behind a window with her tail poking out: click it),
+  seek (ignore her for 20 min and she hides behind a window with her tail poking out, or peeks up
+  over the bottom edge of the screen if no window will do: click her),
   earthquakes (shake her window and she clings, then hisses and leaves), and a break buddy (after 50
   min of typing she sits and stares until you click her; then she naps).
 - **Sick.** She mopes: no climbing up, shuffles and hops down window by window (climbing down long
   edges) to the floor, then shuffles about between bouts of vomiting.
+- **Toggles.** Mice, birds, gifts, hide and seek and break reminders can each be switched off in the
+  menu (remembered across launches).
 - **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
   No Accessibility or Screen Recording permission needed (window bounds come from CGWindowList).
 
@@ -55,8 +62,9 @@ swift test                 # KiciCore unit tests (rules, petting, navigation, hu
 scripts/build-app.sh       # -> build/kici.app (ad-hoc signed); SIGN_IDENTITY="..." for a real identity
 open build/kici.app
 ```
-If you edit on another machine and build on the Mac, `scripts/mbp.sh sync|test|build|run|deploy` rsyncs
-the repo to `$MBP_HOST:$MBP_DIR` (defaults: ssh alias `mbp`, `~/Developer/vPet`) and runs there.
+If you edit on another machine and build on the Mac, `scripts/mbp.sh sync|test|build|install|run|deploy` rsyncs
+the repo to `$MBP_HOST:$MBP_DIR` (defaults: ssh alias `mbp`, `~/Developer/vPet`) and runs there; `deploy` also installs
+the app to `~/Applications/kici.app` (found by Spotlight/Launchpad) and launches that copy.
 
 ## Art pipeline (Blender)
 Sprites are rendered headless with Blender (5.x), Cycles + Freestyle: flat two-tone emission fills
@@ -81,15 +89,15 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
   `MetricsStore` (UserDefaults), `SpriteManifest`.
 - `Sources/kici` (app): `PetController` (display-link render loop, 2 Hz window poll, 1 Hz metrics),
   `OverlayPanel` (borderless non-activating floating NSPanel; mouse ignored except over opaque sprite
-  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `StatusMenu` (NSStatusItem +
+  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `StatusMenu` (NSStatusItem +
   SwiftUI popover), `DebugProbe`.
 
 ## Debugging
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
 `scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
-`welcome [hungry]`, `affection A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `treat`, `call`,
-`hide`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
+`welcome [hungry]`, `affection A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `putaway` (the on-screen toy button), `set mice|birds|gifts|hide|break on|off`, `snapbutton`, `treat`, `call`,
+`hide [edge]`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.
 

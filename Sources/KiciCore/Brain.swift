@@ -89,6 +89,8 @@ public struct BrainOutput: Equatable, Sendable {
     public var occluder: CGRect?
     /// Hide sprite pixels below this y (she's sitting inside a small window).
     public var clipBelow: CGFloat?
+    /// Playback-rate multiplier for the current anim (run/climb cycles follow her actual speed).
+    public var animRate: Double = 1
 }
 
 public final class PetBrain {
@@ -152,6 +154,17 @@ public final class PetBrain {
         public var reaction: ClosedRange<Double> = 0.25...0.6
         public var approachGap: CGFloat = 55         // stop this short of the cursor
         public var stalkSpeed: CGFloat = 70
+        /// Gaits (pt/s; nav.runSpeed is the ordinary run). Every trip gets its own pace from these.
+        public var walkSpeed: CGFloat = 110
+        public var trotSpeed: CGFloat = 200
+        public var sprintSpeed: CGFloat = 1000
+        /// Momentum: how fast she gets up to speed, and how hard she brakes into a stop.
+        public var accel: CGFloat = 3200
+        public var brake: CGFloat = 4500
+        /// Pace of an ordinary trip, as a multiple of the run; long trips (>dashMinDist) dash sometimes.
+        public var tripPace: ClosedRange<Double> = 0.8...1.25
+        public var dashChance: Double = 0.2
+        public var dashMinDist: CGFloat = 450
         public var runAbove: CGFloat = 220           // further than this: run instead of stalk
         public var scruffDrop: CGFloat = 55            // scruff-to-paws when dangling (set from the manifest)
         public var highDrop: CGFloat = 300             // dropped from higher than this: glare
@@ -167,6 +180,9 @@ public final class PetBrain {
         public var mopeEvery: ClosedRange<Double> = 8...16
         /// Dot on this long before she stops scurrying and starts stalking (crouch, wiggle, pounce).
         public var laserStalkAfter: Double = 2.5
+        /// From a surface she'll leap this far up at the dot, or pounce this far down onto it.
+        public var laserReachUp: CGFloat = 170
+        public var laserReachDown: CGFloat = 260
         /// Within this distance (and on her surface) she stalks rather than scurries.
         public var laserNear: CGFloat = 150
         public var laserCrouch: ClosedRange<Double> = 0.5...1.1
@@ -181,6 +197,8 @@ public final class PetBrain {
         public var boxMin = CGSize(width: 110, height: 90)
         public var boxStay: Double = 45
         public var hideMax: Double = 300
+        /// Bottom-edge hiding: how far below the floor she sinks (only her ears and eyes peek over).
+        public var peekSink: CGFloat = 44
         public var stareMax: Double = 180
         public var quakeReversals = 3
         public var vomitEvery: Double = 9
@@ -202,6 +220,8 @@ public final class PetBrain {
     }
 
     public var tuning = Tuning()
+    /// Menu toggle: she leaves gifts on her own.
+    public var giftsEnabled = true
     public private(set) var place: Place = .surface(windowID: 0, offset: 0)
     public private(set) var position: CGPoint
     public private(set) var facingRight = true
@@ -221,6 +241,7 @@ public final class PetBrain {
     private var boredAt: Date?
     private var hunt: Hunt?
     private var wanderTarget: CGFloat?
+    private var wanderSpeed: CGFloat = 110
     private var nextWanderAt: Date?
     private var nextVomitAt: Date?
     private var vomitUntil: Date?
@@ -240,6 +261,7 @@ public final class PetBrain {
     private var rubBonusUntil: Date?
     private var pendingGreet: (anim: String, hungry: Bool, until: Date)?
     private var nextGiftAt: Date?
+    private var giftForced = false
     private struct Toy { var windowID: Int; var offset: CGFloat; var air: CGVector?; var pos: CGPoint
                          var offeredAt: Date; var batted = false; var removeAt: Date? }
     private var toy: Toy?
@@ -251,7 +273,7 @@ public final class PetBrain {
     private var chasingBird = false
     private var birdFirstSeen: [Int: (seen: Date, delay: Double)] = [:]
     private var mousePounceAt: Date?
-    private var callTarget: (point: CGPoint, until: Date)?
+    private var callTarget: (point: CGPoint, until: Date, eager: Bool)?
     private struct Laser {
         enum Mode { case chase, crouch, windup, search, stare }
         var mode: Mode = .chase
@@ -261,15 +283,28 @@ public final class PetBrain {
         var until: Date = .distantPast  // crouch / windup / next search beat
         var searchSince: Date?
         var searchX: CGFloat?
+        var dartSpeed: CGFloat = 300
     }
     private var laser: Laser?
+    /// Current ground speed (momentum) and whether she stepped this frame.
+    private var groundSpeed: CGFloat = 0
+    private var groundDir: CGFloat = 0
+    private var stepped = false
+    /// Pace multiplier for the current trip (picked when a route is planned).
+    private var tripPace: CGFloat = 1
+    /// She's in a hurry (laser, mice, birds, an eager call): sprint legs, faster climbs and jumps.
+    private var rushUntil: Date = .distantPast
+    private var rushing = false
     private var laserAnim: String?
     private var seenWindows: Set<Int>?
     private var boxTarget: (id: Int, until: Date)?
     private var bannerSwatAt: Date?
     private var bannerSeen = false
-    private struct Hide { var windowID: Int; var fromLeft: Bool; var since: Date; var hidden = false }
+    private struct Hide { var windowID: Int; var fromLeft: Bool; var since: Date; var hidden = false
+                          var edgeX: CGFloat = 0
+                          static let edge = -1 }      // windowID for "below the bottom edge of the screen"
     private var hide: Hide?
+    private var hideEdgeOnly = false      // debug: skip the windows, use the bottom edge
     private var stareUntil: Date?
     private var quakeSigns: [(Date, Int)] = []
     private var quaking = false
@@ -355,7 +390,7 @@ public final class PetBrain {
     }
 
     /// Debug/test hook: offer a gift at the next opportunity.
-    public func forceGift(now: Date) { nextGiftAt = now }
+    public func forceGift(now: Date) { nextGiftAt = now; giftForced = true }
 
     /// Play several full-body animations back to back (e.g. beg, then eat).
     public func playSequence(_ seq: [(String, Double)], now: Date) {
@@ -365,11 +400,11 @@ public final class PetBrain {
     }
 
     /// "kici!": come to the surface under this point. With low affection she may just look.
-    public func call(to p: CGPoint, ignore: Bool, now: Date) {
+    public func call(to p: CGPoint, ignore: Bool, eager: Bool = false, now: Date) {
         if state == .napping { wake(now: now) }
         events.append(.called(ignored: ignore))
         if ignore { oneShot = ("lookaround", now.addingTimeInterval(2.0)); return }
-        callTarget = (p, now.addingTimeInterval(20))
+        callTarget = (p, now.addingTimeInterval(20), eager)
         hunt = nil; rubTarget = nil
     }
 
@@ -396,9 +431,10 @@ public final class PetBrain {
     }
 
     /// Nobody has played with her for ages: go and hide behind a window.
-    public func startHiding(now: Date) {
+    public func startHiding(now: Date, edgeOnly: Bool = false) {
         guard hide == nil, state != .sick, place != .held else { return }
         hide = Hide(windowID: 0, fromLeft: true, since: now)
+        hideEdgeOnly = edgeOnly
     }
 
     public var isHiding: Bool { hide?.hidden ?? false }
@@ -409,7 +445,8 @@ public final class PetBrain {
         hide = nil
         events.append(.found)
         let dx: CGFloat = h.fromLeft ? -90 : 90
-        startJump(to: CGPoint(x: position.x + dx, y: position.y), cornerX: nil, windowID: 0, allowNearMiss: false)
+        let floorY = h.windowID == Hide.edge ? position.y + tuning.peekSink : position.y   // pop up out of the edge
+        startJump(to: CGPoint(x: position.x + dx, y: floorY), cornerX: nil, windowID: 0, allowNearMiss: false)
         oneShotQueue = [("greet", 2.0)]
     }
 
@@ -437,6 +474,8 @@ public final class PetBrain {
         let dt = CGFloat(min(max(rawDT, 0), 0.1))
         events = []
         laserAnim = nil
+        stepped = false
+        rushing = now < rushUntil
         if let c = world.cursor {
             if let l = lastCursor, hypot(c.x - l.x, c.y - l.y) <= 3 {} else { cursorStillSince = now }
             lastCursor = c
@@ -452,7 +491,8 @@ public final class PetBrain {
         var moving = false
         var rodeThisFrame = false
 
-        if place != .held, !screen.insetBy(dx: -60, dy: -60).contains(position) {   // moved to another display
+        let peeking = hide.map { $0.hidden && $0.windowID == Hide.edge } ?? false
+        if place != .held, !peeking, !screen.insetBy(dx: -60, dy: -60).contains(position) {   // moved to another display
             position = CGPoint(x: min(max(position.x, screen.minX + 40), screen.maxX - 40), y: screen.maxY - 80)
             place = .air(vx: 0, vy: 0)
         }
@@ -534,7 +574,7 @@ public final class PetBrain {
             }
 
         case .wallLeap(let from, let to, var t, let wall):
-            t += Double(dt) / 0.35
+            t += Double(dt) / (rushing ? 0.22 : 0.35)
             let k = CGFloat(min(t, 1))
             position = CGPoint(x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k + sin(.pi * k) * 30)
             facingRight = wall.catOnLeft
@@ -551,7 +591,7 @@ public final class PetBrain {
             position.x = wall.edgeIsMin ? r.minX : r.maxX
             // a window slid in front of the edge: she loses her grip
             guard map.edgeVisible(wall.windowID, x: position.x, from: position.y - 20, to: top) else { fall(); break }
-            position.y += tuning.nav.climbSpeed * speedK * dt
+            position.y += tuning.nav.climbSpeed * (rushing ? 1.7 : 1) * speedK * dt
             moving = true
             if position.y >= top - 6 {
                 let x = position.x + (wall.edgeIsMin ? tuning.nav.topInset : -tuning.nav.topInset)
@@ -660,13 +700,22 @@ public final class PetBrain {
             default: return nil
             }
         }()
-        return BrainOutput(anim: animName(now: now, metrics: metrics, moving: moving),
+        if !stepped { groundSpeed = 0 }
+        let anim = animName(now: now, metrics: metrics, moving: moving)
+        var animRate = 1.0
+        if anim == "run" && stepped { animRate = Double(min(max(groundSpeed / tuning.nav.runSpeed, 0.45), 2.6)) }
+        if anim == "climb" && rushing { animRate = 1.7 }
+        return BrainOutput(anim: anim,
                            variant: variantName(metrics), facingRight: facingRight, position: position,
                            state: state, moving: moving, riding: riding || rodeThisFrame,
                            perchWindowID: perch, hunting: hunt != nil, held: place == .held,
                            events: events, toy: toy?.pos,
-                           occluder: hide?.hidden == true ? map.rects[hide!.windowID] : nil,
-                           clipBelow: { if case .boxed(let id, _, _) = place, let r = map.rects[id] { return r.minY + 30 }; return nil }())
+                           occluder: hide?.hidden == true && hide!.windowID != Hide.edge ? map.rects[hide!.windowID] : nil,
+                           clipBelow: {
+                               if case .boxed(let id, _, _) = place, let r = map.rects[id] { return r.minY + 30 }
+                               if let h = hide, h.hidden, h.windowID == Hide.edge { return map.screen.minY }
+                               return nil }(),
+                           animRate: animRate)
     }
 
     // MARK: - on a surface
@@ -701,7 +750,7 @@ public final class PetBrain {
         if let t = wanderTarget {
             let dx = t - position.x
             if abs(dx) > 2 {
-                step(toward: t, speed: tuning.nav.runSpeed * 0.5 * speedK, dt: dt, surface: 0, map: map)
+                step(toward: t, speed: wanderSpeed * speedK, dt: dt, surface: 0, map: map)
                 return true
             }
             wanderTarget = nil; idleSince = now; scheduleIdle(now)
@@ -711,6 +760,10 @@ public final class PetBrain {
         if let w = nextWanderAt, now >= w, state == .roaming {
             let s = map.screen
             wanderTarget = CGFloat(random(Double(s.minX + 60)...Double(s.maxX - 60)))
+            // mostly a stroll or a trot; now and then she just takes off
+            let r = random(0...1)
+            wanderSpeed = r < 0.5 ? tuning.walkSpeed * CGFloat(random(0.85...1.15))
+                : r < 0.9 ? tuning.trotSpeed * CGFloat(random(0.85...1.2)) : tuning.sprintSpeed * 0.7
             nextWanderAt = nil
             return false
         }
@@ -730,6 +783,12 @@ public final class PetBrain {
         state = .roaming
         if plan == nil || planTarget != tgt || planSurfaces != map.surfaces {
             plan = map.plan(from: currentSurface(id, map: map), x: position.x, toWindow: tgt, speedK: speedK)
+            if planTarget != tgt {
+                // a new trip: pick its pace; long ones are sometimes a flat-out dash
+                let far = (map.rects[tgt].map { abs($0.midX - position.x) } ?? 0) > tuning.dashMinDist
+                tripPace = far && random(0...1) < tuning.dashChance ? tuning.sprintSpeed / tuning.nav.runSpeed * 0.8
+                    : CGFloat(random(tuning.tripPace))
+            }
             planTarget = tgt
             planSurfaces = map.surfaces
             if plan == nil && id != 0 {
@@ -742,7 +801,8 @@ public final class PetBrain {
         switch move {
         case .walk(let x):
             if abs(x - position.x) > 2 {
-                step(toward: x, speed: tuning.nav.runSpeed * speedK, dt: dt, surface: id, map: map)
+                let pace = rushing ? tuning.sprintSpeed : tuning.nav.runSpeed * tripPace
+                step(toward: x, speed: pace * speedK, dt: dt, surface: id, map: map)
                 return true
             }
             plan?.removeFirst()
@@ -772,7 +832,15 @@ public final class PetBrain {
     /// Run along the current surface; walking off a window's end means falling.
     private func step(toward x: CGFloat, speed: CGFloat, dt: CGFloat, surface id: Int, map: SurfaceMap) {
         let dx = x - position.x
-        let d = min(abs(dx), speed * dt)
+        let dir: CGFloat = dx >= 0 ? 1 : -1
+        if dir != groundDir { groundSpeed *= 0.25; groundDir = dir }      // turning round: skid, then go
+        // accelerate toward the gait's speed, brake so she arrives rather than overshoots
+        var v = groundSpeed > speed ? max(speed, groundSpeed - tuning.brake * dt)
+                                    : min(groundSpeed + tuning.accel * dt, speed)
+        v = min(v, max(sqrt(2 * tuning.brake * abs(dx)), 90))
+        groundSpeed = v
+        stepped = true
+        let d = min(abs(dx), v * dt)
         position.x += dx > 0 ? d : -d
         facingRight = dx > 0
         if id == 0 {
@@ -791,7 +859,7 @@ public final class PetBrain {
            (tuning.nearMissChance >= 1 || random(0...1) < tuning.nearMissChance) { nearMiss = true }
         var dest = to
         if nearMiss, let c = cornerX { dest = CGPoint(x: c, y: to.y - 18) }
-        let dur = 0.32 + Double(d) / 1100 + Double(max(0, dy)) / 1400
+        let dur = (0.32 + Double(d) / 1100 + Double(max(0, dy)) / 1400) * (rushing ? 0.7 : 1)
         let h = 24 + d * 0.12 + max(0, dy) * 0.35
         place = .jump(from: position, to: dest, t: 0, duration: dur, height: h, nearMiss: nearMiss,
                       cornerX: cornerX, windowID: windowID)
@@ -882,6 +950,13 @@ public final class PetBrain {
         // 1. hide and seek
         if var h = hide {
             if now.timeIntervalSince(h.since) > tuning.hideMax { hide = nil; return nil }
+            if h.hidden && h.windowID == Hide.edge {
+                // peeking up over the bottom edge of the screen: just ears and eyes show
+                position = CGPoint(x: h.edgeX, y: map.screen.minY - tuning.peekSink)
+                place = .surface(windowID: 0, offset: position.x)
+                facingRight = h.fromLeft
+                return false
+            }
             if h.hidden {
                 guard id == 0, let r = map.rects[h.windowID] else { hide = nil; return nil }
                 position.x = h.fromLeft ? r.minX + 30 : r.maxX - 30
@@ -894,12 +969,26 @@ public final class PetBrain {
                 let s = map.screen
                 let cands = world.windows.filter { $0.frame.minY <= s.minY + 6 && $0.frame.maxY >= s.minY + 110 &&
                     $0.frame.width >= 220 && ($0.frame.minX > s.minX + 60 || $0.frame.maxX < s.maxX - 60) }
-                guard let w = cands.min(by: { abs($0.frame.midX - position.x) < abs($1.frame.midX - position.x) }) else {
-                    hide = nil; return nil
+                if !hideEdgeOnly, let w = cands.min(by: { abs($0.frame.midX - position.x) < abs($1.frame.midX - position.x) }) {
+                    h.windowID = w.id
+                    h.fromLeft = w.frame.minX > s.minX + 60
+                } else {
+                    // nowhere to hide behind (e.g. one maximized window): duck below the bottom edge,
+                    // somewhere away from where she was
+                    h.windowID = Hide.edge
+                    let lo = Double(s.minX + 80), hi = Double(s.maxX - 80)
+                    var x = CGFloat(random(lo...hi))
+                    if abs(x - position.x) < 300 { x = position.x < s.midX ? min(position.x + 500, s.maxX - 80)
+                                                                          : max(position.x - 500, s.minX + 80) }
+                    h.edgeX = x
+                    h.fromLeft = random(0...1) < 0.5
                 }
-                h.windowID = w.id
-                h.fromLeft = w.frame.minX > s.minX + 60
                 hide = h
+            }
+            if h.windowID == Hide.edge {
+                if let m = goTo(0, x: h.edgeX, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+                hide?.hidden = true
+                return false
             }
             guard let r = map.rects[h.windowID] else { hide = nil; return nil }
             let spot = h.fromLeft ? r.minX + 30 : r.maxX - 30
@@ -916,14 +1005,19 @@ public final class PetBrain {
                 return goTo(other?.windowID ?? 0, x: nil, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false
             }
         }
-        // 3. laser pointer (see laserStep)
-        if let m = laserStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
-        // 4. mice and birds! (she never catches one). Birds need noticing first (1-4 s).
+        // birds need noticing first (1-4 s), whatever else she's doing
         for bird in world.birds where bird.visible && birdFirstSeen[bird.id] == nil {
             birdFirstSeen[bird.id] = (now, random(1...4))
         }
         let present = Set(world.birds.map(\.id))
         birdFirstSeen = birdFirstSeen.filter { present.contains($0.key) }
+        // 3. laser pointer (see laserStep). A lit dot beats everything; but once it's out, a real mouse or a
+        // noticed bird wins over searching for it (and she forgets the dot).
+        let preyInSight = world.mice.contains(where: \.visible) || world.birds.contains { b in
+            b.visible && birdFirstSeen[b.id].map { now.timeIntervalSince($0.seen) >= $0.delay } == true }
+        if world.laser == nil && preyInSight && laser != nil { laser = nil }
+        if let m = laserStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        // 4. mice and birds! (she never catches one). Birds need noticing first (1-4 s).
         let noticed = world.birds.filter { b in
             b.visible && birdFirstSeen[b.id].map { now.timeIntervalSince($0.seen) >= $0.delay } == true
         }
@@ -933,6 +1027,7 @@ public final class PetBrain {
             let isBird = mouse.id >= 1000
             chasingMouse = !isBird; chasingBird = isBird
             hunt = nil; rubTarget = nil
+            rushUntil = now.addingTimeInterval(0.3); rushing = true
             if mouse.windowID == id {
                 let dx = mouse.position.x - position.x
                 if abs(dx) < 150, now >= (mousePounceAt ?? .distantPast) {
@@ -941,7 +1036,7 @@ public final class PetBrain {
                     return true
                 }
                 return goTo(id, x: mouse.position.x, id: id, map: map, now: now, dt: dt, speedK: speedK,
-                            speed: tuning.nav.runSpeed * 1.1 * speedK) ?? false
+                            speed: tuning.sprintSpeed * speedK) ?? false
             }
             return goTo(mouse.windowID, x: mouse.position.x, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false
         } else if chasingMouse || chasingBird {
@@ -960,6 +1055,7 @@ public final class PetBrain {
         if let c = callTarget {
             if now >= c.until { callTarget = nil; return nil }
             guard let s = surfaceUnder(c.point, map: map) else { callTarget = nil; return nil }
+            if c.eager { rushUntil = now.addingTimeInterval(0.3); rushing = true }   // she loves you: she bolts over
             if let m = goTo(s.windowID, x: c.point.x, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
             callTarget = nil
             facingRight = c.point.x >= position.x
@@ -1121,10 +1217,11 @@ public final class PetBrain {
             return false
         }
         // gift: a toy left by her paws, now and then, when she's very fond of you
-        if toy == nil, !sad, hunt == nil {
+        if toy == nil, !sad, hunt == nil, giftsEnabled || giftForced {
             if nextGiftAt == nil { nextGiftAt = now.addingTimeInterval(random(tuning.giftEvery)) }
             if let g = nextGiftAt, now >= g {
                 nextGiftAt = now.addingTimeInterval(random(tuning.giftEvery))
+                giftForced = false
                 if affection >= tuning.giftAffection {
                     let dir: CGFloat = facingRight ? 1 : -1
                     let x = min(max(position.x + dir * 34, s.x0 + 10), s.x1 - 10)
@@ -1206,9 +1303,15 @@ public final class PetBrain {
             }
             l.lastSeen = dot; l.lastSeenAt = now
             defer { laser = l }
-            guard let s = surfaceUnder(dot, map: map) else { laserAnim = "sit"; return false }
+            // first sighting, or it's far off: flat-out sprint (routes, climbs and jumps too)
+            let farOff = hypot(dot.x - position.x, dot.y - position.y) > 260
+            let fresh = now.timeIntervalSince(l.onSince!) < tuning.laserStalkAfter
+            if farOff || fresh { rushUntil = now.addingTimeInterval(0.3); rushing = true }
+            guard let s = laserPerch(dot, map: map) else { laserAnim = "sit"; return false }
             let dx = dot.x - position.x
-            let near = s.windowID == id && abs(dx) < tuning.laserNear && dot.y - position.y < 170
+            let dy = dot.y - position.y
+            let near = s.windowID == id && abs(dx) < tuning.laserNear && dy < tuning.laserReachUp + 60
+                && dy > -tuning.laserReachDown
             let settled = now.timeIntervalSince(l.onSince!) >= tuning.laserStalkAfter
             switch l.mode {
             case .windup:
@@ -1217,8 +1320,9 @@ public final class PetBrain {
                 if now >= l.until {
                     l.mode = .chase
                     if near {
-                        startJump(to: CGPoint(x: dot.x, y: max(dot.y - 10, position.y)), cornerX: nil, windowID: 0,
-                                  allowNearMiss: false)
+                        // up at it (as high as she can leap, then she drops back), or down onto it off a top
+                        let ty = dy > 0 ? position.y + min(dy - 10, tuning.laserReachUp) : dot.y - 10
+                        startJump(to: CGPoint(x: dot.x, y: ty), cornerX: nil, windowID: 0, allowNearMiss: false)
                         l.onSince = now.addingTimeInterval(-tuning.laserStalkAfter + 0.4)   // a beat, then stalk again
                         return true
                     }
@@ -1243,7 +1347,7 @@ public final class PetBrain {
                 }
                 if abs(dx) < 18 { facingRight = dx >= 0; laserAnim = "crouch"; return false }   // right on it: low and ready
                 return goTo(id, x: dot.x, id: id, map: map, now: now, dt: dt, speedK: speedK,
-                            speed: tuning.nav.runSpeed * 1.2 * speedK) ?? false
+                            speed: (rushing ? tuning.sprintSpeed : tuning.nav.runSpeed * 1.2) * speedK) ?? false
             }
         }
         guard var l = laser else { return nil }
@@ -1263,7 +1367,7 @@ public final class PetBrain {
             l.until = now
             if sawIt { events.append(.laserLost) }
         }
-        let spot = surfaceUnder(l.lastSeen, map: map)
+        let spot = laserPerch(l.lastSeen, map: map)
         if l.searchSince == nil {
             // she didn't see it go: wander over to where it was, then search there
             if let s = spot, let m = goTo(s.windowID, x: l.lastSeen.x, id: id, map: map, now: now, dt: dt,
@@ -1282,7 +1386,7 @@ public final class PetBrain {
             let s = currentSurface(id, map: map)
             let tx = min(max(x, s.x0 + 12), s.x1 - 12)
             if abs(tx - position.x) > 3 {
-                step(toward: tx, speed: tuning.nav.runSpeed * 0.8 * speedK, dt: dt, surface: id, map: map)
+                step(toward: tx, speed: l.dartSpeed * speedK, dt: dt, surface: id, map: map)
                 return true
             }
             l.searchX = nil
@@ -1290,10 +1394,24 @@ public final class PetBrain {
         if now >= l.until {
             facingRight.toggle()
             l.until = now.addingTimeInterval(random(0.4...0.9))
-            if random(0...1) < 0.3 { l.searchX = position.x + (facingRight ? 1 : -1) * CGFloat(random(30...90)) }
+            if random(0...1) < 0.3 {
+                l.searchX = position.x + (facingRight ? 1 : -1) * CGFloat(random(30...140))
+                l.dartSpeed = CGFloat(random(Double(tuning.trotSpeed)...Double(tuning.sprintSpeed * 0.6)))
+            }
         }
         laserAnim = "lookaround"
         return false
+    }
+
+    /// The surface to chase the dot from, whichever window is active: the one closest to it that she can
+    /// leap up at it from, or pounce down onto it from (a window top just above a dot on that window's face).
+    private func laserPerch(_ dot: CGPoint, map: SurfaceMap) -> Surface? {
+        func cost(_ s: Surface) -> CGFloat {
+            let dy = dot.y - s.y
+            if dy >= 0 { return dy <= tuning.laserReachUp ? dy * 0.3 : dy }          // below it: leap up
+            return -dy <= tuning.laserReachDown ? -dy * 0.6 + 20 : -dy * 3           // above it: pounce down
+        }
+        return map.surfaces.filter { dot.x >= $0.x0 - 20 && dot.x <= $0.x1 + 20 }.min { cost($0) < cost($1) }
     }
 
     // MARK: - hunting the cursor
@@ -1461,7 +1579,7 @@ public final class PetBrain {
         }
         if riding { return quaking ? "cling" : "sit" }
         if case .boxed = place { return "rest" }
-        if hide?.hidden == true { return "crouch" }
+        if let h = hide, h.hidden { return h.windowID == Hide.edge ? "stare" : "crouch" }
         if stareUntil != nil && !moving && oneShot == nil { return "stare" }
         if let o = oneShot { return o.anim }
         if let a = laserAnim { return a }

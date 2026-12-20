@@ -88,6 +88,19 @@ struct StatusView: View {
                 }
             }
 
+            VStack(alignment: .leading, spacing: 6) {
+                Text("On her own").font(.caption).foregroundStyle(.secondary)
+                Toggle("Mice", isOn: $pet.miceOn)
+                Toggle("Birds", isOn: $pet.birdsOn)
+                Toggle("Gifts", isOn: $pet.giftsOn)
+                    .help("A toy now and then, when she's very fond of you")
+                Toggle("Hide and seek", isOn: $pet.hideSeekOn)
+                    .help("After 20 minutes without attention")
+                Toggle("Break reminders", isOn: $pet.breakBuddyOn)
+                    .help("After 50 minutes of typing")
+            }
+            .toggleStyle(.switch).controlSize(.small)
+
             DisclosureGroup("Diagnostics", isExpanded: $showDiagnostics) {
                 VStack(alignment: .leading, spacing: 4) {
                     row("State", m.petState.rawValue)

@@ -442,8 +442,9 @@ final class BrainTests: XCTestCase {
     func testOverweightRunsAtHalfSpeed() {
         let w = TrackedWindow(id: 1, frame: CGRect(x: 1100, y: 200, width: 300, height: 300))
         var fat = PetMetrics(); fat.weightStatus = .overweight
-        let a = PetBrain(position: CGPoint(x: 100, y: screen.minY))
-        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY))
+        let mid: (ClosedRange<Double>) -> Double = { ($0.lowerBound + $0.upperBound) / 2 }   // same trip pace, no dash
+        let a = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: mid)
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: mid)
         let (oa, _, _) = run(a, seconds: 1, world: { _ in WorldSnapshot(screen: self.screen, active: w) })
         let (ob, _, _) = run(b, seconds: 1, metrics: fat, world: { _ in WorldSnapshot(screen: self.screen, active: w) })
         XCTAssertEqual((ob.position.x - 100) / (oa.position.x - 100), 0.5, accuracy: 0.05)

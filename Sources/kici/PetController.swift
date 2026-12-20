@@ -18,6 +18,14 @@ final class PetController: ObservableObject {
     private let store = ProcessInfo.processInfo.environment["KICI_DEBUG_DIR"] != nil
         ? MetricsStore(defaults: UserDefaults(suiteName: "com.scottstanley.kici.debug")!) : MetricsStore()
     private var petting = PettingTracker()
+    /// Menu toggles for the things that happen on their own (saved alongside the pet).
+    private let settings = ProcessInfo.processInfo.environment["KICI_DEBUG_DIR"] != nil
+        ? UserDefaults(suiteName: "com.scottstanley.kici.debug")! : UserDefaults.standard
+    @Published var miceOn = true { didSet { settings.set(miceOn, forKey: "miceOn") } }
+    @Published var birdsOn = true { didSet { settings.set(birdsOn, forKey: "birdsOn") } }
+    @Published var giftsOn = true { didSet { settings.set(giftsOn, forKey: "giftsOn"); brain.giftsEnabled = giftsOn } }
+    @Published var hideSeekOn = true { didSet { settings.set(hideSeekOn, forKey: "hideSeekOn") } }
+    @Published var breakBuddyOn = true { didSet { settings.set(breakBuddyOn, forKey: "breakBuddyOn") } }
     private let brain: PetBrain
     private let library: SpriteLibrary
     private let panel: OverlayPanel
@@ -34,6 +42,7 @@ final class PetController: ObservableObject {
     @Published private(set) var laserOn = false
     @Published private(set) var laserDot = false
     private var clickCatcher: ClickCatcher?
+    private var toyButton: ToyButton?
     @Published private(set) var brushOn = false
     private var laserToy: CursorToy?
     private var brushToy: CursorToy?
@@ -114,6 +123,11 @@ final class PetController: ObservableObject {
 
         clickCatcher = ClickCatcher(onClick: { [weak self] in self?.clickLaser() },
                                     onRightClick: { [weak self] in self?.toggleLaser() })
+        toyButton = ToyButton(onPutAway: { [weak self] in self?.putToyAway() })
+        func flag(_ k: String) -> Bool { settings.object(forKey: k) as? Bool ?? true }
+        miceOn = flag("miceOn"); birdsOn = flag("birdsOn"); giftsOn = flag("giftsOn")
+        hideSeekOn = flag("hideSeekOn"); breakBuddyOn = flag("breakBuddyOn")
+        brain.giftsEnabled = giftsOn          // (didSet does not run inside init)
         view.onMouseDown = { [weak self] in self?.squash() }
         view.onClick = { [weak self] in self?.petTapped() }
         view.onDrag = { [weak self] p in self?.lastInteraction = Date(); self?.brain.hold(at: p, now: Date()) }
@@ -186,7 +200,7 @@ final class PetController: ObservableObject {
     func callHer() {
         lastInteraction = Date()
         let ignore = metrics.affection < 0.3 && Double.random(in: 0...1) < 0.5
-        brain.call(to: NSEvent.mouseLocation, ignore: ignore, now: Date())
+        brain.call(to: NSEvent.mouseLocation, ignore: ignore, eager: metrics.affection >= 0.7, now: Date())
     }
 
     func toggleLaser() {
@@ -195,6 +209,19 @@ final class PetController: ObservableObject {
         laserDot = false
         laserToy?.hide()
         if laserOn { brushOn = false; brushToy?.hide(); clickCatcher?.show() } else { clickCatcher?.hide() }
+        refreshToyButton()
+    }
+
+    /// The on-screen button: put whatever toy is in hand away.
+    func putToyAway() {
+        if laserOn { toggleLaser() }
+        if brushOn { toggleBrush() }
+    }
+
+    private func refreshToyButton() {
+        if laserOn { toyButton?.show(symbol: "smallcircle.filled.circle") }
+        else if brushOn { toyButton?.show(symbol: "paintbrush.pointed") }
+        else { toyButton?.hide() }
     }
 
     /// A click while the pointer is in hand: dot on / off.
@@ -209,6 +236,7 @@ final class PetController: ObservableObject {
         lastInteraction = Date()
         brushOn.toggle()
         if brushOn { laserOn = false; laserDot = false; laserToy?.hide(); clickCatcher?.hide(); brushToy?.show(); brushSessionStart = nil } else { brushToy?.hide() }
+        refreshToyButton()
     }
 
     func scoop() {
@@ -357,9 +385,15 @@ final class PetController: ObservableObject {
                 if !laserOn { toggleLaser() }
                 if arg == "click" || (arg == "on") != laserDot && arg != "arm" { clickLaser() }
             case "brush": if (parts.count > 1 && parts[1] == "on") != brushOn { toggleBrush() }
+            case "putaway": putToyAway()
+            case "set" where parts.count == 3:      // set mice|birds|gifts|hide|break on|off
+                let v = parts[2] == "on"
+                switch parts[1] { case "mice": miceOn = v; case "birds": birdsOn = v; case "gifts": giftsOn = v
+                                  case "hide": hideSeekOn = v; case "break": breakBuddyOn = v; default: break }
+            case "snapbutton": toyButton?.snapshot(to: probe.dir.appendingPathComponent("toybutton.png"))
             case "treat": giveTreat()
             case "call": callHer()
-            case "hide": brain.startHiding(now: Date())
+            case "hide": brain.startHiding(now: Date(), edgeOnly: parts.count > 1 && parts[1] == "edge")
             case "break": brain.breakReminder(now: Date())
             case "tap": petTapped()
             case "banner":
@@ -388,11 +422,12 @@ final class PetController: ObservableObject {
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "laserDot": laserDot, "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn], "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
         }
+        f["windows"] = world.windows.map { [$0.id, $0.frame.minX, $0.frame.minY, $0.frame.width, $0.frame.height] }
         probe.log(f)
         if pollCount % 4 == 0 { probe.snapshot(view.layer!) }
     }
@@ -421,8 +456,8 @@ final class PetController: ObservableObject {
         // critters first (they react to where she was), then her
         let kpos = lastOut?.position ?? shown
         let airborne = ["leap", "fall"].contains(lastOut?.anim ?? "")
-        let mr = mice.update(dt: dt, now: now, world: world, kici: kpos, kiciAirborne: airborne)
-        let br = birds.update(dt: dt, now: now, world: world, kici: kpos, kiciAirborne: airborne)
+        let mr = mice.update(dt: dt, now: now, world: world, kici: kpos, kiciAirborne: airborne, enabled: miceOn)
+        let br = birds.update(dt: dt, now: now, world: world, kici: kpos, kiciAirborne: airborne, enabled: birdsOn)
         world.mice = mr.seen
         world.birds = br.seen
         renderCritters(mr.draw, br.draw, dt: dt)
@@ -452,7 +487,7 @@ final class PetController: ObservableObject {
         // the 0.1-damped lerp only smooths discontinuities (anchor swaps, landings, re-targets).
         if let p = lastPosition {
             let dx = out.position.x - p.x, dy = out.position.y - p.y
-            if out.riding || hypot(dx, dy) < 25 { shown.x += dx; shown.y += dy }
+            if out.riding || hypot(dx, dy) < 60 { shown.x += dx; shown.y += dy }   // sprints: ~17 pt a frame at 60 Hz
         }
         lastPosition = out.position
         let a = 1 - pow(0.9, dt * 60)
@@ -474,7 +509,7 @@ final class PetController: ObservableObject {
             view.anchorLayer.position = panelAnchor
             CATransaction.commit()
         }
-        animTime += dt
+        animTime += dt * out.animRate
         guard let sheet else { return }
         let f = sheet.loop ? Int(animTime * library.manifest.fps) % sheet.frames
                            : min(Int(animTime * library.manifest.fps), sheet.frames - 1)
@@ -711,11 +746,11 @@ final class PetController: ObservableObject {
         } else if let l = lastTypingAt, now.timeIntervalSince(l) > 300 {
             typingSince = nil; breakShown = false
         }
-        if let s = typingSince, !breakShown, now.timeIntervalSince(s) >= 50 * 60 {
+        if breakBuddyOn, let s = typingSince, !breakShown, now.timeIntervalSince(s) >= 50 * 60 {
             breakShown = true
             brain.breakReminder(now: now)
         }
-        if now.timeIntervalSince(lastInteraction) > 20 * 60, !brain.isHiding {
+        if hideSeekOn, now.timeIntervalSince(lastInteraction) > 20 * 60, !brain.isHiding {
             lastInteraction = now
             brain.startHiding(now: now)
         }
