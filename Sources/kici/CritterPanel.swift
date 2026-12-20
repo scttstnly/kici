@@ -53,14 +53,16 @@ final class CritterPanel {
     var lastAnim: String { animName }
 
     /// kind: "mouse" or "bird"; anim without the prefix.
-    func update(kind: String, anim: String, position: CGPoint, facingRight: Bool, clipBelow: CGFloat?, dt: Double) {
-        let name = "\(kind)_\(anim)"
+    /// With `variant` (the visitor cat), `anim` is one of kici's own strips in that colour variant.
+    func update(kind: String, anim: String, position: CGPoint, facingRight: Bool, clipBelow: CGFloat?, dt: Double,
+                variant: String? = nil, rate: Double = 1) {
+        let name = variant.map { "\(anim)_\($0)" } ?? "\(kind)_\(anim)"
         if name != animName {
             animName = name
-            sheet = library.sheet(name, variant: "")
+            sheet = variant.map { library.sheet(anim, variant: $0) } ?? library.sheet(name, variant: "")
             t = 0; frame = -1
         }
-        t += dt
+        t += dt * rate
         let origin = CGPoint(x: (position.x - anchor.x).rounded(), y: (position.y - anchor.y).rounded())
         panel.setFrameOrigin(origin)
         guard let sheet else { return }
@@ -114,7 +116,7 @@ final class CursorToy {
     func move(to p: CGPoint) { panel.setFrameOrigin(CGPoint(x: (p.x - hot.x).rounded(), y: (p.y - hot.y).rounded())) }
 
     static func laserImage() -> CGImage? {
-        draw(CGSize(width: 24, height: 24)) { ctx, r in
+        drawImage(CGSize(width: 24, height: 24)) { ctx, r in
             for (rad, a) in [(11.0, 0.18), (8.0, 0.35), (5.0, 1.0)] {
                 ctx.setFillColor(NSColor(srgbRed: 1, green: 0.23, blue: 0.23, alpha: a).cgColor)
                 ctx.fillEllipse(in: CGRect(x: r.midX - rad, y: r.midY - rad, width: rad * 2, height: rad * 2))
@@ -125,7 +127,7 @@ final class CursorToy {
     }
 
     static func brushImage(ink: NSColor) -> CGImage? {
-        draw(CGSize(width: 34, height: 34)) { ctx, _ in
+        drawImage(CGSize(width: 34, height: 34)) { ctx, _ in
             ctx.setLineWidth(2); ctx.setStrokeColor(ink.cgColor); ctx.setLineJoin(.round)
             // handle
             ctx.setFillColor(NSColor(srgbRed: 0.82, green: 0.62, blue: 0.45, alpha: 1).cgColor)
@@ -143,7 +145,7 @@ final class CursorToy {
         }
     }
 
-    private static func draw(_ size: CGSize, _ body: (CGContext, CGRect) -> Void) -> CGImage? {
+    static func drawImage(_ size: CGSize, _ body: (CGContext, CGRect) -> Void) -> CGImage? {
         guard let ctx = CGContext(data: nil, width: Int(size.width * 2), height: Int(size.height * 2), bitsPerComponent: 8,
                                   bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }

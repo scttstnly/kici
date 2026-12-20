@@ -1,6 +1,8 @@
 """Procedural chibi cat ("kici") rendered as manga cel-shaded sprite frames.
 
 Run headless:  blender -b -P art/kici_render.py -- OUT_DIR [anim[,anim...]] [variant[,variant...]] [--frames N]
+  anim names come from ANIMS; "props" renders every prop, or name single props (poop, toy, pen, mug, box).
+  Variants: normal, frail, overweight, sick, and "visitor" (the stray cat: same rig, blue-grey fur).
 
 Look: flat two-tone emission fills (N.L through a constant ColorRamp, so no lighting noise) and
 Freestyle ink lines in palette "line" colour. Objects in the "Ink" collection (whiskers, mouth line,
@@ -198,6 +200,7 @@ VARIANTS = {
     "frail":     (0.80, 0.97, 0.060, "fur",     True,  True),
     "overweight": (1.30, 1.22, 0.084, "fur",    False, False),
     "sick":      (1.00, 1.00, 0.074, "sickFur", False, False),
+    "visitor":   (1.00, 1.00, 0.074, "visitorFur", False, False),   # the stray who visits
 }
 
 HEAD_R = 0.275
@@ -212,7 +215,7 @@ class Cat:
         self.cel, self.ink = cel, ink
         M = self.M = {
             "fur": cel_mat("fur", PAL[fur]),
-            "muzzle": cel_mat("muzzle", PAL["muzzle"] if fur == "fur" else PAL["sickFur"], 0.1),
+            "muzzle": cel_mat("muzzle", PAL["sickFur"] if fur == "sickFur" else PAL["muzzle"], 0.1),
             "inner": cel_mat("inner", PAL["innerEar"]),
             "nose": cel_mat("nose", PAL["nose"]),
             "mouth": cel_mat("mouth", PAL["mouth"]),
@@ -224,7 +227,7 @@ class Cat:
             "line": flat_mat("line", PAL["line"]),
             "eye": flat_mat("eye", PAL["eye"]),
             "hi": flat_mat("hi", PAL["eyeHighlight"]),
-            "blush": flat_mat("blush", PAL["blush"] if fur == "fur" else PAL["sickFur"][1]),
+            "blush": flat_mat("blush", PAL["sickFur"][1] if fur == "sickFur" else PAL["blush"]),
             "sunken": flat_mat("sunken", PAL["sunken"]),
         }
         self.root = empty("Root", cel)
@@ -312,6 +315,21 @@ class Cat:
         for i, k in enumerate(self.kibble):
             k.location = (-0.09 + 0.036 * i, 0.03 * ((i * 7) % 3 - 1), 0.075 + 0.012 * (i % 2))
         self.blob = sphere("Vomit", 0.085, M["vomit"], cel, None, 24, 12)
+        # the toy mouse, carried crosswise in her mouth (same look as render_toy)
+        self.toy = empty("ToyM", cel, self.headc)
+        self.toy.location = (0.30, 0, -0.15)
+        self.toy.rotation_euler = (0, 0, math.radians(90))
+        self.toy.scale = (0.8, 0.8, 0.8)
+        tb = sphere("ToyMB", 0.10, cel_mat("toyc", PAL["toy"]), cel, self.toy)
+        tb.scale = (1.35, 0.9, 0.8)
+        tn = sphere("ToyMN", 0.022, cel_mat("tnosec", PAL["nose"]), cel, self.toy, 12, 6)
+        tn.location = (0.135, -0.01, 0.0)
+        for i, y in enumerate((-0.05, 0.05)):
+            e = sphere(f"ToyME{i}", 0.04, cel_mat(f"tearc{i}", PAL["innerEar"]), cel, self.toy, 16, 8)
+            e.location = (0.06, y - 0.03, 0.075); e.scale = (0.5, 1, 1)
+        curve("ToyMT", [(-0.13, 0, -0.01), (-0.20, -0.02, 0.03), (-0.26, -0.01, -0.01), (-0.31, 0, 0.02)],
+              INK_W * 0.9, M["line"], ink, self.toy)
+        self._toy_parts = [o for o in bpy.data.objects if o.name.startswith("ToyM") and o.name != "ToyM"]
 
     @staticmethod
     def _bowl_geo(bm):
@@ -519,6 +537,8 @@ class Cat:
             n_k = P.get("kibble", 6)
             for i, k in enumerate(self.kibble):
                 k.hide_render = i >= n_k
+        for o in self._toy_parts:
+            o.hide_render = not P.get("toy_mouth", False)
         b = P.get("blob")
         self.blob.hide_render = b is None
         if b is not None:
@@ -1056,17 +1076,92 @@ def a_spin(t, f):
                                   ground=True))
 
 
+# ---------------------------------------------------------------- rev 7: character extras
+def a_zoom(t, f):
+    """Zoomies: frantic flat-out run, body low and long, tail puffed and held high, ears back, eyes huge."""
+    b = abs(math.sin(math.tau * t)) * 0.035
+    return base_stand(root=(0, 0, b), legs=stand_legs(gait=t, stride=0.15, lift=0.11, top_z=0.25),
+                      chest=(0.15, 0, 0.27 + b * 0.5), hip=(-0.14, 0, 0.29), head=(6 * math.sin(math.tau * t), 0, 0),
+                      neck=(0.24, 0, 0.37), ears="side", eyes="wide", mouth="smile", tail_puff=1.5,
+                      tail=tail_pts((-0.27, 0.03, 0.34), 115, -110, wave=12 * math.sin(math.tau * t), length=0.46))
+
+
+def a_pushpaw(t, f):
+    """Knocking it off: crouched at the edge, one front paw slides forward along the top, pushing,
+    while she stares at you, deadpan. 0-.7 reach, .7-1 draw back (loops)."""
+    k = phase(t, 0.05, 0.7) * (1 - phase(t, 0.72, 1.0))
+    legs = stand_legs(top_z=0.25)
+    legs["FN"] = ((0.14, -0.085, 0.25), (lerp(0.15, 0.31, k), -0.12, 0.065 + 0.02 * math.sin(math.pi * k)))
+    return base_stand(chest=(0.12, 0, 0.27), legs=legs, neck=(0.22, 0, 0.38), head=(4, 0, 0), face=-64,
+                      eyes="half", ears="up", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.32), 160, -80 + 15 * math.sin(math.tau * t), length=0.42))
+
+
+def a_dream(t, f):
+    """Napping and dreaming: paw twitches, an ear flick, the tail tip flicks."""
+    br = 1 + 0.045 * math.sin(math.tau * t)
+    tw = max(0.0, math.sin(math.pi * phase(t, 0.18, 0.24) * 2)) + max(0.0, math.sin(math.pi * phase(t, 0.62, 0.66) * 2))
+    legs = loaf_legs()
+    legs["FN"] = ((0.14, -0.08, 0.12), (0.24 + 0.04 * tw, -0.09, 0.05 + 0.025 * tw))
+    flick = 0.40 < t < 0.46
+    tip = 60 + 45 * max(0.0, math.sin(math.pi * phase(t, 0.78, 0.9) * 2))
+    return base_loaf(breath=br, legs=legs, eyes="closed", neck=(0.22, 0, 0.21), head=(14, 0, 12),
+                     ears="side" if flick else "back", mouth="smile",
+                     tail=tail_pts((-0.24, -0.14, 0.05), 320, tip, length=0.62, ground=True))
+
+
+def a_sunbathe(t, f):
+    """In the sunbeam: on her back, belly up, front paws curled on her chest, hind legs flopped open."""
+    br = 1 + 0.04 * math.sin(math.tau * t)
+    legs = {
+        "FN": ((0.12, -0.085, 0.27), (0.20, -0.06, 0.08)),
+        "FF": ((0.12, 0.085, 0.27), (0.21, 0.06, 0.07)),
+        "BN": ((-0.13, -0.09, 0.27), (-0.24, -0.20, 0.02)),
+        "BF": ((-0.13, 0.09, 0.27), (-0.22, 0.20, 0.03)),
+    }
+    return base_stand(root=(0, 0, 0.52), roll=180, legs=legs, breath=br, neck=(0.22, 0, 0.36),
+                      head=(20, 0, 180), face=30, eyes="closed", ears="side", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 200, 10 * math.sin(math.tau * t), length=0.42))
+
+
+def a_swat(t, f):
+    """Feather wand: up on her hind legs, batting overhead, near and far paw in turn."""
+    def paw(ph):
+        k = math.sin(math.pi * min(max((t - ph) / 0.5, 0), 1))
+        return k
+    kn, kf = paw(0.0), paw(0.5)
+    b = 0.01 * math.sin(math.tau * t * 2)
+    legs = {
+        "FN": ((0.10, -0.09, 0.58 + b), (lerp(0.27, 0.33, kn), -0.13, lerp(0.95, 1.17, kn))),
+        "FF": ((0.10, 0.09, 0.58 + b), (lerp(0.27, 0.31, kf), 0.13, lerp(0.93, 1.14, kf))),
+        "BN": ((-0.07, -0.12, 0.16), (0.04, -0.13, 0.055)),
+        "BF": ((-0.07, 0.12, 0.16), (0.04, 0.13, 0.055)),
+    }
+    return base_sit(chest=(0.04, 0, 0.48 + b), hip=(-0.08, 0, 0.22), torso_r=0.25, legs=legs,
+                    neck=(0.02, 0, 0.66 + b), head=(-30, 0, 4), eyes="wide", ears="alert", mouth="open",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 50 + 25 * math.sin(math.tau * t), length=0.58,
+                                  ground=True))
+
+
+def a_carry(t, f):
+    """Fetch: trotting back proudly with the toy mouse crosswise in her mouth."""
+    p = a_run(t, f)
+    p.update(toy_mouth=True, mouth="open", ears="up", eyes="happy",
+             head=(8 + 3 * math.sin(math.tau * t), 0, 0))
+    return p
+
+
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
-    "run": (12, a_run, WEIGHTS),
+    "run": (12, a_run, WEIGHTS + ("visitor",)),
     "climb": (12, a_climb, WEIGHTS + ("sick",)),
-    "sit": (48, a_sit, WEIGHTS),
-    "rest": (48, a_rest, WEIGHTS),
+    "sit": (48, a_sit, WEIGHTS + ("visitor",)),
+    "rest": (48, a_rest, WEIGHTS + ("visitor",)),
     "nap": (48, a_nap, WEIGHTS),
-    "groom": (24, a_groom, WEIGHTS),
+    "groom": (24, a_groom, WEIGHTS + ("visitor",)),
     "eat": (16, a_eat, WEIGHTS),
-    "hiss": (12, a_hiss, WEIGHTS),
+    "hiss": (12, a_hiss, WEIGHTS + ("visitor",)),
     "sad": (24, a_sad, WEIGHTS),
     "fall": (8, a_fall, WEIGHTS + ("sick",)),
     "happy": (12, a_happy, WEIGHTS),
@@ -1083,13 +1178,13 @@ ANIMS = {
     "knead": (24, a_knead, WEIGHTS),
     "lookaround": (72, a_lookaround, WEIGHTS),
     "sneeze": (30, a_sneeze, WEIGHTS),
-    "slowblink": (48, a_slowblink, WEIGHTS),
+    "slowblink": (48, a_slowblink, WEIGHTS + ("visitor",)),
     "sploot": (48, a_sploot, WEIGHTS),
     "chatter": (24, a_chatter, WEIGHTS),
     "mope": (24, a_mope, ("sick",)),
     "dangle": (24, a_dangle, WEIGHTS + ("sick",)),
     "shake": (24, a_shake, WEIGHTS),
-    "headbump": (24, a_headbump, WEIGHTS),
+    "headbump": (24, a_headbump, WEIGHTS + ("visitor",)),
     "greet": (24, a_greet, WEIGHTS),
     "bat": (12, a_bat, WEIGHTS),
     "beg": (24, a_beg, WEIGHTS),
@@ -1097,6 +1192,12 @@ ANIMS = {
     "cling": (12, a_cling, WEIGHTS),
     "stare": (48, a_stare, WEIGHTS),
     "spin": (12, a_spin, WEIGHTS),
+    "zoom": (12, a_zoom, WEIGHTS),
+    "pushpaw": (24, a_pushpaw, WEIGHTS),
+    "dream": (48, a_dream, WEIGHTS),
+    "sunbathe": (48, a_sunbathe, WEIGHTS),
+    "swat": (12, a_swat, WEIGHTS),
+    "carry": (12, a_carry, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }
@@ -1141,6 +1242,120 @@ def render_toy(out):
     bpy.ops.render.render(write_still=True)
 
 
+def _prop_scene(res=128, ortho=0.8, cam_z=0.32):
+    sc, cel, ink = setup_scene()
+    sc.camera.data.ortho_scale = ortho
+    sc.camera.location = (0, -6, cam_z)
+    sc.render.resolution_x = sc.render.resolution_y = res
+    return sc, cel, ink
+
+
+def _cyl(name, r, depth, mat, coll, parent=None, segs=40, r2=None):
+    def b(bm):
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r if r2 is None else r2,
+                              depth=depth)
+    return mesh_obj(name, b, mat, coll, parent, smooth=False)     # smooth caps speckle in the cel ramp
+
+
+def _cuboid(name, size, loc, mat, coll, parent=None):
+    def b(bm):
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+    o = mesh_obj(name, b, mat, coll, parent, smooth=False)
+    o.location = loc
+    return o
+
+
+def _write_meta(out, name, meta):
+    os.makedirs(os.path.join(out, "props"), exist_ok=True)
+    json.dump(meta, open(os.path.join(out, "props", f"{name}.json"), "w"), indent=1)
+
+
+def render_pen(out):
+    """A pastel ballpoint pen lying on its side (knock-it-off prop), ~0.45 units long."""
+    sc, cel, ink = _prop_scene()
+    root = empty("Pen", cel)
+    root.rotation_euler = (0, 0, math.radians(-12))               # a touch of 3/4
+    body = _cyl("PenBody", 0.03, 0.34, cel_mat("pen", PAL["pen"]), cel, root)
+    body.rotation_euler = (0, math.radians(90), 0); body.location = (-0.02, 0, 0.03)
+    tip = _cyl("PenTip", 0.03, 0.08, cel_mat("penTip", PAL["penTip"]), cel, root, 24, r2=0.006)
+    tip.rotation_euler = (0, math.radians(90), 0); tip.location = (0.19, 0, 0.03)
+    cap = _cyl("PenCap", 0.033, 0.03, cel_mat("penTip2", PAL["penTip"]), cel, root, 24)
+    cap.rotation_euler = (0, math.radians(90), 0); cap.location = (-0.205, 0, 0.03)
+    clip = _cuboid("PenClip", (0.12, 0.012, 0.012), (-0.12, -0.01, 0.065), cel_mat("penTip3", PAL["penTip"]), cel, root)
+    sc.render.filepath = os.path.join(out, "props", "pen.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_mug(out):
+    """A small pastel mug with a handle and coffee in it (knock-it-off prop), ~0.3 units tall."""
+    sc, cel, ink = _prop_scene()
+    root = empty("Mug", cel)
+    root.rotation_euler = (math.radians(14), 0, 0)                # tipped to show the coffee
+    root.location = (0, 0, 0.11 * math.sin(math.radians(14)))
+    m = cel_mat("mug", PAL["mug"])
+    body = _cyl("MugBody", 0.11, 0.26, m, cel, root)
+    body.location = (0, 0, 0.13)
+    coffee = _cyl("MugCoffee", 0.095, 0.01, cel_mat("coffee", PAL["mugCoffee"]), cel, root)
+    coffee.location = (0, 0, 0.262)            # just above the rim cap, so it reads as coffee in the cup
+    hd = bpy.data.curves.new("MugHandle", "CURVE"); hd.dimensions = "3D"
+    sp = hd.splines.new("NURBS"); pts = [(0.10, 0, 0.20), (0.19, 0, 0.21), (0.20, 0, 0.10), (0.10, 0, 0.07)]
+    sp.points.add(len(pts) - 1)
+    for i, q in enumerate(pts): sp.points[i].co = (*q, 1)
+    sp.order_u = 3; sp.use_endpoint_u = True
+    hd.bevel_depth = 0.022; hd.bevel_resolution = 3
+    h = link(bpy.data.objects.new("MugHandle", hd), cel, root); h.data.materials.append(m)
+    sc.render.filepath = os.path.join(out, "props", "mug.png")
+    bpy.ops.render.render(write_still=True)
+
+
+BOX_W, BOX_D, BOX_H, BOX_TILT, BOX_WALL = 1.5, 0.9, 0.85, 14.0, 0.03
+BOX_RES, BOX_ORTHO, BOX_CAM_Z = 384, 2.4, 0.98                    # 160 px per unit, like kici
+
+
+def render_box(out):
+    """An open cardboard box, front-on and tipped toward the camera so you can see in; flaps open.
+    Writes props/box.json with its anchor and the front rim height (rimPt) for clipping her inside."""
+    sc, cel, ink = _prop_scene(BOX_RES, BOX_ORTHO, BOX_CAM_Z)
+    th = math.radians(BOX_TILT)
+    raise_z = BOX_D / 2 * math.sin(th)
+    root = empty("Box", cel)
+    root.rotation_euler = (th, 0, 0)
+    root.location = (0, 0, raise_z)
+    out_m, in_m = cel_mat("box", PAL["box"]), cel_mat("boxIn", PAL["boxInside"])
+    w, d, h, t = BOX_W, BOX_D, BOX_H, BOX_WALL
+    _cuboid("BoxFloor", (w, d, t), (0, 0, t / 2), in_m, cel, root)
+    _cuboid("BoxFront", (w, t, h), (0, -d / 2 + t / 2, h / 2), out_m, cel, root)
+    _cuboid("BoxBack", (w, t, h), (0, d / 2 - t / 2, h / 2), in_m, cel, root)
+    for sx in (-1, 1):
+        _cuboid(f"BoxSide{sx}", (t, d, h), (sx * (w / 2 - t / 2), 0, h / 2), in_m, cel, root)
+    # flaps: hinged on the top edges, folded open outward
+    def flap(name, size, hinge, rot, offset, mat):
+        piv = empty(name + "P", cel, root)
+        piv.location = hinge
+        piv.rotation_euler = rot
+        _cuboid(name, size, offset, mat, cel, piv)
+    fl = d * 0.48
+    flap("FlapFront", (w * 0.98, t, fl), (0, -d / 2, h), (math.radians(150), 0, 0), (0, 0, fl / 2), out_m)
+    flap("FlapBack", (w * 0.98, t, fl), (0, d / 2, h), (math.radians(20), 0, 0), (0, 0, fl / 2), out_m)
+    for sx in (-1, 1):
+        flap(f"FlapSide{sx}", (t, d * 0.95, w * 0.22), (sx * w / 2, 0, h), (0, math.radians(sx * 125), 0),
+             (0, 0, w * 0.11), out_m)
+    # a drawn crease/tape line on the front
+    curve("BoxTape", [(-0.2, -d / 2 - 0.004, h * 0.99), (0.2, -d / 2 - 0.004, h * 0.99)], INK_W * 0.7,
+          flat_mat("tape", PAL["line"]), ink, root, order=2)
+    sc.render.filepath = os.path.join(out, "props", "box.png")
+    bpy.ops.render.render(write_still=True)
+    rim_z = raise_z + (-d / 2) * math.sin(th) + h * math.cos(th)          # front top edge after the tilt
+    ground_v = (0 - (BOX_CAM_Z - BOX_ORTHO / 2)) / BOX_ORTHO
+    _write_meta(out, "box", {"frameSize": BOX_RES, "anchor": [0.5, round(ground_v, 4)],
+                             "rimPt": round(rim_z * 80, 1), "widthPt": round(w * 80, 1)})
+    print(f"[kici] box: rim {rim_z * 80:.1f} pt above the ground", flush=True)
+
+
+PROPS = {"poop": render_props, "toy": render_toy, "pen": render_pen, "mug": render_mug, "box": render_box}
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else os.environ.get("KICI_RENDERS", "build/renders")
@@ -1149,9 +1364,9 @@ def main():
     max_frames = None
     if "--frames" in argv:
         max_frames = int(argv[argv.index("--frames") + 1])
-    if "props" in only:
-        render_props(out)
-        render_toy(out)
+    for name, fn in PROPS.items():
+        if "props" in only or name in only:
+            fn(out)
     variants = sorted({v for a in only if a in ANIMS for v in ANIMS[a][2]})
     for v in variants:
         if vonly and v not in vonly:

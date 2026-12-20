@@ -6,6 +6,11 @@ final class PoopPanel {
     private let panel: OverlayPanel
     private let view: ClickView
     var onClear: (() -> Void)?
+    /// Set these to make it draggable (the toy): a drag moves it, letting go throws it (pt/s).
+    var onDrag: ((CGPoint) -> Void)?
+    var onThrow: ((CGVector) -> Void)?
+    /// Keep it around after a click (the box): no fade-out.
+    var staysOnClick = false
 
     init?(library: SpriteLibrary, prop: String = "poop") {
         guard let (img, meta) = library.prop(prop) else { return nil }
@@ -19,7 +24,13 @@ final class PoopPanel {
         view.layer?.contentsGravity = .resize
         view.anchor = CGPoint(x: meta.anchor[0] * size, y: meta.anchor[1] * size)
         panel.contentView = view
-        view.onClick = { [weak self] in self?.clear() }
+        view.onClick = { [weak self] in
+            guard let self else { return }
+            if self.staysOnClick { self.onClear?() } else { self.clear() }
+        }
+        view.onDrag = { [weak self] p in self?.onDrag?(p) }
+        view.onThrow = { [weak self] v in self?.onThrow?(v) }
+        view.draggable = { [weak self] in self?.onDrag != nil }
     }
 
     var isShown: Bool { panel.isVisible }
@@ -55,10 +66,39 @@ final class PoopPanel {
         onClear?()
     }
 
+    /// The panel's frame (screen coordinates), for keeping other panels in front of / behind it.
+    var window: NSWindow { panel }
+
     private final class ClickView: NSView {
         var onClick: (() -> Void)?
+        var onDrag: ((CGPoint) -> Void)?
+        var onThrow: ((CGVector) -> Void)?
+        var draggable: () -> Bool = { false }
         var anchor: CGPoint = .zero
+        private var downAt: CGPoint?
+        private var dragging = false
+        private var samples: [(CGPoint, TimeInterval)] = []
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-        override func mouseDown(with event: NSEvent) { onClick?() }
+        override func mouseDown(with event: NSEvent) {
+            downAt = NSEvent.mouseLocation; dragging = false; samples = []
+            if !draggable() { onClick?() }
+        }
+        override func mouseDragged(with event: NSEvent) {
+            guard draggable(), let d = downAt else { return }
+            let p = NSEvent.mouseLocation
+            if !dragging && hypot(p.x - d.x, p.y - d.y) > 4 { dragging = true }
+            guard dragging else { return }
+            samples.append((p, event.timestamp)); if samples.count > 6 { samples.removeFirst() }
+            onDrag?(p)
+        }
+        override func mouseUp(with event: NSEvent) {
+            guard draggable() else { return }
+            if dragging, let a = samples.first, let b = samples.last, b.1 > a.1 {
+                onThrow?(CGVector(dx: (b.0.x - a.0.x) / (b.1 - a.1), dy: (b.0.y - a.0.y) / (b.1 - a.1)))
+            } else if !dragging {
+                onClick?()
+            }
+            dragging = false; downAt = nil
+        }
     }
 }

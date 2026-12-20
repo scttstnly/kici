@@ -62,6 +62,9 @@ struct StatusView: View {
                 row("Weight", m.weightStatus.rawValue.capitalized)
                 row("Meals today", m.dailyMealsFed.formatted(.number.precision(.fractionLength(0...1))))
                 row("Litter", m.pendingPoop ? "Needs scooping" : "Clean")
+                row("Favourite toy", pet.favouriteToy.map { PetController.toyNames[$0] ?? $0 } ?? "Not yet")
+                row("Favourite spot", pet.favouriteSpot ?? "Not yet")
+                row("Visitor", pet.friendshipLabel)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -95,6 +98,17 @@ struct StatusView: View {
                     Toggle("Brush", isOn: Binding(get: { pet.brushOn }, set: { _ in pet.toggleBrush() }))
                         .toggleStyle(.button)
                         .help("Stroke back and forth over her")
+                    Toggle("Feather", isOn: Binding(get: { pet.featherOn }, set: { _ in pet.toggleFeather() }))
+                        .toggleStyle(.button)
+                        .help("A feather on a string: dangle it over her, or hold it still for her to catch")
+                    Spacer()
+                }
+                HStack {
+                    Toggle("Box", isOn: Binding(get: { pet.boxOn }, set: { _ in pet.toggleBox() }))
+                        .toggleStyle(.button)
+                        .help("A cardboard box on the floor")
+                    Button("Toy") { pet.giveToy() }
+                        .help("A toy mouse: drag it and let go to throw it, and she'll fetch")
                     Spacer()
                 }
             }
@@ -103,7 +117,10 @@ struct StatusView: View {
                 Text("On her own").font(.caption).foregroundStyle(.secondary)
                 auto("Mice", $pet.miceOn, now: pet.mouseNow)
                 auto("Birds", $pet.birdsOn, now: pet.birdNow)
-                auto("Vacuum", $pet.vacuumOn, now: pet.vacuumNow, help: "Rides it if she's down on the floor")
+                auto("Vacuum", $pet.vacuumOn, now: pet.vacuumNow, help: "She rides it")
+                auto("Visitor cat", $pet.visitorOn, now: pet.visitorNow, help: "A stray; they get friendlier with each visit")
+                auto("Zoomies", $pet.zoomiesOn, now: pet.zoomiesNow, help: "Mostly in the evening")
+                auto("Knocking things off", $pet.knockOn, now: pet.knockNow, help: "Click the thing to save it")
                 auto("Gifts", $pet.giftsOn, now: pet.giftNow, help: "A toy now and then, when she's very engaged")
                 auto("Hide and seek", $pet.hideSeekOn, now: pet.hideNow, help: "After 20 minutes without attention")
                 auto("Break reminders", $pet.breakBuddyOn, now: pet.breakNow, help: "After 50 minutes of typing")

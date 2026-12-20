@@ -54,7 +54,21 @@ item. Completely silent: all feedback is visual.
   min of typing she sits and stares until you click her; then she naps).
 - **Sick.** She mopes: no climbing up, shuffles and hops down window by window (climbing down long
   edges) to the floor, then shuffles about between bouts of vomiting.
-- **Toggles.** Mice, birds, the vacuum, gifts, hide and seek and break reminders can each be switched
+- **A life of her own.** Evening zoomies (tail puffed, flat out across windows, then a groom as if
+  nothing happened); knocking a pen or mug off a window top while looking right at you (click it to
+  save it); dreams while she naps (a thought bubble of something she met recently); a sunbeam that
+  crosses the floor with the time of day, where she likes to nap belly-up; a daily rhythm (lively at
+  dawn and dusk, sleepy late at night and early afternoon) with breakfast begging the first time you're
+  around in the morning; and a stray visitor cat that she hisses at at first and, visit by visit,
+  becomes friends with (headbumps, grooming together).
+- **More play.** A cardboard box (she hops in, peeks over the rim and ambushes passing mice and the
+  vacuum), a feather wand (dangle it and she stands up to swat; hold it still and she grabs it), and
+  fetch (drag the toy mouse and let go: she chases it, carries it back and drops it at your cursor).
+- **Favourites.** She remembers what she plays with most and the app she spends most time on, shown
+  in the menu; when she's a bit bored she thinks about her favourite toy, and sometimes naps on her
+  favourite app's window.
+- **Toggles.** Mice, birds, the vacuum, the visitor cat, zoomies, knocking things off, gifts, hide and
+  seek and break reminders can each be switched
   off in the menu (remembered across launches), and each has a ▶ button to make it happen right now.
 - **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
   No Accessibility or Screen Recording permission needed (window bounds come from CGWindowList).
@@ -91,17 +105,17 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 - `Sources/KiciCore` (pure logic, unit-tested): `Metrics` (meals, weight, diet, hunger, poop, midnight
   reset), `Petting` (click rhythm), `Navigation` (surface map + route planner), `Brain` (state machine:
   routing, leaps, near-miss scrambles, riding + glare, hunting, idle repertoire, naps, sickness),
-  `Mice`, `Birds`, `Vacuum` (the directors for each), `MetricsStore` (UserDefaults), `SpriteManifest`.
+  `Brain+Life` (zoomies, knocking things off, dreams, sunbeam, box, feather, fetch, rhythm, visitor reactions, wishes), `Mice`, `Birds`, `Vacuum`, `Visitor` (the directors for each), `MetricsStore` (UserDefaults), `SpriteManifest`.
 - `Sources/kici` (app): `PetController` (display-link render loop, 2 Hz window poll, 1 Hz metrics),
   `OverlayPanel` (borderless non-activating floating NSPanel; mouse ignored except over opaque sprite
-  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `StatusMenu` (NSStatusItem +
+  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `LifeViews` (feather wand, sunbeam, thought bubble), `StatusMenu` (NSStatusItem +
   SwiftUI popover), `DebugProbe`.
 
 ## Debugging
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
 `scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
-`welcome [hungry]`, `engagement A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `vacuum`, `putaway` (the on-screen toy button), `set mice|birds|vacuum|gifts|hide|break on|off`, `snapbutton`, `treat`, `call`,
+`welcome [hungry]`, `engagement A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `vacuum`, `putaway` (the on-screen toy button), `set mice|birds|vacuum|visitor|zoomies|knock|gifts|hide|break on|off`, `feather on|off`, `box on|off`, `toy`, `throw VX VY`, `zoom`, `knick`, `save`, `visitor`, `friendship F`, `hour H` / `hour`, `breakfast`, `think THING`, `snapbutton`, `treat`, `call`,
 `hide [edge]`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.

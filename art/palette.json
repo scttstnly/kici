@@ -28,6 +28,13 @@
   "vacuumTop": ["#CFC6EE", "#A99ED6"],
   "vacuumTrim": ["#6B6472", "#4E4856"],
   "vacuumLed": "#7FE0B0",
+  "visitorFur": ["#CDD2DC", "#9EA6B6"],
+  "pen": ["#FFC9DE", "#F2A2C0"],
+  "penTip": ["#C9CDD6", "#9AA0AE"],
+  "mug": ["#BFE8D6", "#93CFB5"],
+  "mugCoffee": ["#A0714E", "#7E5439"],
+  "box": ["#E9C79A", "#C99D6B"],
+  "boxInside": ["#C99D6B", "#A97C4E"],
   "particles": {
     "heart": "#FF8FA3",
     "sweat": "#A8D8F0",

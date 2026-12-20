@@ -156,6 +156,36 @@
    "frames": 12,
    "loop": true
   },
+  "carry_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
   "chatter_frail": {
    "anchor": [
     0.5,
@@ -330,6 +360,36 @@
    "frames": 24,
    "loop": true
   },
+  "dream_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
   "eat_frail": {
    "anchor": [
     0.5,
@@ -490,6 +550,16 @@
    "frames": 24,
    "loop": true
   },
+  "groom_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
   "happy_frail": {
    "anchor": [
     0.5,
@@ -550,6 +620,16 @@
    "frames": 24,
    "loop": true
   },
+  "headbump_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
   "hiss_frail": {
    "anchor": [
     0.5,
@@ -577,6 +657,16 @@
    ],
    "cols": 12,
    "file": "hiss_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_visitor.png",
    "frames": 12,
    "loop": true
   },
@@ -819,6 +909,36 @@
    "frames": 48,
    "loop": true
   },
+  "pushpaw_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
   "rest_frail": {
    "anchor": [
     0.5,
@@ -846,6 +966,16 @@
    ],
    "cols": 48,
    "file": "rest_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_visitor.png",
    "frames": 48,
    "loop": true
   },
@@ -906,6 +1036,16 @@
    ],
    "cols": 12,
    "file": "run_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_visitor.png",
    "frames": 12,
    "loop": true
   },
@@ -1069,6 +1209,16 @@
    "frames": 48,
    "loop": true
   },
+  "sit_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
   "slowblink_frail": {
    "anchor": [
     0.5,
@@ -1096,6 +1246,16 @@
    ],
    "cols": 48,
    "file": "slowblink_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_visitor.png",
    "frames": 48,
    "loop": true
   },
@@ -1279,6 +1439,66 @@
    "frames": 48,
    "loop": true
   },
+  "sunbathe_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "swat_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
   "vacuum_drive": {
    "anchor": [
     0.5,
@@ -1359,11 +1579,74 @@
    "file": "yawn_overweight.png",
    "frames": 36,
    "loop": true
+  },
+  "zoom_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_overweight.png",
+   "frames": 12,
+   "loop": true
   }
  },
  "fps": 24.0,
  "frameSize": 256,
  "props": {
+  "box": {
+   "anchor": [
+    0.5,
+    0.0917
+   ],
+   "cols": 1,
+   "file": "box.png",
+   "frameSize": 384,
+   "frames": 1,
+   "loop": false,
+   "rimPt": 66.0,
+   "widthPt": 120.0
+  },
+  "mug": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "mug.png",
+   "frames": 1,
+   "loop": false
+  },
+  "pen": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "pen.png",
+   "frames": 1,
+   "loop": false
+  },
   "poop": {
    "anchor": [
     0.5,

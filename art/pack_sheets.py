@@ -4,7 +4,9 @@
 usage: art/pack_sheets.py [RENDERS_DIR] [OUT_DIR]
 defaults: $KICI_RENDERS (or build/renders)  ->  Resources/Sprites
 Anchors are derived from the render camera in kici_render.py (ground line) and measured for climb
-(wall line = right-most opaque column across the strip).
+(wall line = right-most opaque column across the strip). Strip names are <anim>_<variant> (variants
+include "visitor", the stray cat); mouse_/bird_/vacuum_ strips use the small-critter camera.
+Props: poop, toy, pen, mug, box (box carries frameSize, anchor and rimPt from props/box.json).
 """
 import json, os, re, shutil, sys
 from PIL import Image
@@ -71,13 +73,21 @@ for name in sorted(os.listdir(SRC)):
                                "anchor": anchor, **extra}
     print(f"{name}: {len(ims)} frames anchor={anchor}")
 
-for prop in ("poop", "toy"):
+# Props: single frames in RENDERS/props. Small props share the mouse camera (128 px, ortho 0.8, z 0.32);
+# a prop with its own camera (the box) writes props/<name>.json with frameSize/anchor and extras (rimPt).
+PROP_ANCHOR_X = {"toy": 0.5 + 0.06 / 0.8}                # toy camera is offset 0.06 left
+for prop in ("poop", "toy", "pen", "mug", "box"):
     src = os.path.join(SRC, "props", f"{prop}.png")
-    if os.path.exists(src):
-        Image.open(src).save(os.path.join(OUT, f"{prop}.png"), optimize=True)
-        ax = 0.5 if prop == "poop" else 0.5 + 0.06 / 0.8        # toy camera is offset 0.06 left
-        manifest["props"][prop] = {"file": f"{prop}.png", "frames": 1, "cols": 1, "loop": False,
-                                   "anchor": [round(ax, 4), round(PROP_GROUND_V, 4)]}
+    if not os.path.exists(src):
+        continue
+    Image.open(src).save(os.path.join(OUT, f"{prop}.png"), optimize=True)
+    entry = {"file": f"{prop}.png", "frames": 1, "cols": 1, "loop": False,
+             "anchor": [round(PROP_ANCHOR_X.get(prop, 0.5), 4), round(PROP_GROUND_V, 4)]}
+    meta = os.path.join(SRC, "props", f"{prop}.json")
+    if os.path.exists(meta):
+        entry.update(json.load(open(meta)))
+    manifest["props"][prop] = entry
+    print(f"prop {prop}: {entry}")
 
 json.dump(manifest, open(os.path.join(OUT, "sprites.json"), "w"), indent=1, sort_keys=True)
 shutil.copy(os.path.join(HERE, "palette.json"), os.path.join(OUT, "palette.json"))

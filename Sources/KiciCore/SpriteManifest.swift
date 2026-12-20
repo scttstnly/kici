@@ -14,6 +14,8 @@ public struct SpriteManifest: Codable, Sendable {
         public var dropPt: Double?
         /// Frame size in px when it differs from the manifest default (the mice are 128).
         public var frameSize: Int?
+        /// Props that she sits in (the box): height of the front rim above the ground, in points.
+        public var rimPt: Double?
     }
     public var frameSize: Int      // px
     public var scale: Double       // px per pt
