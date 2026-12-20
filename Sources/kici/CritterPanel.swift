@@ -152,3 +152,36 @@ final class CursorToy {
         return ctx.makeImage()
     }
 }
+
+/// While the laser pointer is in hand: an invisible panel over the desktop (below kici and her props)
+/// that swallows clicks, so clicking switches the dot on and off instead of clicking other apps.
+/// Right-click puts the pointer away. The menu bar stays reachable (it covers the visible frame only).
+final class ClickCatcher {
+    private let panel: OverlayPanel
+    private let view = CatcherView()
+
+    init(onClick: @escaping () -> Void, onRightClick: @escaping () -> Void) {
+        panel = OverlayPanel(size: CGSize(width: 10, height: 10))
+        panel.ignoresMouseEvents = false
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue - 1)
+        // fully transparent pixels let clicks through: keep a 1/255 alpha (imperceptible)
+        panel.backgroundColor = NSColor(white: 0, alpha: 1.0 / 255.0)
+        view.onClick = onClick
+        view.onRightClick = onRightClick
+        panel.contentView = view
+    }
+
+    func show() {
+        panel.setFrame(NSScreen.main?.visibleFrame ?? .zero, display: false)
+        panel.orderFrontRegardless()
+    }
+    func hide() { panel.orderOut(nil) }
+
+    private final class CatcherView: NSView {
+        var onClick: (() -> Void)?
+        var onRightClick: (() -> Void)?
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) { onClick?() }
+        override func rightMouseDown(with event: NSEvent) { onRightClick?() }
+    }
+}

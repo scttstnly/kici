@@ -36,7 +36,9 @@ item. Completely silent: all feedback is visual.
 - **Birds.** Fly in from above, perch on a window top, hop, preen and laugh at her; she notices,
   stalks, pounces, and they flap off (sometimes just to another window, to laugh again). She chatters.
 - **Play.** Treats (she begs first; 3 a day, then they count as half a meal), call her (menu or ⌃⌥K),
-  laser pointer (she goes wild until she's worn out), brushing (she leans in and purrs; overdo it and
+  laser pointer (pick it up from the menu, click to switch the dot on and off, right-click to put it
+  away: she scurries to it, stalks and pounces once it's been on a while, searches frantically when it
+  vanishes in front of her, and forgets it after a minute out of sight), brushing (she leans in and purrs; overdo it and
   she nips), a belly trap when she's rolled over, if-it-fits-she-sits for small new windows, hide and
   seek (ignore her for 20 min and she hides behind a window with her tail poking out: click it),
   earthquakes (shake her window and she clings, then hisses and leaves), and a break buddy (after 50
@@ -86,7 +88,7 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
 `scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
-`welcome [hungry]`, `affection A`, `mouse`, `bird`, `laser on|off`, `brush on|off`, `treat`, `call`,
+`welcome [hungry]`, `affection A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `treat`, `call`,
 `hide`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.

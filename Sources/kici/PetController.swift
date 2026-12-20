@@ -30,7 +30,10 @@ final class PetController: ObservableObject {
     private let mice = MouseDirector()
     private let birds = BirdDirector()
     private var critterPanels: [String: CritterPanel] = [:]
+    /// The laser pointer is in hand (menu toggle); the dot itself is switched by clicking.
     @Published private(set) var laserOn = false
+    @Published private(set) var laserDot = false
+    private var clickCatcher: ClickCatcher?
     @Published private(set) var brushOn = false
     private var laserToy: CursorToy?
     private var brushToy: CursorToy?
@@ -109,6 +112,8 @@ final class PetController: ObservableObject {
         toyPanel = PoopPanel(library: library, prop: "toy")
         if let d = library.manifest.anims["dangle_normal"]?.dropPt { brain.tuning.scruffDrop = CGFloat(d) }
 
+        clickCatcher = ClickCatcher(onClick: { [weak self] in self?.clickLaser() },
+                                    onRightClick: { [weak self] in self?.toggleLaser() })
         view.onMouseDown = { [weak self] in self?.squash() }
         view.onClick = { [weak self] in self?.petTapped() }
         view.onDrag = { [weak self] p in self?.lastInteraction = Date(); self?.brain.hold(at: p, now: Date()) }
@@ -187,13 +192,23 @@ final class PetController: ObservableObject {
     func toggleLaser() {
         lastInteraction = Date()
         laserOn.toggle()
-        if laserOn { brushOn = false; brushToy?.hide(); laserToy?.show() } else { laserToy?.hide() }
+        laserDot = false
+        laserToy?.hide()
+        if laserOn { brushOn = false; brushToy?.hide(); clickCatcher?.show() } else { clickCatcher?.hide() }
+    }
+
+    /// A click while the pointer is in hand: dot on / off.
+    func clickLaser() {
+        guard laserOn else { return }
+        lastInteraction = Date()
+        laserDot.toggle()
+        if laserDot { if let c = world.cursor { laserToy?.move(to: c) }; laserToy?.show() } else { laserToy?.hide() }
     }
 
     func toggleBrush() {
         lastInteraction = Date()
         brushOn.toggle()
-        if brushOn { laserOn = false; laserToy?.hide(); brushToy?.show(); brushSessionStart = nil } else { brushToy?.hide() }
+        if brushOn { laserOn = false; laserDot = false; laserToy?.hide(); clickCatcher?.hide(); brushToy?.show(); brushSessionStart = nil } else { brushToy?.hide() }
     }
 
     func scoop() {
@@ -336,7 +351,11 @@ final class PetController: ObservableObject {
             case "affection": if parts.count > 1, let a = Double(parts[1]) { metrics.affection = a }
             case "mouse": mice.spawnSoon()
             case "bird": birds.spawnSoon()
-            case "laser": if (parts.count > 1 && parts[1] == "on") != laserOn { toggleLaser() }
+            case "laser":       // laser arm | click | on | off | away
+                let arg = parts.count > 1 ? String(parts[1]) : "click"
+                if arg == "away" { if laserOn { toggleLaser() }; break }
+                if !laserOn { toggleLaser() }
+                if arg == "click" || (arg == "on") != laserDot && arg != "arm" { clickLaser() }
             case "brush": if (parts.count > 1 && parts[1] == "on") != brushOn { toggleBrush() }
             case "treat": giveTreat()
             case "call": callHer()
@@ -369,7 +388,7 @@ final class PetController: ObservableObject {
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "laserDot": laserDot, "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -419,8 +438,8 @@ final class PetController: ObservableObject {
                 $0.particles.emit(.smoke, at: $0.headPoint, rise: 10, duration: 0.6, startScale: 0.5, endScale: 0.9) }
             }
         }
-        world.laser = laserOn ? world.cursor : nil
-        if laserOn, let c = world.cursor { laserToy?.move(to: c) }
+        world.laser = laserDot ? world.cursor : nil
+        if laserDot, let c = world.cursor { laserToy?.move(to: c) }
         if brushOn, let c = world.cursor { brushToy?.move(to: c); brushStep(cursor: c, now: now) }
         if let b = debugBanner { world.banner = b }
         let out = brain.update(dt: dt, now: now, world: world, metrics: metrics)
@@ -590,8 +609,12 @@ final class PetController: ObservableObject {
                 particles.emit(.sweat, at: headPoint(dx: 20, dy: -4), rise: -14, duration: 0.8)
             case .birdMissed:
                 particles.emit(.vein, at: headPoint(dx: 16, dy: 16), rise: 4, duration: 1.0, startScale: 0.3, endScale: 0.8, hold: true)
-            case .tired:
-                for i in 0..<3 { particles.emit(.sweat, at: headPoint(dx: CGFloat(i * 12 - 12)), rise: 18, duration: 0.9) }
+            case .laserSpotted:
+                particles.emit(.exclaim, at: headPoint(dy: 10), rise: 16, duration: 0.7, startScale: 0.4, endScale: 1.1)
+            case .laserLost:
+                particles.emit(.sweat, at: headPoint(dx: 18, dy: 6), rise: -10, duration: 0.8)
+            case .laserForgotten:
+                break
             case .found:
                 break
             case .quakeOver:

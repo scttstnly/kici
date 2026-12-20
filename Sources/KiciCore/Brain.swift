@@ -26,7 +26,7 @@ public struct WorldSnapshot: Sendable {
     public var mice: [MouseInfo] = []
     /// Perched birds (from BirdDirector); she has to notice them first.
     public var birds: [MouseInfo] = []
-    /// Laser pointer dot, while laser mode is on.
+    /// Laser pointer dot, while it's switched on (nil when off, even if the pointer is in hand).
     public var laser: CGPoint?
     /// A notification banner on screen (top-right), if any.
     public var banner: CGRect?
@@ -58,7 +58,9 @@ public enum BrainEvent: Equatable, Sendable {
     case greeted(hungry: Bool)
     case mouseMissed                 // a mouse got away (they always do)
     case birdMissed                  // a bird flew off (they always do)
-    case tired                       // laser chase wore her out
+    case laserSpotted                // she saw the laser dot appear (first sighting: scurry)
+    case laserLost                   // the dot vanished in front of her: where did it go?
+    case laserForgotten              // a minute without the dot: lost interest
     case found                       // her hiding spot was found
     case quakeOver                   // the shaking stopped: hiss and leave
     case breakReminder               // she sat down to stare at you
@@ -163,8 +165,18 @@ public final class PetBrain {
         public var giftPatience: Double = 60           // then she bats it away
         public var mopeSpeed: CGFloat = 45
         public var mopeEvery: ClosedRange<Double> = 8...16
-        public var laserTireAfter: Double = 30
-        public var laserRest: Double = 60
+        /// Dot on this long before she stops scurrying and starts stalking (crouch, wiggle, pounce).
+        public var laserStalkAfter: Double = 2.5
+        /// Within this distance (and on her surface) she stalks rather than scurries.
+        public var laserNear: CGFloat = 150
+        public var laserCrouch: ClosedRange<Double> = 0.5...1.1
+        public var laserWindup: ClosedRange<Double> = 0.3...0.6
+        /// Dot switched off within this distance of her: she saw it vanish and searches hard.
+        public var laserSawVanish: CGFloat = 320
+        /// Frantic searching lasts this long, then she sits and stares at the spot.
+        public var laserSearch: Double = 12
+        /// Interest is gone after this long without seeing the dot.
+        public var laserForget: Double = 60
         public var boxMax = CGSize(width: 480, height: 360)
         public var boxMin = CGSize(width: 110, height: 90)
         public var boxStay: Double = 45
@@ -240,9 +252,18 @@ public final class PetBrain {
     private var birdFirstSeen: [Int: (seen: Date, delay: Double)] = [:]
     private var mousePounceAt: Date?
     private var callTarget: (point: CGPoint, until: Date)?
-    private var laserSince: Date?
-    private var laserTiredUntil: Date?
-    private var laserPounceAt: Date?
+    private struct Laser {
+        enum Mode { case chase, crouch, windup, search, stare }
+        var mode: Mode = .chase
+        var onSince: Date?              // dot continuously visible since
+        var lastSeen: CGPoint
+        var lastSeenAt: Date
+        var until: Date = .distantPast  // crouch / windup / next search beat
+        var searchSince: Date?
+        var searchX: CGFloat?
+    }
+    private var laser: Laser?
+    private var laserAnim: String?
     private var seenWindows: Set<Int>?
     private var boxTarget: (id: Int, until: Date)?
     private var bannerSwatAt: Date?
@@ -415,6 +436,7 @@ public final class PetBrain {
     public func update(dt rawDT: Double, now: Date, world: WorldSnapshot, metrics: PetMetrics) -> BrainOutput {
         let dt = CGFloat(min(max(rawDT, 0), 0.1))
         events = []
+        laserAnim = nil
         if let c = world.cursor {
             if let l = lastCursor, hypot(c.x - l.x, c.y - l.y) <= 3 {} else { cursorStillSince = now }
             lastCursor = c
@@ -894,31 +916,8 @@ public final class PetBrain {
                 return goTo(other?.windowID ?? 0, x: nil, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false
             }
         }
-        // 3. laser pointer: chase like mad until she's worn out
-        if let dot = world.laser {
-            if let t = laserTiredUntil, now < t { return false }
-            if laserSince == nil { laserSince = now }
-            if now.timeIntervalSince(laserSince!) > tuning.laserTireAfter {
-                laserSince = nil
-                laserTiredUntil = now.addingTimeInterval(tuning.laserRest)
-                oneShot = ("sploot", now.addingTimeInterval(5))
-                events.append(.tired)
-                return false
-            }
-            hunt = nil
-            guard let s = surfaceUnder(dot, map: map) else { return false }
-            if s.windowID != id { return goTo(s.windowID, x: dot.x, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false }
-            let dx = dot.x - position.x
-            if abs(dx) < 80, dot.y - position.y < 170, now >= (laserPounceAt ?? .distantPast) {
-                laserPounceAt = now.addingTimeInterval(0.9)
-                startJump(to: CGPoint(x: dot.x, y: max(dot.y - 10, position.y)), cornerX: nil, windowID: 0, allowNearMiss: false)
-                return true
-            }
-            return goTo(id, x: dot.x, id: id, map: map, now: now, dt: dt, speedK: speedK,
-                        speed: tuning.nav.runSpeed * 1.15 * speedK) ?? false
-        } else {
-            laserSince = nil
-        }
+        // 3. laser pointer (see laserStep)
+        if let m = laserStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         // 4. mice and birds! (she never catches one). Birds need noticing first (1-4 s).
         for bird in world.birds where bird.visible && birdFirstSeen[bird.id] == nil {
             birdFirstSeen[bird.id] = (now, random(1...4))
@@ -1183,6 +1182,120 @@ public final class PetBrain {
         toy = t
     }
 
+    // MARK: - laser pointer
+
+    /// First sight: scurry to the dot. Once it's been on a while and she's close: crouch, wiggle, pounce.
+    /// Switched off in front of her: frantic look-around, then sit and stare at the spot. A minute without
+    /// seeing it and she's forgotten it (the next sighting is a first sighting again).
+    private func laserStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat,
+                           speedK: CGFloat) -> Bool? {
+        laserAnim = nil
+        if let dot = world.laser {
+            hunt = nil; rubTarget = nil
+            var l: Laser
+            if let cur = laser {
+                l = cur
+                if l.onSince == nil {           // it's back!
+                    l.onSince = now; l.mode = .chase; l.searchSince = nil; l.searchX = nil
+                    events.append(.laserSpotted)
+                }
+            } else {
+                l = Laser(onSince: now, lastSeen: dot, lastSeenAt: now)
+                events.append(.laserSpotted)
+                oneShotQueue = []
+            }
+            l.lastSeen = dot; l.lastSeenAt = now
+            defer { laser = l }
+            guard let s = surfaceUnder(dot, map: map) else { laserAnim = "sit"; return false }
+            let dx = dot.x - position.x
+            let near = s.windowID == id && abs(dx) < tuning.laserNear && dot.y - position.y < 170
+            let settled = now.timeIntervalSince(l.onSince!) >= tuning.laserStalkAfter
+            switch l.mode {
+            case .windup:
+                facingRight = dx >= 0
+                laserAnim = "wiggle"
+                if now >= l.until {
+                    l.mode = .chase
+                    if near {
+                        startJump(to: CGPoint(x: dot.x, y: max(dot.y - 10, position.y)), cornerX: nil, windowID: 0,
+                                  allowNearMiss: false)
+                        l.onSince = now.addingTimeInterval(-tuning.laserStalkAfter + 0.4)   // a beat, then stalk again
+                        return true
+                    }
+                }
+                return false
+            case .crouch:
+                if abs(dx) > 24 { facingRight = dx >= 0 }
+                laserAnim = "crouch"
+                if !near { l.mode = .chase; return false }
+                if now >= l.until { l.mode = .windup; l.until = now.addingTimeInterval(random(tuning.laserWindup)) }
+                return false
+            default:
+                l.mode = .chase
+                if near && settled {
+                    l.mode = .crouch; l.until = now.addingTimeInterval(random(tuning.laserCrouch))
+                    facingRight = dx >= 0
+                    laserAnim = "crouch"
+                    return false
+                }
+                if s.windowID != id {
+                    return goTo(s.windowID, x: dot.x, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false
+                }
+                if abs(dx) < 18 { facingRight = dx >= 0; laserAnim = "crouch"; return false }   // right on it: low and ready
+                return goTo(id, x: dot.x, id: id, map: map, now: now, dt: dt, speedK: speedK,
+                            speed: tuning.nav.runSpeed * 1.2 * speedK) ?? false
+            }
+        }
+        guard var l = laser else { return nil }
+        if now.timeIntervalSince(l.lastSeenAt) > tuning.laserForget {
+            laser = nil
+            events.append(.laserForgotten)
+            oneShot = ("groom", now.addingTimeInterval(3.0))   // pretend she never cared
+            return false
+        }
+        defer { laser = l }
+        if l.onSince != nil {
+            // it just went out
+            l.onSince = nil
+            let sawIt = hypot(l.lastSeen.x - position.x, l.lastSeen.y - position.y) < tuning.laserSawVanish
+            l.mode = .search
+            l.searchSince = sawIt ? now : nil
+            l.until = now
+            if sawIt { events.append(.laserLost) }
+        }
+        let spot = surfaceUnder(l.lastSeen, map: map)
+        if l.searchSince == nil {
+            // she didn't see it go: wander over to where it was, then search there
+            if let s = spot, let m = goTo(s.windowID, x: l.lastSeen.x, id: id, map: map, now: now, dt: dt,
+                                          speedK: speedK) { return m }
+            l.searchSince = now; l.until = now
+            events.append(.laserLost)
+        }
+        if l.mode == .search && now.timeIntervalSince(l.searchSince!) > tuning.laserSearch { l.mode = .stare }
+        if l.mode == .stare {
+            if abs(l.lastSeen.x - position.x) > 20 { facingRight = l.lastSeen.x > position.x }
+            laserAnim = "crouch"
+            return false
+        }
+        // frantic search: whip round every half second or so, dart a few steps now and then
+        if let x = l.searchX {
+            let s = currentSurface(id, map: map)
+            let tx = min(max(x, s.x0 + 12), s.x1 - 12)
+            if abs(tx - position.x) > 3 {
+                step(toward: tx, speed: tuning.nav.runSpeed * 0.8 * speedK, dt: dt, surface: id, map: map)
+                return true
+            }
+            l.searchX = nil
+        }
+        if now >= l.until {
+            facingRight.toggle()
+            l.until = now.addingTimeInterval(random(0.4...0.9))
+            if random(0...1) < 0.3 { l.searchX = position.x + (facingRight ? 1 : -1) * CGFloat(random(30...90)) }
+        }
+        laserAnim = "lookaround"
+        return false
+    }
+
     // MARK: - hunting the cursor
 
     private func huntStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool {
@@ -1351,6 +1464,7 @@ public final class PetBrain {
         if hide?.hidden == true { return "crouch" }
         if stareUntil != nil && !moving && oneShot == nil { return "stare" }
         if let o = oneShot { return o.anim }
+        if let a = laserAnim { return a }
         if let h = hunt { return h.anim }
         switch state {
         case .napping: return "nap"

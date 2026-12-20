@@ -80,6 +80,7 @@ struct StatusView: View {
                 HStack {
                     Toggle("Laser", isOn: Binding(get: { pet.laserOn }, set: { _ in pet.toggleLaser() }))
                         .toggleStyle(.button)
+                        .help("Pick up the pointer: click to switch the dot on and off, right-click to put it away")
                     Toggle("Brush", isOn: Binding(get: { pet.brushOn }, set: { _ in pet.toggleBrush() }))
                         .toggleStyle(.button)
                         .help("Stroke back and forth over her")

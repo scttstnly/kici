@@ -159,18 +159,50 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(log.contains { $0.perchWindowID == 2 && $0.anim == "greet" })
     }
 
-    func testLaserChaseThenTired() {
+    func testLaserScurryThenStalkAndPounce() {
         let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: noLuck)
-        b.tuning.laserTireAfter = 4
-        let (_, log) = run(b, seconds: 7, world: { t in
+        let (_, log) = run(b, seconds: 8, world: { t in
             var w = WorldSnapshot(screen: self.screen, active: nil)
-            w.laser = CGPoint(x: 300 + 500 * abs(sin(t)), y: self.screen.minY + 20)
+            // far away first, then it parks near her and jitters
+            w.laser = CGPoint(x: t < 1.5 ? 900 : 900 + 30 * sin(t * 3), y: self.screen.minY + 20)
             return w
         })
-        XCTAssertTrue(log.contains { $0.anim == "run" })
+        XCTAssertTrue(log[0].events.contains(.laserSpotted))
+        let firstCrouch = log.firstIndex { $0.anim == "crouch" } ?? .max
+        XCTAssertTrue(log.prefix(firstCrouch).contains { $0.anim == "run" }, "scurries before stalking")
+        XCTAssertTrue(log.contains { $0.anim == "wiggle" }, "wiggles before the pounce")
         XCTAssertTrue(log.contains { $0.anim == "leap" }, "pounces at the dot")
-        XCTAssertTrue(log.contains { $0.events.contains(.tired) })
-        XCTAssertTrue(log.contains { $0.anim == "sploot" })
+    }
+
+    func testLaserVanishSearchThenForget() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: noLuck)
+        b.tuning.laserSearch = 3
+        b.tuning.laserForget = 8
+        let (_, log) = run(b, seconds: 12, world: { t in
+            var w = WorldSnapshot(screen: self.screen, active: nil)
+            if t < 1 { w.laser = CGPoint(x: 380, y: self.screen.minY + 10) }   // on, right in front of her
+            return w
+        })
+        XCTAssertTrue(log.contains { $0.events.contains(.laserLost) })
+        let lost = log.firstIndex { $0.events.contains(.laserLost) }!
+        let searching = log[lost...].prefix(60)
+        XCTAssertTrue(searching.allSatisfy { $0.anim == "lookaround" || $0.anim == "run" }, "searches")
+        XCTAssertGreaterThan(Set(searching.map(\.facingRight)).count, 1, "whips round")
+        XCTAssertTrue(log.contains { $0.events.contains(.laserForgotten) })
+        let forgot = log.firstIndex { $0.events.contains(.laserForgotten) }!
+        XCTAssertTrue(log[..<forgot].contains { $0.anim == "crouch" }, "stares at the spot before forgetting")
+        XCTAssertEqual(log[forgot + 1].anim, "groom")
+    }
+
+    func testLaserComesBackAfterForgettingIsAFirstSighting() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: noLuck)
+        b.tuning.laserForget = 2
+        let (_, log) = run(b, seconds: 6, world: { t in
+            var w = WorldSnapshot(screen: self.screen, active: nil)
+            if t < 0.5 || t > 5 { w.laser = CGPoint(x: 700, y: self.screen.minY + 10) }
+            return w
+        })
+        XCTAssertEqual(log.filter { $0.events.contains(.laserSpotted) }.count, 2)
     }
 
     func testBellyTrap() {
