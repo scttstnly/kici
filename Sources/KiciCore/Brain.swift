@@ -1028,7 +1028,9 @@ public final class PetBrain {
         plan = nil
         guard let x else { return nil }
         let s = currentSurface(id, map: map)
-        let tx = min(max(x, s.x0 + 12), s.x1 - 12)
+        // never aim somewhere she can't stand: the floor keeps her 30 pt off the screen edges
+        let margin: CGFloat = id == 0 ? 30 : 12
+        let tx = min(max(x, s.x0 + margin), s.x1 - margin)
         if abs(tx - position.x) > 3 {
             step(toward: tx, speed: speed ?? tuning.nav.runSpeed * speedK, dt: dt, surface: id, map: map)
             return true
@@ -1519,7 +1521,8 @@ public final class PetBrain {
         // frantic search: whip round every half second or so, dart a few steps now and then
         if let x = l.searchX {
             let s = currentSurface(id, map: map)
-            let tx = min(max(x, s.x0 + 12), s.x1 - 12)
+            let m: CGFloat = id == 0 ? 30 : 12          // (the floor keeps her 30 pt off the edges)
+            let tx = min(max(x, s.x0 + m), s.x1 - m)
             if abs(tx - position.x) > 3 {
                 step(toward: tx, speed: l.dartSpeed * speedK, dt: dt, surface: id, map: map)
                 return true

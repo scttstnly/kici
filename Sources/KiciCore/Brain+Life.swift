@@ -433,7 +433,7 @@ extension PetBrain {
             let cands = map.surfaces.filter { $0.width >= 90 }
             let s = cands.isEmpty ? map.surfaces[0] : cands[min(cands.count - 1, Int(random(0...Double(cands.count) - 0.001)))]
             var x = CGFloat(random(Double(s.x0 + 20)...Double(max(s.x0 + 21, s.x1 - 20))))
-            if s.isFloor && random(0...1) < 0.5 { x = random(0...1) < 0.5 ? s.x0 + 24 : s.x1 - 24 }   // off the walls
+            if s.isFloor && random(0...1) < 0.5 { x = random(0...1) < 0.5 ? s.x0 + 34 : s.x1 - 34 }   // off the walls
             life.zoomTarget = (s.windowID, x)
         }
         let t = life.zoomTarget!

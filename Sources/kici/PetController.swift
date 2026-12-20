@@ -839,15 +839,15 @@ final class PetController: ObservableObject {
         if headPending && brain.isAway { headPending = false; bigKici?.rise(meowing: pomo.stage == .calling) }
         bigKici?.update(dt: dt, mouse: NSEvent.mouseLocation)
         // the ball
-        if let b = out.ball { ballPanel?.move(to: b.position); ballPanel?.setRotation(b.angle) }
+        if let b = out.ball { showBehindHer(ballPanel, at: b.position); ballPanel?.setRotation(b.angle) }
         else if ballPanel?.isShown == true { ballPanel?.hide() }
         // the prop she's knocking off
         for (kind, p) in knickPanels {
-            if let k = out.knick, k.kind == kind { p.move(to: k.position) } else if p.isShown { p.hide() }
+            if let k = out.knick, k.kind == kind { showBehindHer(p, at: k.position) } else if p.isShown { p.hide() }
         }
         if out.state != lastOut?.state { dirty = true }
         handle(out.events)
-        if let tp = out.toy { toyPanel?.move(to: tp) } else if toyPanel?.isShown == true { toyPanel?.hide() }
+        if let tp = out.toy { showBehindHer(toyPanel, at: tp) } else if toyPanel?.isShown == true { toyPanel?.hide() }
         lastOut = out
 
         // Continuous motion (running, arcs, climbing, riding a dragged window) is applied directly;
@@ -1084,6 +1084,14 @@ final class PetController: ObservableObject {
                               clipBelow: nil, dt: dt)
         }
         for (k, p) in critterPanels where !live.contains(k) { p.close(); critterPanels[k] = nil }
+    }
+
+    /// Props she plays with (ball, toy, pen/mug) sit behind her: she stays the front-most thing.
+    private func showBehindHer(_ p: PoopPanel?, at point: CGPoint) {
+        guard let p else { return }
+        let appearing = !p.isShown
+        p.move(to: point)
+        if appearing { panel.orderFrontRegardless() }
     }
 
     /// The visitor cat: kici's own strips in the "visitor" colours, full size.

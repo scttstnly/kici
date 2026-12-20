@@ -395,4 +395,19 @@ final class LifeTests: XCTestCase {
         let (o2, _) = run(b, seconds: 0.1, start: 13, world: floorWorld)
         XCTAssertEqual(o2.ball?.moving, true, "in your hand")
     }
+
+    func testZoomiesNeverRunOnTheSpotInACorner() {
+        // lowest rolls: she picks the floor target right by the left edge
+        let b = PetBrain(position: CGPoint(x: 400, y: screen.minY), random: low)
+        noAutos(b)
+        run(b, seconds: 0.5, world: floorWorld)
+        b.startZoomies(now: t0.addingTimeInterval(0.5))
+        let (_, log) = run(b, seconds: 9, start: 0.5, world: floorWorld)
+        var stuck = 0, worst = 0
+        for (a, b2) in zip(log, log.dropFirst()) {
+            if ["zoom", "run"].contains(b2.anim) && abs(b2.position.x - a.position.x) < 0.01 { stuck += 1 } else { stuck = 0 }
+            worst = max(worst, stuck)
+        }
+        XCTAssertLessThan(worst, 20, "ran on the spot for \(worst) frames")
+    }
 }
