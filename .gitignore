@@ -15,3 +15,6 @@ node_modules/
 # python bytecode (Blender imports kici_render)
 __pycache__/
 *.pyc
+# reference material dropped into the folder (books etc.) never belongs in the repo
+*.pdf
+*.epub
