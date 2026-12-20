@@ -47,6 +47,8 @@ public struct WorldSnapshot: Sendable {
     /// Favourites (kept by the app): her favourite toy, and her favourite app's window if it's on screen.
     public var favouriteToy: String?
     public var favouriteWindowID: Int?
+    /// The scratching post on the floor (its centre x), if it's out.
+    public var post: CGFloat?
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -90,6 +92,9 @@ public enum BrainEvent: Equatable, Sendable {
     case knickSaved                    // you rescued it first
     case featherCaught
     case fetched                       // brought the toy back to you
+    case ballBatted                    // whack
+    case ballLost                      // it rolled off the screen
+    case scratched                     // a good scratch on the post
 }
 
 public struct BrainOutput: Equatable, Sendable {
@@ -119,6 +124,8 @@ public struct BrainOutput: Equatable, Sendable {
     public var engaged = false
     /// The pen or mug she's pushing off a window (or that's falling / lying where it landed).
     public var knick: PropOutput?
+    /// The ball: where it is (bottom of the ball) and how far it has rolled round (radians).
+    public var ball: BallOutput?
 }
 
 public final class PetBrain {
@@ -540,7 +547,7 @@ public final class PetBrain {
         var rodeThisFrame = false
 
         let peeking = hide.map { $0.hidden && $0.windowID == Hide.edge } ?? false
-        if place != .held, !peeking, !screen.insetBy(dx: -60, dy: -60).contains(position) {   // moved to another display
+        if place != .held, !peeking, life.away == nil, !screen.insetBy(dx: -60, dy: -60).contains(position) {   // moved to another display
             position = CGPoint(x: min(max(position.x, screen.minX + 40), screen.maxX - 40), y: screen.maxY - 80)
             place = .air(vx: 0, vy: 0)
         }
@@ -694,7 +701,9 @@ public final class PetBrain {
         case .surface(let id, let offset):
             // resolve where the surface is now; ride it if it moved
             if id == 0 {
-                position = CGPoint(x: min(max(offset, screen.minX + 30), screen.maxX - 30), y: screen.minY)
+                // (she may be off the side of the screen on a pomodoro errand)
+                let x = life.away != nil ? offset : min(max(offset, screen.minX + 30), screen.maxX - 30)
+                position = CGPoint(x: x, y: screen.minY)
                 place = .surface(windowID: 0, offset: position.x)
                 perchID = nil; perchRect = nil
             } else {
@@ -800,7 +809,9 @@ public final class PetBrain {
                            engaged: laser != nil || chasingMouse || chasingBird || hunt != nil || callTarget != nil
                                || toy != nil || place == .held || rubTarget != nil || hide != nil || boxTarget != nil
                                || { if case .vacuum = place { return true }; return false }() || lifeEngaged,
-                           knick: life.knick.map { PropOutput(kind: $0.kind, position: $0.pos) })
+                           knick: life.knick.map { PropOutput(kind: $0.kind, position: $0.pos) },
+                           ball: life.ball.map { BallOutput(position: $0.pos, angle: $0.angle,
+                                                             moving: $0.held || $0.surface == nil || $0.vel.dx != 0) })
     }
 
     // MARK: - on a surface
@@ -1032,6 +1043,8 @@ public final class PetBrain {
 
     func specialBehaviour(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat,
                                   speedK: CGFloat) -> Bool? {
+        // 0. pomodoro: off the side of the screen to fetch you (and back)
+        if let m = awayStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         // 1. hide and seek
         if var h = hide {
             if now.timeIntervalSince(h.since) > tuning.hideMax { hide = nil; return nil }

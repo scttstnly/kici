@@ -60,6 +60,28 @@
    "frames": 24,
    "loop": true
   },
+  "bigidle_normal": {
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "cols": 12,
+   "file": "bigidle_normal.png",
+   "frameSize": 1024,
+   "frames": 12,
+   "loop": true
+  },
+  "bigmeow_normal": {
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "cols": 8,
+   "file": "bigmeow_normal.png",
+   "frameSize": 1024,
+   "frames": 8,
+   "loop": true
+  },
   "bird_fly": {
    "anchor": [
     0.5,
@@ -1139,6 +1161,36 @@
    "frames": 24,
    "loop": true
   },
+  "scratchpost_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
   "shake_frail": {
    "anchor": [
     0.5,
@@ -1614,6 +1666,18 @@
  "fps": 24.0,
  "frameSize": 256,
  "props": {
+  "ball": {
+   "anchor": [
+    0.5,
+    0.2188
+   ],
+   "cols": 1,
+   "file": "ball.png",
+   "frameSize": 64,
+   "frames": 1,
+   "loop": false,
+   "radiusPt": 9.0
+  },
   "box": {
    "anchor": [
     0.5,
@@ -1655,6 +1719,19 @@
    "cols": 1,
    "file": "poop.png",
    "frames": 1,
+   "loop": false
+  },
+  "post": {
+   "anchor": [
+    0.5,
+    0.0917
+   ],
+   "cols": 1,
+   "columnRadiusPt": 6.4,
+   "file": "post.png",
+   "frameSize": 384,
+   "frames": 1,
+   "heightPt": 110.4,
    "loop": false
   },
   "toy": {

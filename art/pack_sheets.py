@@ -44,7 +44,9 @@ for name in sorted(os.listdir(SRC)):
         strip.paste(im, (i * fs, 0))
     anim = name.split("_")[0]
     extra = {} if fs == RES else {"frameSize": fs}
-    if anim in ("mouse", "bird", "vacuum"):
+    if anim in ("bigmeow", "bigidle"):
+        anchor = [0.5, 0.0]                      # big_render.py: paws on the frame's bottom edge
+    elif anim in ("mouse", "bird", "vacuum"):
         anchor = [0.5, round((0 - (0.30 - 0.8 / 2)) / 0.8, 4)]   # mouse camera: ortho 0.8 centred at z 0.30
     elif anim == "climb":
         right = 0
@@ -74,9 +76,10 @@ for name in sorted(os.listdir(SRC)):
     print(f"{name}: {len(ims)} frames anchor={anchor}")
 
 # Props: single frames in RENDERS/props. Small props share the mouse camera (128 px, ortho 0.8, z 0.32);
-# a prop with its own camera (the box) writes props/<name>.json with frameSize/anchor and extras (rimPt).
+# a prop with its own camera (box, ball, post) writes props/<name>.json with frameSize/anchor and extras
+# (rimPt; radiusPt; heightPt, columnRadiusPt).
 PROP_ANCHOR_X = {"toy": 0.5 + 0.06 / 0.8}                # toy camera is offset 0.06 left
-for prop in ("poop", "toy", "pen", "mug", "box"):
+for prop in ("poop", "toy", "pen", "mug", "box", "ball", "post"):
     src = os.path.join(SRC, "props", f"{prop}.png")
     if not os.path.exists(src):
         continue

@@ -1,7 +1,7 @@
 """Procedural chibi cat ("kici") rendered as manga cel-shaded sprite frames.
 
 Run headless:  blender -b -P art/kici_render.py -- OUT_DIR [anim[,anim...]] [variant[,variant...]] [--frames N]
-  anim names come from ANIMS; "props" renders every prop, or name single props (poop, toy, pen, mug, box).
+  anim names come from ANIMS; "props" renders every prop, or name single props (poop, toy, pen, mug, box, ball, post).
   Variants: normal, frail, overweight, sick, and "visitor" (the stray cat: same rig, blue-grey fur).
 
 Look: flat two-tone emission fills (N.L through a constant ColorRamp, so no lighting noise) and
@@ -1151,6 +1151,30 @@ def a_carry(t, f):
     return p
 
 
+def a_scratchpost(t, f):
+    """Scratching post: up on her hind legs, stretched tall, front paws on a post in front of her,
+    raking down in turn (near paw 0-.5, far paw .5-1). Ears back a touch, eyes half closed, tail up.
+    The post's centre line is SCRATCH_POST_X in front of her anchor (world x, after the 3/4 yaw)."""
+    def rake(ph):
+        u = (t - ph) % 1.0
+        return smooth(u / 0.5) if u < 0.5 else 1 - smooth((u - 0.5) / 0.5)   # 0 = high, 1 = pulled down
+    kn, kf = rake(0.0), rake(0.5)
+    b = 0.008 * math.sin(math.tau * t * 2)
+    legs = {
+        "FN": ((0.13, -0.07, 0.62 + b), (SCRATCH_PAW_X[0], -0.06, lerp(0.95, 0.55, kn))),
+        "FF": ((0.13, 0.07, 0.62 + b), (SCRATCH_PAW_X[1], 0.06, lerp(0.95, 0.55, kf))),
+        "BN": ((-0.05, -0.12, 0.20), (0.02, -0.13, 0.055)),
+        "BF": ((-0.05, 0.12, 0.20), (0.02, 0.13, 0.055)),
+    }
+    return base_sit(chest=(0.09, 0, 0.52 + b), hip=(-0.06, 0, 0.24), torso_r=0.24, legs=legs,
+                    neck=(0.10, 0, 0.72 + b), head=(-18, 0, 4), eyes="half", ears="back", mouth="smile",
+                    tail=tail_pts((-0.22, 0.03, 0.30), 100, -40, wave=8 * math.sin(math.tau * t), length=0.5))
+
+
+SCRATCH_POST_X = 0.36                 # world units in front of her anchor (29 pt on screen)
+SCRATCH_PAW_X = (0.38, 0.30)          # local x of the near / far paw so both land on the post's near face
+
+
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
@@ -1198,6 +1222,7 @@ ANIMS = {
     "sunbathe": (48, a_sunbathe, WEIGHTS),
     "swat": (12, a_swat, WEIGHTS),
     "carry": (12, a_carry, WEIGHTS),
+    "scratchpost": (24, a_scratchpost, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }
@@ -1353,7 +1378,78 @@ def render_box(out):
     print(f"[kici] box: rim {rim_z * 80:.1f} pt above the ground", flush=True)
 
 
-PROPS = {"poop": render_props, "toy": render_toy, "pen": render_pen, "mug": render_mug, "box": render_box}
+BALL_R = 0.1125                                        # 18 pt across
+BALL_RES, BALL_ORTHO = 64, 0.4                         # 160 px per unit; camera centred on the ball
+
+
+def _torus(name, major, minor, mat, coll, parent=None):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=48, minor_segments=12)
+    o = bpy.context.active_object
+    o.name = name
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    coll.objects.link(o)
+    if parent is not None:
+        o.parent = parent
+    o.data.materials.append(mat)
+    return o
+
+
+def render_ball(out):
+    """A small pastel ball with one pink stripe band (so the app's spin reads). Straight-on, and the
+    image is centred on the ball, so rotating the sprite about its centre rolls it. Writes props/ball.json."""
+    sc, cel, ink = _prop_scene(BALL_RES, BALL_ORTHO, BALL_R)
+    ball = sphere("Ball", BALL_R, cel_mat("ball", PAL["ball"]), cel)
+    ball.location = (0, 0, BALL_R)
+    band = _torus("BallBand", BALL_R * 0.9, BALL_R * 0.17, cel_mat("ballStripe", PAL["ballStripe"]), cel)
+    band.location = (0, 0, BALL_R)
+    band.rotation_euler = (0, math.radians(62), math.radians(-18))     # a tilted band: asymmetric as it turns
+    sc.render.filepath = os.path.join(out, "props", "ball.png")
+    bpy.ops.render.render(write_still=True)
+    ground_v = (0 - (BALL_R - BALL_ORTHO / 2)) / BALL_ORTHO
+    _write_meta(out, "ball", {"frameSize": BALL_RES, "anchor": [0.5, round(ground_v, 4)],
+                              "radiusPt": round(BALL_R * 80, 1)})
+
+
+POST_RES, POST_ORTHO, POST_CAM_Z = 384, 2.4, 0.98      # same camera as the box (160 px per unit)
+POST_COL_R, POST_COL_H, POST_BASE = 0.08, 1.25, (0.6, 0.6, 0.08)
+
+
+def render_post(out):
+    """A scratching post: lilac base, sisal-wrapped column with darker wrap lines, cream cap, and a pink
+    pom-pom on a string. The column's centre is the anchor. Writes props/post.json."""
+    sc, cel, ink = _prop_scene(POST_RES, POST_ORTHO, POST_CAM_Z)
+    root = empty("Post", cel)
+    root.rotation_euler = (0, 0, math.radians(28))                     # a touch of 3/4; the column stays upright
+    bw, bd, bh = POST_BASE
+    tilt = empty("PostBaseTilt", cel, root)                            # only the base tips, to show its top
+    tilt.rotation_euler = (math.radians(12), 0, 0)
+    _cuboid("PostBase", (bw, bd, bh), (0, 0, bh / 2), cel_mat("post", PAL["post"]), cel, tilt)
+    col = _cyl("PostCol", POST_COL_R, POST_COL_H, cel_mat("sisal", PAL["sisal"]), cel, root, 40)
+    col.location = (0, 0, bh + POST_COL_H / 2)
+    line = flat_mat("sisalLine", PAL["sisalLine"])
+    for i in range(9):                                                 # slanted wrap lines
+        z0 = bh + 0.09 + i * (POST_COL_H - 0.18) / 8
+        pts = [((POST_COL_R + 0.002) * math.cos(a), (POST_COL_R + 0.002) * math.sin(a), z0 + 0.025 * math.sin(a))
+               for a in [math.radians(d) for d in range(-200, 21, 20)]]
+        curve(f"Wrap{i}", pts, INK_W * 0.45, line, ink, root)
+    top = bh + POST_COL_H
+    cap = _cyl("PostCap", POST_COL_R * 1.35, 0.05, cel_mat("postCap", PAL["postCap"]), cel, root, 40)
+    cap.location = (0, 0, top + 0.025)
+    sx, sz = POST_COL_R * 1.1, top + 0.02
+    curve("PomString", [(sx, -0.03, sz), (sx + 0.05, -0.05, sz - 0.07), (sx + 0.06, -0.06, sz - 0.17)],
+          INK_W * 0.45, flat_mat("pomString", PAL["line"]), ink, root)
+    pom = sphere("Pom", 0.045, cel_mat("pom", PAL["ballStripe"]), cel, root, 24, 12)
+    pom.location = (sx + 0.06, -0.06, sz - 0.21)
+    sc.render.filepath = os.path.join(out, "props", "post.png")
+    bpy.ops.render.render(write_still=True)
+    ground_v = (0 - (POST_CAM_Z - POST_ORTHO / 2)) / POST_ORTHO
+    _write_meta(out, "post", {"frameSize": POST_RES, "anchor": [0.5, round(ground_v, 4)],
+                              "heightPt": round((top + 0.05) * 80, 1), "columnRadiusPt": round(POST_COL_R * 80, 1)})
+
+
+PROPS = {"poop": render_props, "toy": render_toy, "pen": render_pen, "mug": render_mug, "box": render_box,
+         "ball": render_ball, "post": render_post}
 
 
 def main():

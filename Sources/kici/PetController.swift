@@ -46,6 +46,16 @@ final class PetController: ObservableObject {
     private var boxX: CGFloat?
     private var boxRim: CGFloat = 40
     private var knickPanels: [String: PoopPanel] = [:]
+    /// Pomodoro: the timer, the big head that pops up for breaks, and the countdown left behind.
+    @Published private(set) var pomo = Pomodoro()
+    private var bigKici: BigKiciPanel?
+    private var timerPanel: TimerPanel?
+    private var headPending = false          // waiting for her to get off the screen before popping up
+    private var ballPanel: PoopPanel?
+    private var postPanel: PoopPanel?
+    /// The scratching post is furniture: it stays where you put it, across launches.
+    @Published private(set) var postOn = false
+    private var postX: CGFloat?
     private var toyScores: [String: Double] = [:]
     private var spotScores: [String: Double] = [:]
     private var hourOverride: Double?
@@ -162,6 +172,15 @@ final class PetController: ObservableObject {
         toyScores = settings.dictionary(forKey: "favToys") as? [String: Double] ?? [:]
         spotScores = settings.dictionary(forKey: "favSpots") as? [String: Double] ?? [:]
         updateFavourites()
+        if settings.object(forKey: "pomoWork") != nil {
+            pomo.workMinutes = settings.double(forKey: "pomoWork")
+            pomo.restMinutes = settings.double(forKey: "pomoRest")
+            pomo.lengthsChanged()
+        }
+        if settings.bool(forKey: "postOn") {
+            postOn = true
+            postX = settings.object(forKey: "postX") != nil ? CGFloat(settings.double(forKey: "postX")) : nil
+        }
         view.onMouseDown = { [weak self] in self?.squash() }
         view.onClick = { [weak self] in self?.petTapped() }
         view.onDrag = { [weak self] p in self?.lastInteraction = Date(); self?.brain.hold(at: p, now: Date()) }
@@ -175,6 +194,20 @@ final class PetController: ObservableObject {
         boxPanel = PoopPanel(library: library, prop: "box")
         boxPanel?.staysOnClick = true
         boxRim = CGFloat(library.manifest.props["box"]?.rimPt ?? 40)
+        bigKici = BigKiciPanel(library: library, ink: library.palette.line)
+        bigKici?.onClickHer = { [weak self] in self?.pomoEvents(self?.pomo.clickHer() ?? []) }
+        bigKici?.onClickTimer = { [weak self] in self?.pomoEvents(self?.pomo.clickTimer() ?? []) }
+        timerPanel = TimerPanel(ink: library.palette.line)
+        timerPanel?.onClick = { [weak self] in self?.pomoEvents(self?.pomo.clickTimer() ?? []) }
+        ballPanel = PoopPanel(library: library, prop: "ball")
+        ballPanel?.onDrag = { [weak self] p in self?.lastInteraction = Date(); self?.brain.holdBall(at: p) }
+        ballPanel?.onThrow = { [weak self] v in self?.brain.throwBall(velocity: v, now: Date()) }
+        ballPanel?.staysOnClick = true
+        postPanel = PoopPanel(library: library, prop: "post")
+        postPanel?.staysOnClick = true
+        postPanel?.onClear = { [weak self] in self?.lastInteraction = Date(); self?.brain.scratchPost(now: Date()) }
+        postPanel?.onDrag = { [weak self] p in self?.movePost(to: p.x) }
+        postPanel?.onThrow = { _ in }
         for kind in ["pen", "mug"] {
             let p = PoopPanel(library: library, prop: kind)
             p?.onClear = { [weak self] in self?.brain.saveKnick(now: Date()) }
@@ -185,6 +218,7 @@ final class PetController: ObservableObject {
 
     func start() {
         world = tracker.poll(near: shown)
+        if postOn { movePost(to: postX ?? world.screen.minX + world.screen.width * 0.2) }
         render(dt: 0)
         panel.orderFrontRegardless()
         if metrics.pendingPoop { dropPoop() }
@@ -291,6 +325,34 @@ final class PetController: ObservableObject {
             boxX = nil
             boxPanel?.hide()
         }
+    }
+
+    /// A ball at her feet: she bats it about. It's gone if it leaves the screen.
+    func giveBall() { lastInteraction = Date(); brain.giveBall(now: Date()) }
+
+    /// The scratching post: out on the floor (where it was last), or put away. Drag it to move it.
+    func togglePost() {
+        lastInteraction = Date()
+        postOn.toggle()
+        settings.set(postOn, forKey: "postOn")
+        if postOn {
+            let s = world.screen
+            let x = postX.map { min(max($0, s.minX + 40), s.maxX - 40) } ?? s.minX + s.width * 0.2
+            movePost(to: x)
+        } else {
+            postPanel?.hide()
+        }
+    }
+
+    private func movePost(to x: CGFloat) {
+        guard postOn else { return }
+        let s = world.screen
+        let cx = min(max(x, s.minX + 40), s.maxX - 40)
+        postX = cx
+        settings.set(Double(cx), forKey: "postX")
+        let wasShown = postPanel?.isShown ?? false
+        postPanel?.move(to: CGPoint(x: cx, y: s.minY))
+        if !wasShown { panel.orderFrontRegardless() }      // she stands in front of it
     }
 
     /// A toy mouse at her feet, to throw for her (drag it and let go).
@@ -424,12 +486,65 @@ final class PetController: ObservableObject {
         metrics = m
         handle(events)
         checkBreakfast(now: now)
+        pomoTick(dt: now.timeIntervalSince(lastPomoTick))
+        lastPomoTick = now
         // favourite spot: time spent on each app's windows
         if let id = lastOut?.perchWindowID, let w = world.windows.first(where: { $0.id == id }), !w.owner.isEmpty {
             spotScores[w.owner, default: 0] += 1
         }
         if Int(now.timeIntervalSince1970) % 30 == 0 { updateFavourites(); saveFavourites() }
         if dirty || now.timeIntervalSince(lastSave) > 10 { save() }
+    }
+
+    // MARK: - pomodoro
+
+    private var lastPomoTick = Date()
+
+    func pomoStart() { pomo.start() }
+    func pomoStop() { pomo.stop() }
+    func pomoReset() { pomoEvents(pomo.reset()) }
+    func setPomoMinutes(work: Double? = nil, rest: Double? = nil) {
+        if let w = work { pomo.workMinutes = w }
+        if let r = rest { pomo.restMinutes = r }
+        pomo.lengthsChanged()
+        settings.set(pomo.workMinutes, forKey: "pomoWork")
+        settings.set(pomo.restMinutes, forKey: "pomoRest")
+    }
+    // testing (menu)
+    func pomoEndWork() { pomoEvents(pomo.endWork()) }
+    func pomoClickHer() { pomoEvents(pomo.clickHer()) }
+    func pomoClickTimer() { pomoEvents(pomo.clickTimer()) }
+    func pomoEndBreak() { pomoEvents(pomo.phase == .rest ? pomo.endBreak() : []) }
+
+    private func pomoTick(dt: TimeInterval) {
+        guard pomo.running else { return }
+        pomoEvents(pomo.tick(dt))
+        bigKici?.updateTimer(remaining: pomo.remaining, total: pomo.periodLength)
+        if pomo.stage == .timer { timerPanel?.update(remaining: pomo.remaining, total: pomo.periodLength) }
+    }
+
+    private func pomoEvents(_ events: [Pomodoro.Event]) {
+        for e in events {
+            switch e {
+            case .workDone:
+                // off she runs to fetch you; the big head comes up once she's off the screen
+                brain.leaveScreen(now: Date())
+                headPending = true
+            case .held:
+                bigKici?.holdTimer(remaining: pomo.remaining, total: pomo.periodLength)
+            case .dropped:
+                if let r = bigKici?.timerScreenRect {
+                    timerPanel?.show(in: r, remaining: pomo.remaining, total: pomo.periodLength)
+                }
+                bigKici?.drop()
+                brain.comeBack(now: Date())
+            case .breakDone:
+                headPending = false
+                bigKici?.drop()
+                timerPanel?.hide()
+                brain.comeBack(now: Date())
+            }
+        }
     }
 
     private var currentHour: Double {
@@ -452,7 +567,8 @@ final class PetController: ObservableObject {
     }
 
     static let toyNames = ["laser": "Laser", "feather": "Feather", "brush": "Brush", "toy": "Toy mouse",
-                           "box": "Box", "vacuum": "Vacuum rides", "mice": "Mice", "birds": "Birds"]
+                           "box": "Box", "vacuum": "Vacuum rides", "mice": "Mice", "birds": "Birds",
+                           "ball": "Ball", "post": "Scratching post"]
 
     private func updateFavourites() {
         favouriteToy = toyScores.filter { $0.value >= 60 }.max { $0.value < $1.value }?.key
@@ -481,7 +597,7 @@ final class PetController: ObservableObject {
             case "laser": return CursorToy.laserImage().map { ($0, whole) }
             case "feather": return FeatherToy.featherImage(ink: library.palette.line).map { ($0, whole) }
             case "brush": return CursorToy.brushImage(ink: library.palette.line).map { ($0, whole) }
-            case "toy", "box": return library.prop(thing).map { ($0.0, whole) }
+            case "toy", "box", "ball", "post": return library.prop(thing).map { ($0.0, whole) }
             default: return nil
             }
         }()
@@ -554,6 +670,25 @@ final class PetController: ObservableObject {
             case "feather": if (parts.count > 1 && parts[1] == "on") != featherOn { toggleFeather() }
             case "box": if (parts.count > 1 && parts[1] == "on") != boxOn { toggleBox() }
             case "toy": giveToy()
+            case "ball": giveBall()
+            case "throwball":       // throwball VX VY: pick the ball up at the cursor and throw it
+                if parts.count == 3, let vx = Double(parts[1]), let vy = Double(parts[2]), let c = world.cursor {
+                    brain.holdBall(at: c); brain.throwBall(velocity: CGVector(dx: vx, dy: vy), now: Date())
+                }
+            case "post": if (parts.count > 1 && parts[1] == "on") != postOn { togglePost() }
+            case "scratch": brain.scratchPost(now: Date())
+            case "snaptimer":       // the analog countdown as it looks now, to DIR/timer.png
+                if let img = AnalogTimer.image(size: 225, remaining: pomo.phase == .rest ? pomo.remaining : 600,
+                                               total: pomo.phase == .rest ? pomo.periodLength : 900, ink: library.palette.line) {
+                    let rep = NSBitmapImageRep(cgImage: img)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: probe.dir.appendingPathComponent("timer.png"))
+                }
+            case "pomo":            // pomo start|stop|reset|work|her|timer|break
+                switch parts.count > 1 ? String(parts[1]) : "" {
+                case "start": pomoStart(); case "stop": pomoStop(); case "reset": pomoReset()
+                case "work": pomoEndWork(); case "her": pomoClickHer(); case "timer": pomoClickTimer()
+                case "break": pomoEndBreak(); default: break
+                }
             case "throw":           // throw VX VY: pick the toy up at the cursor and throw it
                 if parts.count == 3, let vx = Double(parts[1]), let vy = Double(parts[2]), let c = world.cursor {
                     brain.holdToy(at: c, now: Date()); brain.throwToy(velocity: CGVector(dx: vx, dy: vy), now: Date())
@@ -605,7 +740,7 @@ final class PetController: ObservableObject {
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": friendship, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": friendship, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -668,6 +803,7 @@ final class PetController: ObservableObject {
         if featherOn, let c = world.cursor { featherToy?.update(cursor: c, dt: dt); world.feather = featherToy?.tip }
         else { world.feather = nil }
         world.box = boxX
+        world.post = postOn ? postX : nil
         world.boxRim = boxRim
         let kOut = lastOut
         let onFloor = kOut.map { $0.perchWindowID == nil && abs($0.position.y - world.screen.minY) < 4 } ?? false
@@ -699,6 +835,12 @@ final class PetController: ObservableObject {
         if let v = lastVacuum, abs(out.position.y - v.seatY) < 1, abs(out.position.x - v.x) < 12 {
             toyScores["vacuum", default: 0] += dt
         }
+        // pomodoro: pop up once she's off the screen; animate the big head
+        if headPending && brain.isAway { headPending = false; bigKici?.rise(meowing: pomo.stage == .calling) }
+        bigKici?.update(dt: dt, mouse: NSEvent.mouseLocation)
+        // the ball
+        if let b = out.ball { ballPanel?.move(to: b.position); ballPanel?.setRotation(b.angle) }
+        else if ballPanel?.isShown == true { ballPanel?.hide() }
         // the prop she's knocking off
         for (kind, p) in knickPanels {
             if let k = out.knick, k.kind == kind { p.move(to: k.position) } else if p.isShown { p.hide() }
@@ -758,7 +900,7 @@ final class PetController: ObservableObject {
 
         // drop to 24 Hz when nothing is travelling (sprite rate is 24 fps anyway)
         let settled = !out.moving && !out.hunting && t >= fastTrackUntil && critterPanels.isEmpty && !laserOn && !brushOn
-            && !featherOn && out.knick == nil
+            && !featherOn && out.knick == nil && !(out.ball?.moving ?? false) && !(bigKici?.isUp ?? false)
             && abs(out.position.x - shown.x) < 0.5 && abs(out.position.y - shown.y) < 0.5
         if settled != idleRate, let link = displayLink {
             idleRate = settled
@@ -879,6 +1021,14 @@ final class PetController: ObservableObject {
                 if let f = featherToy { f.heldAt = f.tip
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak f] in f?.heldAt = nil } }
                 particles.emit(.sparkle, at: headPoint(dy: 4), rise: 20, duration: 0.8)
+            case .ballBatted:
+                toyScores["ball", default: 0] += 3
+            case .ballLost:
+                particles.emit(.sweat, at: headPoint(dx: 18, dy: 6), rise: -10, duration: 0.8)
+            case .scratched:
+                metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
+                toyScores["post", default: 0] += 10
+                particles.emit(.sparkle, at: headPoint(dy: -4), rise: 18, duration: 0.8)
             case .fetched:
                 metrics.engagement = min(1, metrics.engagement + 0.03); dirty = true
                 toyScores["toy", default: 0] += 20

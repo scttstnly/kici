@@ -19,9 +19,12 @@ final class PoopPanel {
         panel.ignoresMouseEvents = false
         view = ClickView(frame: CGRect(x: 0, y: 0, width: size, height: size))
         view.wantsLayer = true
-        view.layer?.contents = img
-        view.layer?.contentsScale = library.manifest.scale
-        view.layer?.contentsGravity = .resize
+        image.frame = view.bounds
+        image.contents = img
+        image.contentsScale = library.manifest.scale
+        image.contentsGravity = .resize
+        image.actions = ["transform": NSNull()]
+        view.layer?.addSublayer(image)
         view.anchor = CGPoint(x: meta.anchor[0] * size, y: meta.anchor[1] * size)
         panel.contentView = view
         view.onClick = { [weak self] in
@@ -34,6 +37,12 @@ final class PoopPanel {
     }
 
     var isShown: Bool { panel.isVisible }
+    private let image = CALayer()
+
+    /// Spin the picture about its centre (the rolling ball).
+    func setRotation(_ radians: CGFloat) {
+        image.transform = CATransform3DMakeRotation(radians, 0, 0, 1)
+    }
 
     /// `ground` is the point on the floor where the poop's base should sit.
     func show(at ground: CGPoint) {

@@ -63,7 +63,16 @@ item. Completely silent: all feedback is visual.
   becomes friends with (headbumps, grooming together).
 - **More play.** A cardboard box (she hops in, peeks over the rim and ambushes passing mice and the
   vacuum), a feather wand (dangle it and she stands up to swat; hold it still and she grabs it), and
-  fetch (drag the toy mouse and let go: she chases it, carries it back and drops it at your cursor).
+  fetch (drag the toy mouse and let go: she chases it, carries it back and drops it at your cursor),
+  a ball (she bats it about and chases it; it rolls off windows and bounces, and if it goes off the
+  screen it's lost and she goes to look for it), and a scratching post (furniture: drag it where you
+  like; she uses it after naps and now and then, or when you click it).
+- **Pomodoro.** Start / Stop / Reset and work / break lengths (45 / 15 minutes by default) in the menu.
+  Work counts down silently. When it's up she runs off the side of the screen and her big head pops
+  up from the bottom, in front of everything (45% of the screen wide), meowing for your attention.
+  Click her and she holds up an analog countdown for the break; click her again and she drops down
+  while the countdown stays; click the countdown to go back to work. Test buttons in the menu run
+  each step.
 - **Favourites.** She remembers what she plays with most and the app she spends most time on, shown
   in the menu; when she's a bit bored she thinks about her favourite toy, and sometimes naps on her
   favourite app's window.
@@ -105,17 +114,17 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 - `Sources/KiciCore` (pure logic, unit-tested): `Metrics` (meals, weight, diet, hunger, poop, midnight
   reset), `Petting` (click rhythm), `Navigation` (surface map + route planner), `Brain` (state machine:
   routing, leaps, near-miss scrambles, riding + glare, hunting, idle repertoire, naps, sickness),
-  `Brain+Life` (zoomies, knocking things off, dreams, sunbeam, box, feather, fetch, rhythm, visitor reactions, wishes), `Mice`, `Birds`, `Vacuum`, `Visitor` (the directors for each), `MetricsStore` (UserDefaults), `SpriteManifest`.
+  `Brain+Life` (zoomies, knocking things off, dreams, sunbeam, box, feather, fetch, ball, scratching post, rhythm, visitor reactions, wishes), `Mice`, `Birds`, `Vacuum`, `Visitor` (the directors for each), `Pomodoro`, `MetricsStore` (UserDefaults), `SpriteManifest`.
 - `Sources/kici` (app): `PetController` (display-link render loop, 2 Hz window poll, 1 Hz metrics),
   `OverlayPanel` (borderless non-activating floating NSPanel; mouse ignored except over opaque sprite
-  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `LifeViews` (feather wand, sunbeam, thought bubble), `StatusMenu` (NSStatusItem +
+  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `LifeViews` (feather wand, sunbeam, thought bubble), `PomodoroViews` (big head, analog countdown), `StatusMenu` (NSStatusItem +
   SwiftUI popover), `DebugProbe`.
 
 ## Debugging
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
 `scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
-`welcome [hungry]`, `engagement A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `vacuum`, `putaway` (the on-screen toy button), `set mice|birds|vacuum|visitor|zoomies|knock|gifts|hide|break on|off`, `feather on|off`, `box on|off`, `toy`, `throw VX VY`, `zoom`, `knick`, `save`, `visitor`, `friendship F`, `hour H` / `hour`, `breakfast`, `think THING`, `snapbutton`, `treat`, `call`,
+`welcome [hungry]`, `engagement A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `vacuum`, `putaway` (the on-screen toy button), `set mice|birds|vacuum|visitor|zoomies|knock|gifts|hide|break on|off`, `feather on|off`, `box on|off`, `post on|off`, `scratch`, `toy`, `ball`, `throwball VX VY`, `throw VX VY`, `zoom`, `knick`, `save`, `visitor`, `friendship F`, `hour H` / `hour`, `breakfast`, `think THING`, `pomo start|stop|reset|work|her|timer|break`, `snapbutton`, `treat`, `call`,
 `hide [edge]`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.

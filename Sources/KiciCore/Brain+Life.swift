@@ -33,6 +33,30 @@ struct Fetch {
 
 enum NapSpot: Equatable { case sun, window(Int) }
 
+/// The ball, for the renderer: its bottom point and how far it has rolled (radians).
+public struct BallOutput: Equatable, Sendable {
+    public var position: CGPoint
+    public var angle: CGFloat
+    /// Rolling, flying or being dragged (the app keeps rendering at full rate only while it moves).
+    public var moving: Bool
+}
+
+struct Away {
+    var side: CGFloat          // -1 left, +1 right
+    var gone = false           // she's off the screen
+    var returning = false
+}
+
+struct Ball {
+    var pos: CGPoint
+    var vel: CGVector
+    var surface: Int?          // the window (0 = floor) it's rolling on; nil while it's in the air
+    var offset: CGFloat = 0    // x from that window's left edge
+    var angle: CGFloat = 0
+    var held = false
+    static let radius: CGFloat = 9
+}
+
 /// All of rev 7's state, kept in one place on the brain.
 struct Life {
     var zoomiesEnabled = true
@@ -74,6 +98,20 @@ struct Life {
     // the visitor
     var visitorGreetedAt: Date?
     var visitorEngaged = false
+    // the ball
+    var ball: Ball?
+    var ballPlayUntil: Date?
+    var nextBallInterestAt: Date?
+    var batCooldown: Date?
+    var ballLost: (until: Date, x: CGFloat)?
+    // the scratching post
+    var nextScratchAt: Date?
+    var scratchWanted = false
+    var scratchUntil: Date?
+    var wasNapping = false
+    var lastNow: Date?
+    // pomodoro: off the side of the screen to come and get you
+    var away: Away?
     // this frame's overrides
     var anim: String?
     var runAnim: String?
@@ -109,7 +147,13 @@ public extension PetBrain {
 
     /// The menu's "toy" button: a toy mouse appears at her feet, ready to throw.
     func giveToy(now: Date) {
-        guard toy == nil, case .surface(let id, _) = place else { return }
+        guard toy == nil else { return }
+        guard case .surface(let id, _) = place else {
+            // not standing anywhere just now: drop it in near her, it lands where it lands
+            toy = Toy(windowID: 0, offset: 0, air: CGVector(dx: 0, dy: 0),
+                      pos: CGPoint(x: position.x, y: position.y + 40), offeredAt: now)
+            return
+        }
         let x = position.x + (facingRight ? 30 : -30)
         let off = id == 0 ? x : x - (cachedMap?.rects[id]?.minX ?? 0)
         toy = Toy(windowID: id, offset: off, air: nil, pos: CGPoint(x: x, y: position.y), offeredAt: now)
@@ -234,19 +278,26 @@ extension PetBrain {
         if life.fetch != nil { remember("toy") }
         if world.feather != nil { remember("feather") }
         if life.visitorEngaged { remember("visitor") }
+        if life.ballPlayUntil.map({ now < $0 }) == true { remember("ball") }
+        if life.scratchUntil != nil { remember("post") }
+        ballTick(map: map, now: now, dt: dt)
+        // just woke up: a good stretch and scratch is likely
+        if life.wasNapping && state != .napping && world.post != nil && random(0...1) < 0.6 { life.scratchWanted = true }
+        life.wasNapping = state == .napping
     }
 
     var lifeEngaged: Bool {
         if case .cardboard = place { return true }
         return life.zoomUntil != nil || life.fetch != nil || life.begUntil != nil || life.visitorEngaged
-            || knickPushing
+            || knickPushing || life.scratchUntil != nil || life.ballPlayUntil.map { $0 > (life.lastNow ?? .distantPast) } == true
     }
 
     // MARK: - toys you're playing with (before prey)
 
     func playStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
         if let m = featherStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
-        return fetchStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK)
+        if let m = fetchStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        return ballStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK)
     }
 
     /// Feather wand: chase it, stand up and swat when it dangles over her, grab it if it's held still.
@@ -344,6 +395,7 @@ extension PetBrain {
         }
         if let m = visitorStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = zoomStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = postStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = boxStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = napSpotStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         if let m = knickStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
@@ -405,15 +457,19 @@ extension PetBrain {
             guard let n = life.nextKnickAt, now >= n else { return nil }
             life.nextKnickAt = nil; life.forcedKnick = false
             let s = currentSurface(id, map: map)
-            guard s.width >= 160 else { return nil }
-            let dir: CGFloat = position.x - s.x0 < s.x1 - position.x ? -1 : 1          // toward the nearer end
-            let x = min(max(position.x + dir * 40, s.x0 + 90), s.x1 - 90)       // a proper push to go
+            guard s.width >= 120 else { return nil }
+            // it's near the end of the window nearer her; she goes over and pushes it the last bit
+            let dir: CGFloat = position.x - s.x0 < s.x1 - position.x ? -1 : 1
+            let inset = CGFloat(random(35...60))
+            let x = dir < 0 ? s.x0 + inset : s.x1 - inset
             let kind = random(0...1) < 0.5 ? "pen" : "mug"
             life.knick = Knick(kind: kind, windowID: id, offset: x - r.minX, pos: CGPoint(x: x, y: s.y), air: nil,
                                pushDir: dir, spawnedAt: now)
             state = .idleAction
         }
-        guard var k = life.knick, !k.knocked, k.air == nil, k.windowID == id, onActive else { return nil }
+        // Once she's started, switching windows doesn't pull her away (mice, birds and calls come first,
+        // earlier in specialBehaviour; if she comes back to this window she picks up where she left off).
+        guard var k = life.knick, !k.knocked, k.air == nil, k.windowID == id else { return nil }
         guard let r = map.rects[id] else { return nil }
         defer { life.knick = k }
         state = .idleAction
@@ -558,5 +614,236 @@ extension PetBrain {
         if life.visitorGreetedAt == nil { life.visitorGreetedAt = now }
         life.anim = now.timeIntervalSince(life.visitorGreetedAt!) < 2.2 ? "headbump" : "groom"
         return false
+    }
+}
+
+// MARK: - the ball and the scratching post (rev 8)
+
+public extension PetBrain {
+    /// The menu's "ball" button: a ball at her feet, and she starts playing.
+    func giveBall(now: Date) {
+        let x = position.x + (facingRight ? 34 : -34)
+        if case .surface(let id, _) = place {
+            life.ball = Ball(pos: CGPoint(x: x, y: position.y), vel: .zero, surface: id,
+                             offset: id == 0 ? x : x - (cachedMap?.rects[id]?.minX ?? 0))
+        } else {
+            // she's mid-climb or mid-jump: it drops in from just above her and lands where it lands
+            life.ball = Ball(pos: CGPoint(x: x, y: position.y + 40), vel: .zero, surface: nil)
+        }
+        life.ballPlayUntil = now.addingTimeInterval(random(60...120))
+        life.ballLost = nil
+    }
+
+    func holdBall(at p: CGPoint) {
+        guard life.ball != nil else { return }
+        life.ball?.held = true; life.ball?.pos = p; life.ball?.vel = .zero; life.ball?.surface = nil
+    }
+
+    func throwBall(velocity v: CGVector, now: Date) {
+        guard life.ball?.held == true else { return }
+        life.ball?.held = false
+        life.ball?.vel = CGVector(dx: max(-1800, min(1800, v.dx)), dy: max(-1000, min(1400, v.dy)))
+        life.ballPlayUntil = now.addingTimeInterval(random(60...120))
+    }
+
+    /// You clicked the scratching post: she comes over for a scratch.
+    func scratchPost(now: Date) { life.scratchWanted = true }
+}
+
+extension PetBrain {
+    /// Ball physics: it rolls (with friction), drops off window ends, bounces a little, and is lost for
+    /// good if it leaves the screen.
+    func ballTick(map: SurfaceMap, now: Date, dt: CGFloat) {
+        life.lastNow = now
+        guard var b = life.ball, !b.held else { return }
+        let r = Ball.radius
+        if let sid = b.surface {
+            // rolling: friction slows it; the surface carries it (windows move)
+            let f: CGFloat = 320 * dt                // rolling friction (pt/s²)
+            b.vel.dx = abs(b.vel.dx) <= f ? 0 : b.vel.dx - (b.vel.dx > 0 ? f : -f)
+            if sid == 0 {
+                b.pos.x += b.vel.dx * dt; b.pos.y = map.screen.minY; b.offset = b.pos.x
+            } else if let rect = map.rects[sid], let top = map.perchY(sid) {
+                b.offset += b.vel.dx * dt
+                b.pos = CGPoint(x: rect.minX + b.offset, y: top)
+                if b.pos.x < rect.minX - 2 || b.pos.x > rect.maxX + 2 { b.surface = nil }          // off the end
+            } else {
+                b.surface = nil                                                                  // window gone
+            }
+            b.angle -= b.vel.dx * dt / r
+        } else {
+            b.vel.dy -= tuning.gravity * dt
+            let ny = b.pos.y + b.vel.dy * dt, nx = b.pos.x + b.vel.dx * dt
+            b.angle -= b.vel.dx * dt / r
+            if b.vel.dy <= 0, let s = map.landing(x: nx, from: b.pos.y, to: ny) {
+                b.pos = CGPoint(x: nx, y: s.y)
+                b.vel.dx *= 0.85
+                if b.vel.dy < -160 { b.vel.dy = -b.vel.dy * 0.4 }                               // boing
+                else { b.vel.dy = 0; b.surface = s.windowID
+                       b.offset = s.isFloor ? nx : nx - (map.rects[s.windowID]?.minX ?? 0) }
+            } else {
+                b.pos = CGPoint(x: nx, y: ny)
+            }
+        }
+        if b.pos.x < map.screen.minX - r - 2 || b.pos.x > map.screen.maxX + r + 2 || b.pos.y < map.screen.minY - 200 {
+            // gone: off the edge of the screen
+            life.ball = nil
+            life.ballPlayUntil = nil
+            life.ballLost = (now.addingTimeInterval(4), b.pos.x < map.screen.midX ? map.screen.minX + 30 : map.screen.maxX - 30)
+            events.append(.ballLost)
+            return
+        }
+        life.ball = b
+    }
+
+    /// Playing with the ball: run up, bat it, chase it, bat it again. A minute or two, then she's done
+    /// (until she's bored again and it's still lying about).
+    func ballStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
+        if let lost = life.ballLost {
+            // it went off the screen: run to where it went and look for it
+            guard now < lost.until else { life.ballLost = nil; return nil }
+            hunt = nil
+            if id == 0, abs(lost.x - position.x) > 20 {
+                return goTo(0, x: lost.x, id: id, map: map, now: now, dt: dt, speedK: speedK,
+                            speed: tuning.nav.runSpeed * speedK) ?? false
+            }
+            facingRight = lost.x > map.screen.midX
+            life.anim = "lookaround"
+            return false
+        }
+        guard let b = life.ball else { return nil }
+        if b.held { hunt = nil; life.anim = "crouch"; facingRight = b.pos.x >= position.x; return false }
+        if life.ballPlayUntil.map({ now >= $0 }) ?? true {
+            life.ballPlayUntil = nil
+            // bored, and it's lying about: go and play again, now and then
+            guard state == .resting || state == .roaming, hunt == nil, life.engagement < 0.8 else { return nil }
+            if life.nextBallInterestAt == nil { life.nextBallInterestAt = now.addingTimeInterval(random(180...480) / activity()) }
+            guard let n = life.nextBallInterestAt, now >= n else { return nil }
+            life.nextBallInterestAt = nil
+            life.ballPlayUntil = now.addingTimeInterval(random(40...90))
+        }
+        hunt = nil; rubTarget = nil
+        let s = b.surface.flatMap { sid in map.surfaces.first { $0.windowID == sid } } ?? surfaceUnder(b.pos, map: map)
+            ?? map.surfaces[0]
+        let dx = b.pos.x - position.x
+        if b.surface == id, abs(dx) < 26, abs(b.vel.dx) < 160, now >= (life.batCooldown ?? .distantPast) {
+            // whack: mostly onward, sometimes back past her, now and then a big swat
+            let away: CGFloat = dx == 0 ? (facingRight ? 1 : -1) : (dx > 0 ? 1 : -1)
+            let dir = random(0...1) < 0.25 ? -away : away
+            let speed = CGFloat(random(0...1) < 0.15 ? random(650...850) : random(200...520))
+            life.ball?.vel = CGVector(dx: dir * speed, dy: random(0...1) < 0.3 ? CGFloat(random(140...320)) : 0)
+            if (life.ball?.vel.dy ?? 0) > 0 { life.ball?.surface = nil }
+            facingRight = dir > 0
+            life.batCooldown = now.addingTimeInterval(0.6)
+            oneShot = ("bat", now.addingTimeInterval(0.35))
+            events.append(.ballBatted)
+            return false
+        }
+        if abs(dx) > 280 || abs(b.vel.dx) > 400 { rushUntil = now.addingTimeInterval(0.3); rushing = true }
+        let side: CGFloat = dx >= 0 ? -1 : 1
+        return goTo(s.windowID, x: b.pos.x + side * 12, id: id, map: map, now: now, dt: dt, speedK: speedK,
+                    speed: (rushing ? tuning.sprintSpeed * 0.85 : tuning.nav.runSpeed * 1.1) * speedK) ?? false
+    }
+
+    /// The scratching post: after a nap, now and then, or when you click it. Up on her hind legs,
+    /// claws in, a few long rakes.
+    func postStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
+        guard let px = world.post else { life.scratchWanted = false; life.scratchUntil = nil; return nil }
+        if let u = life.scratchUntil {
+            if now >= u {
+                life.scratchUntil = nil
+                events.append(.scratched)
+                oneShot = ("stretch", now.addingTimeInterval(2.0))
+                return false
+            }
+            facingRight = px >= position.x
+            life.anim = "scratchpost"
+            return false
+        }
+        if !life.scratchWanted {
+            guard state == .resting || state == .roaming, hunt == nil else { return nil }
+            if life.nextScratchAt == nil { life.nextScratchAt = now.addingTimeInterval(random(900...2400) / activity()) }
+            guard let n = life.nextScratchAt, now >= n else { return nil }
+            life.nextScratchAt = nil
+            life.scratchWanted = true
+        }
+        hunt = nil; rubTarget = nil
+        // stand just in front of it, on whichever side she's coming from
+        let side: CGFloat = position.x <= px ? -1 : 1
+        let spot = px + side * PetBrain.postGap
+        if let m = goTo(0, x: spot, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+        life.scratchWanted = false
+        life.scratchUntil = now.addingTimeInterval(random(4...7))
+        facingRight = px >= position.x
+        life.anim = "scratchpost"
+        return false
+    }
+
+    /// Her anchor to the post's centre while scratching (art/kici_render.py a_scratchpost).
+    static var postGap: CGFloat = 29
+}
+
+// MARK: - pomodoro: off the side of the screen and back (rev 9)
+
+public extension PetBrain {
+    /// Break time: she runs off the nearer side of the screen (the app then shows her big head).
+    func leaveScreen(now: Date) {
+        let mid = cachedMap?.screen.midX ?? position.x
+        life.away = Away(side: position.x < mid ? -1 : 1)
+        if state == .napping { wake(now: now) }
+        oneShot = nil; oneShotQueue = []; hunt = nil; rubTarget = nil; hide = nil; boxTarget = nil
+        callTarget = nil; life.fetch = nil; life.zoomUntil = nil; life.scratchUntil = nil
+        switch place {
+        case .vacuum, .cardboard, .boxed: place = .air(vx: 0, vy: 0)
+        default: break
+        }
+    }
+
+    /// She trots back in from the side she left by.
+    func comeBack(now: Date) {
+        guard life.away != nil else { return }
+        life.away?.returning = true
+    }
+
+    /// Off the screen right now.
+    var isAway: Bool { life.away?.gone == true && life.away?.returning == false }
+    var isLeavingOrAway: Bool { life.away != nil }
+}
+
+extension PetBrain {
+    func awayStep(id: Int, map: SurfaceMap, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
+        guard var a = life.away else { return nil }
+        hunt = nil; rubTarget = nil
+        let s = map.screen
+        let offX = a.side < 0 ? s.minX - 90 : s.maxX + 90
+        if a.returning {
+            if a.gone {                                     // step back onto the floor, just off screen
+                a.gone = false
+                position = CGPoint(x: offX, y: s.minY); place = .surface(windowID: 0, offset: offX)
+                life.away = a
+            }
+            let inX = a.side < 0 ? s.minX + 140 : s.maxX - 140
+            if id == 0, abs(inX - position.x) > 3 {
+                step(toward: inX, speed: tuning.nav.runSpeed * 1.2 * speedK, dt: dt, surface: 0, map: map)
+                return true
+            }
+            life.away = nil
+            facingRight = a.side < 0
+            oneShot = ("greet", now.addingTimeInterval(1.5))
+            return false
+        }
+        if a.gone {
+            position = CGPoint(x: offX, y: s.minY); place = .surface(windowID: 0, offset: offX)
+            return false
+        }
+        rushUntil = now.addingTimeInterval(0.3); rushing = true
+        if id != 0 {
+            return goTo(0, x: a.side < 0 ? s.minX + 20 : s.maxX - 20, id: id, map: map, now: now, dt: dt,
+                        speedK: speedK, speed: tuning.sprintSpeed * 0.8 * speedK) ?? false
+        }
+        step(toward: offX, speed: tuning.sprintSpeed * 0.8 * speedK, dt: dt, surface: 0, map: map)
+        if position.x <= s.minX - 80 || position.x >= s.maxX + 80 { a.gone = true }
+        life.away = a
+        return true
     }
 }

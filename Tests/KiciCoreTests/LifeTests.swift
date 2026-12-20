@@ -57,6 +57,54 @@ final class LifeTests: XCTestCase {
         XCTAssertTrue(after.contains { ($0.knick?.position.y ?? 999) < 300 }, "it fell")
     }
 
+    func testThePropStartsNearTheEdge() {
+        let w = TrackedWindow(id: 1, frame: CGRect(x: 400, y: 200, width: 600, height: 400))
+        let b = PetBrain(position: CGPoint(x: 900, y: screen.minY), random: low)
+        noAutos(b)
+        let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: w) }
+        let (o0, _) = run(b, seconds: 10, world: world) { $0.perchWindowID == 1 && $0.state == .resting }
+        b.knockSomethingOffSoon(now: t0.addingTimeInterval(10))
+        let (o, _) = run(b, seconds: 0.1, start: 10, world: world)
+        let k = try! XCTUnwrap(o.knick)
+        let nearer = o0.position.x - w.frame.minX < w.frame.maxX - o0.position.x ? w.frame.minX : w.frame.maxX
+        XCTAssertLessThanOrEqual(abs(k.position.x - nearer), 60, "near the end nearer her")
+    }
+
+    func testFocusChangeDoesNotStopThePush() {
+        let a = TrackedWindow(id: 1, frame: CGRect(x: 400, y: 200, width: 500, height: 400))
+        let other = TrackedWindow(id: 2, frame: CGRect(x: 1000, y: 150, width: 400, height: 300))
+        let b = PetBrain(position: CGPoint(x: 600, y: screen.minY), random: low)
+        noAutos(b)
+        run(b, seconds: 10, world: { _ in WorldSnapshot(screen: self.screen, active: a, windows: [a, other]) }) {
+            $0.perchWindowID == 1 && $0.state == .resting }
+        b.knockSomethingOffSoon(now: t0.addingTimeInterval(10))
+        run(b, seconds: 1, start: 10, world: { _ in WorldSnapshot(screen: self.screen, active: a, windows: [a, other]) })
+        // you switch to the other window mid-push
+        let (_, log) = run(b, seconds: 20, start: 11, world: { _ in
+            WorldSnapshot(screen: self.screen, active: other, windows: [other, a]) }) { $0.events.contains(.knockedOff) }
+        XCTAssertTrue(log.last!.events.contains(.knockedOff), "finished the job first")
+        XCTAssertTrue(log.allSatisfy { $0.perchWindowID == 1 })
+    }
+
+    func testAMouseInterruptsThePush() {
+        let w = TrackedWindow(id: 1, frame: CGRect(x: 400, y: 200, width: 500, height: 400))
+        let b = PetBrain(position: CGPoint(x: 600, y: screen.minY), random: low)
+        noAutos(b)
+        run(b, seconds: 10, world: { _ in WorldSnapshot(screen: self.screen, active: w) }) {
+            $0.perchWindowID == 1 && $0.state == .resting }
+        b.knockSomethingOffSoon(now: t0.addingTimeInterval(10))
+        let (o1, _) = run(b, seconds: 1.5, start: 10, world: { _ in WorldSnapshot(screen: self.screen, active: w) })
+        XCTAssertNotNil(o1.knick)
+        let (_, log) = run(b, seconds: 2, start: 11.5, world: { _ in
+            var ws = WorldSnapshot(screen: self.screen, active: w)
+            ws.mice = [MouseInfo(id: 1, position: CGPoint(x: 850, y: 600), windowID: 1, visible: true)]
+            return ws
+        })
+        XCTAssertFalse(log.suffix(60).contains { $0.anim == "pushpaw" }, "dropped it for the mouse")
+        XCTAssertTrue(log.contains { $0.anim == "run" || $0.anim == "leap" })
+        XCTAssertFalse(log.contains { $0.events.contains(.knockedOff) })
+    }
+
     func testClickingThePropSavesIt() {
         let w = TrackedWindow(id: 1, frame: CGRect(x: 400, y: 200, width: 500, height: 400))
         let b = PetBrain(position: CGPoint(x: 600, y: screen.minY), random: low)
@@ -255,5 +303,96 @@ final class LifeTests: XCTestCase {
         }) { $0.state == .napping }
         XCTAssertEqual(o.state, .napping)
         XCTAssertEqual(o.perchWindowID, 2)
+    }
+
+    // rev 8: the ball
+    func testBatsTheBallAboutAndChasesIt() {
+        var rng = SeededRandom(seed: 11)
+        let b = PetBrain(position: CGPoint(x: 700, y: screen.minY), random: { rng.next(in: $0) })
+        noAutos(b)
+        run(b, seconds: 0.5, world: floorWorld)
+        b.giveBall(now: t0.addingTimeInterval(0.5))
+        let (_, log) = run(b, seconds: 12, start: 0.5, world: floorWorld)
+        let bats = log.filter { $0.events.contains(.ballBatted) }.count
+        XCTAssertGreaterThanOrEqual(bats, 3, "batted it about")
+        XCTAssertTrue(log.contains { $0.anim == "bat" })
+        let xs = log.compactMap { $0.ball?.position.x }
+        XCTAssertGreaterThan((xs.max() ?? 0) - (xs.min() ?? 0), 100, "it rolled")
+        XCTAssertTrue(log.contains { $0.engaged })
+    }
+
+    func testTheBallIsLostOffTheScreen() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: low)
+        noAutos(b)
+        let c = CGPoint(x: 300, y: screen.minY + 40)
+        let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: nil, cursor: c) }
+        run(b, seconds: 0.5, world: world)
+        b.giveBall(now: t0.addingTimeInterval(0.5))
+        b.holdBall(at: c)
+        b.throwBall(velocity: CGVector(dx: -1800, dy: 100), now: t0.addingTimeInterval(0.5))
+        let (o, log) = run(b, seconds: 4, start: 0.5, world: world) { $0.events.contains(.ballLost) }
+        XCTAssertTrue(o.events.contains(.ballLost))
+        XCTAssertNil(o.ball, "gone for good")
+        let (_, after) = run(b, seconds: 3, start: 1, world: world)
+        XCTAssertTrue(after.contains { $0.anim == "lookaround" }, "where did it go?")
+        XCTAssertLessThan(after.last!.position.x, 120, "went to the edge it left by")
+        _ = log
+    }
+
+    func testTheBallRollsOffAWindowAndBounces() {
+        let w = TrackedWindow(id: 1, frame: CGRect(x: 400, y: 200, width: 300, height: 300))
+        let b = PetBrain(position: CGPoint(x: 550, y: screen.minY), random: low)
+        noAutos(b)
+        let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: nil, windows: [w]) }
+        run(b, seconds: 0.5, world: world)
+        b.giveBall(now: t0.addingTimeInterval(0.5))
+        b.holdBall(at: CGPoint(x: 650, y: 560))
+        b.throwBall(velocity: CGVector(dx: 60, dy: 0), now: t0.addingTimeInterval(0.5))
+        let (_, log) = run(b, seconds: 6, start: 0.5, world: world)
+        let ys = log.compactMap { $0.ball?.position.y }
+        XCTAssertTrue(ys.contains { abs($0 - 500) < 1 }, "landed on the window top")
+        let onTop = ys.firstIndex { abs($0 - 500) < 1 } ?? ys.count
+        XCTAssertTrue(ys[onTop...].contains { abs($0 - screen.minY) < 1 }, "rolled off the end down to the floor")
+    }
+
+    // rev 8: the scratching post
+    func testScratchesThePostWhenCalled() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: low)
+        noAutos(b)
+        let world: (Double) -> WorldSnapshot = { _ in var w = WorldSnapshot(screen: self.screen, active: nil); w.post = 900; return w }
+        run(b, seconds: 0.5, world: world)
+        b.scratchPost(now: t0.addingTimeInterval(0.5))
+        let (o, _) = run(b, seconds: 10, start: 0.5, world: world) { $0.anim == "scratchpost" }
+        XCTAssertEqual(o.anim, "scratchpost")
+        XCTAssertEqual(o.position.x, 900 - PetBrain.postGap, accuracy: 4, "in front of it")
+        XCTAssertTrue(o.facingRight)
+        let (_, log) = run(b, seconds: 9, start: 11, world: world)
+        XCTAssertTrue(log.contains { $0.events.contains(.scratched) })
+    }
+
+    func testOftenScratchesAfterANap() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), state: .napping, napUntil: .distantFuture,
+                         random: { r in r == 0...1 ? 0.2 : r.lowerBound })
+        noAutos(b)
+        let world: (Double) -> WorldSnapshot = { _ in var w = WorldSnapshot(screen: self.screen, active: nil); w.post = 900; return w }
+        run(b, seconds: 1, world: world)
+        b.wake(now: t0.addingTimeInterval(1))
+        let (_, log) = run(b, seconds: 10, start: 1, world: world)
+        XCTAssertTrue(log.contains { $0.anim == "scratchpost" })
+    }
+
+    func testAStillBallLetsTheAppIdle() {
+        var rng = SeededRandom(seed: 11)
+        let b = PetBrain(position: CGPoint(x: 700, y: screen.minY), random: { rng.next(in: $0) })
+        noAutos(b)
+        run(b, seconds: 0.5, world: floorWorld)
+        b.giveBall(now: t0.addingTimeInterval(0.5))
+        let (_, log) = run(b, seconds: 12, start: 0.5, world: floorWorld)
+        XCTAssertTrue(log.contains { $0.ball?.moving == true }, "rolling after a bat")
+        XCTAssertTrue(log.contains { $0.ball?.moving == false }, "lying still between bats")
+        if log.last?.ball == nil { b.giveBall(now: t0.addingTimeInterval(12.6)) }     // it rolled off the screen
+        b.holdBall(at: CGPoint(x: 700, y: 300))
+        let (o2, _) = run(b, seconds: 0.1, start: 13, world: floorWorld)
+        XCTAssertEqual(o2.ball?.moving, true, "in your hand")
     }
 }

@@ -34,6 +34,12 @@
   "mug": ["#BFE8D6", "#93CFB5"],
   "mugCoffee": ["#A0714E", "#7E5439"],
   "box": ["#E9C79A", "#C99D6B"],
+  "ball": ["#FFE08A", "#F2C25C"],
+  "ballStripe": ["#FF9AB5", "#E57A97"],
+  "post": ["#CFC6EE", "#A99ED6"],
+  "sisal": ["#E6C796", "#C9A06A"],
+  "sisalLine": "#A27846",
+  "postCap": ["#FFF6EA", "#EED8C0"],
   "boxInside": ["#C99D6B", "#A97C4E"],
   "particles": {
     "heart": "#FF8FA3",

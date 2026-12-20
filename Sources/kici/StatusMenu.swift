@@ -107,10 +107,50 @@ struct StatusView: View {
                     Toggle("Box", isOn: Binding(get: { pet.boxOn }, set: { _ in pet.toggleBox() }))
                         .toggleStyle(.button)
                         .help("A cardboard box on the floor")
+                    Toggle("Post", isOn: Binding(get: { pet.postOn }, set: { _ in pet.togglePost() }))
+                        .toggleStyle(.button)
+                        .help("A scratching post: drag it to move it, click it to call her over")
                     Button("Toy") { pet.giveToy() }
                         .help("A toy mouse: drag it and let go to throw it, and she'll fetch")
+                    Button("Ball") { pet.giveBall() }
+                        .help("She bats it about. If it goes off the screen, it's gone")
                     Spacer()
                 }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Pomodoro").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(pet.pomo.phase == .work ? "Work" : "Break") \(pet.pomo.clock)\(pet.pomo.running ? "" : " (stopped)")")
+                        .font(.caption.monospacedDigit())
+                }
+                HStack {
+                    Button("Start") { pet.pomoStart() }.disabled(pet.pomo.running)
+                    Button("Stop") { pet.pomoStop() }.disabled(!pet.pomo.running)
+                    Button("Reset") { pet.pomoReset() }
+                    Spacer()
+                }
+                HStack {
+                    Text("Work")
+                    TextField("", value: Binding(get: { pet.pomo.workMinutes }, set: { pet.setPomoMinutes(work: $0) }),
+                              format: .number.precision(.fractionLength(0)))
+                        .frame(width: 44).multilineTextAlignment(.trailing)
+                    Text("Break")
+                    TextField("", value: Binding(get: { pet.pomo.restMinutes }, set: { pet.setPomoMinutes(rest: $0) }),
+                              format: .number.precision(.fractionLength(0)))
+                        .frame(width: 44).multilineTextAlignment(.trailing)
+                    Text("min").foregroundStyle(.secondary)
+                    Spacer()
+                }
+                HStack(spacing: 6) {
+                    Text("Test:").foregroundStyle(.secondary)
+                    Button("Work done") { pet.pomoEndWork() }
+                    Button("Click her") { pet.pomoClickHer() }
+                    Button("Click timer") { pet.pomoClickTimer() }
+                    Button("Break done") { pet.pomoEndBreak() }
+                }
+                .controlSize(.small)
             }
 
             VStack(alignment: .leading, spacing: 6) {
