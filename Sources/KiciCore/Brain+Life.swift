@@ -462,11 +462,23 @@ extension PetBrain {
         rushUntil = now.addingTimeInterval(0.3); rushing = true
         life.runAnim = "zoom"
         if life.zoomTarget == nil {
+            // somewhere else to tear off to. Never where she already is: arriving at once and turning round
+            // to "bounce", frame after frame, was the turning-on-the-spot bug (stuck.log, 2026-12-20)
             let cands = map.surfaces.filter { $0.width >= 90 }
-            let s = cands.isEmpty ? map.surfaces[0] : cands[min(cands.count - 1, Int(random(0...Double(cands.count) - 0.001)))]
-            var x = CGFloat(random(Double(s.x0 + 20)...Double(max(s.x0 + 21, s.x1 - 20))))
-            if s.isFloor && random(0...1) < 0.5 { x = random(0...1) < 0.5 ? s.x0 + 34 : s.x1 - 34 }   // off the walls
-            life.zoomTarget = (s.windowID, x)
+            var pick: (Int, CGFloat)?
+            for _ in 0..<8 {
+                let s = cands.isEmpty ? map.surfaces[0] : cands[min(cands.count - 1, Int(random(0...Double(cands.count) - 0.001)))]
+                var x = CGFloat(random(Double(s.x0 + 20)...Double(max(s.x0 + 21, s.x1 - 20))))
+                if s.isFloor && random(0...1) < 0.5 { x = random(0...1) < 0.5 ? s.x0 + 34 : s.x1 - 34 }   // off the walls
+                pick = (s.windowID, x)
+                if s.windowID != id || abs(x - position.x) > 120 { break }
+            }
+            if let p = pick, p.0 == id, abs(p.1 - position.x) <= 120 {
+                // (nowhere far enough: run to the other end of wherever she is)
+                let s = currentSurface(id, map: map)
+                pick = (id, position.x - s.x0 < s.x1 - position.x ? s.x1 - 40 : s.x0 + 40)
+            }
+            life.zoomTarget = pick
         }
         let t = life.zoomTarget!
         if let m = goTo(t.id, x: t.x, id: id, map: map, now: now, dt: dt, speedK: speedK,

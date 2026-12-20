@@ -610,4 +610,25 @@ final class LifeTests: XCTestCase {
         XCTAssertTrue(swapped, "then it was her turn")
         XCTAssertTrue(over, "and it ended by mutual consent")
     }
+
+    func testZoomiesDontTurnOnTheSpotAtAWall() {
+        // the stuck.log case: floor only, she reaches the wall, and the next pick is the same wall
+        for seed in UInt64(1)...6 {
+            var rng = SeededRandom(seed: seed)
+            let b = PetBrain(position: CGPoint(x: 600, y: screen.minY), random: { r in
+                r == 0...1 ? (rng.next(in: 0...1) < 0.5 ? 0.3 : 0.1) : rng.next(in: r) })      // walls, mostly the left one
+            noAutos(b)
+            run(b, seconds: 0.5, world: floorWorld)
+            b.startZoomies(now: t0.addingTimeInterval(0.5))
+            let (_, log) = run(b, seconds: 9, start: 0.5, world: floorWorld)
+            var flips = 0, worst = 0
+            for (a, c) in zip(log, log.dropFirst()) {
+                if a.facingRight != c.facingRight && abs(a.position.x - c.position.x) < 3 { flips += 1 } else { flips = 0 }
+                worst = max(worst, flips)
+            }
+            XCTAssertLessThan(worst, 2, "seed \(seed): turned round on the spot \(worst) frames running")
+            XCTAssertFalse(log.contains { $0.events.contains(where: { if case .unstuck = $0 { return true }; return false }) },
+                           "the safety net shouldn't be needed")
+        }
+    }
 }
