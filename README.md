@@ -12,8 +12,9 @@ She has hunger, weight, engagement and hygiene that persist across launches, all
 item. Completely silent: all feedback is visual.
 
 ## Features
-- **Window-aware movement.** A surface map of every visible window top (occluded parts removed) plus the
-  floor, and a route planner over walks, jumps, side climbs and drops. She only climbs frame edges that
+- **Window-aware movement.** A surface map of every visible window top she fits on (there must be room
+  for her height below the top of the screen), every raised window's bottom edge (a ledge), and the
+  floor, with occluded parts removed. A window too tall for its top is "home" on its bottom edge; and a route planner over walks, jumps, side climbs and drops. She only climbs frame edges that
   are fully visible, and loses her grip if a window slides over the edge mid-climb. Focus a window and she works her
   way there. Long jumps can near-miss into a corner scramble.
 - **Variable pace.** Walk, trot, run and a ~1000 pt/s sprint, with momentum (she accelerates, brakes

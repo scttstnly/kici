@@ -797,7 +797,7 @@ public final class PetBrain {
         return BrainOutput(anim: anim,
                            variant: variantName(metrics), facingRight: facingRight, position: position,
                            state: state, moving: moving, riding: riding || rodeThisFrame,
-                           perchWindowID: perch, hunting: hunt != nil, held: place == .held,
+                           perchWindowID: perch.map { SurfaceMap.window(of: $0) }, hunting: hunt != nil, held: place == .held,
                            events: events, toy: toy.flatMap { $0.windowID == Self.mouthToy ? nil : $0.pos },
                            occluder: hide?.hidden == true && hide!.windowID != Hide.edge ? map.rects[hide!.windowID] : nil,
                            clipBelow: {
@@ -819,7 +819,8 @@ public final class PetBrain {
     /// Navigation, hunting and idling while standing on the floor or a window top. Returns "moving".
     func surfaceBehaviour(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat,
                                   speedK: CGFloat, sad: Bool, engagement: Double) -> Bool {
-        let target = world.active?.id
+        // your window: its top if she fits there, else its bottom edge
+        let target = world.active.map { map.home(of: $0.id) }
         if let tgt = target, tgt != id, map.rects[tgt] != nil {
             hunt = nil
             wanderTarget = nil
@@ -1099,8 +1100,8 @@ public final class PetBrain {
         // 2. earthquake aftermath: get off that window for a while
         if let f = fleeFrom {
             if now >= f.until { fleeFrom = nil }
-            else if id == f.id {
-                let other = map.surfaces.filter { !$0.isFloor && $0.windowID != f.id && $0.width > 120 }
+            else if SurfaceMap.window(of: id) == f.id {
+                let other = map.surfaces.filter { !$0.isFloor && SurfaceMap.window(of: $0.windowID) != f.id && $0.width > 120 }
                     .max { $0.width < $1.width }
                 return goTo(other?.windowID ?? 0, x: nil, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false
             }

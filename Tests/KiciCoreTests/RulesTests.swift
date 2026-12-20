@@ -151,8 +151,7 @@ final class BrainTests: XCTestCase {
     // Acceptance: a window brought forward -> pet on its top within 8 s.
     func testSettlesOnWindowTopWithin8s() {
         for (startX, frame) in [(CGFloat(100), CGRect(x: 600, y: 200, width: 700, height: 600)),
-                                (1450, CGRect(x: 40, y: 80, width: 900, height: 820)),
-                                (700, CGRect(x: 0, y: 80, width: 1512, height: 870))] {
+                                (1450, CGRect(x: 40, y: 80, width: 900, height: 740))] {
             for luck in [noLuck, alwaysLuck] {
                 let b = PetBrain(position: CGPoint(x: startX, y: screen.minY), random: luck)
                 let w = TrackedWindow(id: 7, frame: frame)
@@ -162,9 +161,48 @@ final class BrainTests: XCTestCase {
                 XCTAssertEqual(out.state, .resting, "frame \(frame)")
                 XCTAssertLessThan(t, 8, "frame \(frame)")
                 XCTAssertEqual(out.perchWindowID, 7)
-                XCTAssertEqual(out.position.y, min(frame.maxY, screen.maxY - b.tuning.nav.headroom), accuracy: 0.5)
+                XCTAssertEqual(out.position.y, frame.maxY, accuracy: 0.5)
             }
         }
+    }
+
+    func testNoStandingOnATopSheDoesNotFitUnder() {
+        // tops within her height of the top of the screen aren't surfaces (no more "standing in the
+        // middle of a maximized window"); windows down on the floor have no bottom ledge either
+        for frame in [CGRect(x: 40, y: 80, width: 900, height: 820), CGRect(x: 0, y: 80, width: 1512, height: 870)] {
+            let w = TrackedWindow(id: 7, frame: frame)
+            let map = SurfaceMap(world: WorldSnapshot(screen: screen, active: w), tuning: NavTuning())
+            XCTAssertFalse(map.surfaces.contains { SurfaceMap.window(of: $0.windowID) == 7 }, "\(frame)")
+            XCTAssertNil(map.perchY(7))
+            let b = PetBrain(position: CGPoint(x: 700, y: screen.minY), random: noLuck)
+            let (out, _, log) = run(b, seconds: 6, world: { _ in WorldSnapshot(screen: self.screen, active: w) })
+            XCTAssertNil(out.perchWindowID, "stays down on the floor")
+            XCTAssertFalse(log.contains { $0.position.y > screen.minY + 200 }, "never went up into it")
+        }
+    }
+
+    func testWalksTheBottomEdgeOfATallWindow() {
+        // top too close to the top of the screen; bottom edge 120 pt up: she hops onto the bottom edge
+        let w = TrackedWindow(id: 7, frame: CGRect(x: 300, y: 200, width: 800, height: 720))
+        let map = SurfaceMap(world: WorldSnapshot(screen: screen, active: w), tuning: NavTuning())
+        XCTAssertTrue(map.surfaces.contains { $0.windowID == SurfaceMap.ledge(7) && $0.y == 200 })
+        XCTAssertFalse(map.surfaces.contains { $0.windowID == 7 })
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: noLuck)
+        let (out, t, _) = run(b, seconds: 10, world: { _ in WorldSnapshot(screen: self.screen, active: w) }) {
+            $0.state == .resting
+        }
+        XCTAssertLessThan(t, 8)
+        XCTAssertEqual(out.perchWindowID, 7, "reported as being on that window")
+        XCTAssertEqual(out.position.y, 200, accuracy: 0.5, "on its bottom edge")
+        XCTAssertTrue(300...1100 ~= out.position.x)
+    }
+
+    func testEveryRaisedWindowHasABottomLedgeToo() {
+        let w = TrackedWindow(id: 3, frame: CGRect(x: 300, y: 300, width: 600, height: 300))   // top 600 fits
+        let map = SurfaceMap(world: WorldSnapshot(screen: screen, active: w), tuning: NavTuning())
+        XCTAssertTrue(map.surfaces.contains { $0.windowID == 3 && $0.y == 600 })
+        XCTAssertTrue(map.surfaces.contains { $0.windowID == SurfaceMap.ledge(3) && $0.y == 300 })
+        XCTAssertEqual(map.home(of: 3), 3, "her home on it is the top while it fits")
     }
 
     func testSurfaceMapCutsOccludedTops() {
@@ -295,8 +333,8 @@ final class BrainTests: XCTestCase {
 
     // Full-width back window + a floating front window far above the floor.
     func testReachesFloatingWindowAndInsideClimbsHopInward() {
-        let back = TrackedWindow(id: 1, frame: CGRect(x: 0, y: 80, width: 1512, height: 870))
-        let front = TrackedWindow(id: 2, frame: CGRect(x: 29, y: 500, width: 920, height: 358))
+        let back = TrackedWindow(id: 1, frame: CGRect(x: 0, y: 80, width: 1512, height: 760))      // top 840 fits
+        let front = TrackedWindow(id: 2, frame: CGRect(x: 29, y: 500, width: 920, height: 300))      // top 800
         for luck in [noLuck, alwaysLuck] {
             let b = PetBrain(position: CGPoint(x: 700, y: screen.minY), random: luck)
             let (out, t, log) = run(b, seconds: 10, world: { _ in

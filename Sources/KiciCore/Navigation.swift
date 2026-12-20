@@ -1,7 +1,8 @@
 import Foundation
 import CoreGraphics
 
-/// Something the cat can stand on: the visible part of a window's top edge, or the floor.
+/// Something the cat can stand on: the visible part of a window's top edge (if there's room above it for
+/// her), the visible part of a window's bottom edge (a "ledge", see `SurfaceMap.ledge`), or the floor.
 public struct Surface: Equatable, Sendable {
     public var windowID: Int          // 0 = the floor (bottom of the screen's visible frame)
     public var y: CGFloat
@@ -30,7 +31,11 @@ public struct NavTuning: Sendable {
     public var standoff: CGFloat = 20
     public var topInset: CGFloat = 36
     public var wallReachBelow: CGFloat = 160  // can leap this far up to the bottom of a floating window's side
-    public var headroom: CGFloat = 70
+    /// A window's top only counts as somewhere to stand if there's this much room above it (her height,
+    /// ears and all) below the top of the screen's visible frame.
+    public var headroom: CGFloat = 96
+    /// A window's bottom edge counts as a ledge if it's at least this far above the floor.
+    public var ledgeAboveFloor: CGFloat = 60
     public var runSpeed: CGFloat = 300
     public var climbSpeed: CGFloat = 260
     public init() {}
@@ -46,6 +51,20 @@ public struct SurfaceMap: Sendable {
     public let z: [Int: Int]
     let t: NavTuning
 
+    /// Bottom edges ("ledges") are surfaces too. They need their own id: the window's id plus this.
+    public static let ledgeBase = 1 << 40
+    public static func ledge(_ id: Int) -> Int { id + ledgeBase }
+    public static func isLedge(_ id: Int) -> Bool { id >= ledgeBase }
+    /// The real window behind a surface id (a ledge's window, or the id itself).
+    public static func window(of id: Int) -> Int { id >= ledgeBase ? id - ledgeBase : id }
+
+    /// Where to go to be "on" window `id`: its top if she fits there, else its bottom edge.
+    public func home(of id: Int) -> Int {
+        if surfaces.contains(where: { $0.windowID == id }) { return id }
+        let l = SurfaceMap.ledge(id)
+        return surfaces.contains(where: { $0.windowID == l }) ? l : id
+    }
+
     public init(world: WorldSnapshot, tuning: NavTuning) {
         t = tuning
         screen = world.screen
@@ -59,23 +78,34 @@ public struct SurfaceMap: Sendable {
         for (i, w) in ws.enumerated() {
             let r = w.frame
             rects[w.id] = r
+            rects[SurfaceMap.ledge(w.id)] = r
             guard r.intersects(world.screen), r.width >= tuning.minWindowWidth,
                   r.maxY > world.screen.minY + 30 else { continue }
-            let y = min(r.maxY, cap)
-            var segs = [(max(r.minX, world.screen.minX), min(r.maxX, world.screen.maxX))]
-            for f in ws[0..<i] {                      // windows in front of this one
-                let fr = f.frame
-                guard fr.minY < y + tuning.clearance, fr.maxY > y - 2 else { continue }
-                segs = segs.flatMap { s -> [(CGFloat, CGFloat)] in
-                    if fr.maxX <= s.0 || fr.minX >= s.1 { return [s] }
-                    var parts: [(CGFloat, CGFloat)] = []
-                    if fr.minX > s.0 { parts.append((s.0, fr.minX)) }
-                    if fr.maxX < s.1 { parts.append((fr.maxX, s.1)) }
-                    return parts
+            // the parts of the edge at height y not covered by windows in front of this one
+            func visible(at y: CGFloat) -> [(CGFloat, CGFloat)] {
+                var segs = [(max(r.minX, world.screen.minX), min(r.maxX, world.screen.maxX))]
+                for f in ws[0..<i] {
+                    let fr = f.frame
+                    guard fr.minY < y + tuning.clearance, fr.maxY > y - 2 else { continue }
+                    segs = segs.flatMap { s -> [(CGFloat, CGFloat)] in
+                        if fr.maxX <= s.0 || fr.minX >= s.1 { return [s] }
+                        var parts: [(CGFloat, CGFloat)] = []
+                        if fr.minX > s.0 { parts.append((s.0, fr.minX)) }
+                        if fr.maxX < s.1 { parts.append((fr.maxX, s.1)) }
+                        return parts
+                    }
                 }
+                return segs.filter { $0.1 - $0.0 >= tuning.minSurface }
             }
-            for s in segs where s.1 - s.0 >= tuning.minSurface {
-                out.append(Surface(windowID: w.id, y: y, x0: s.0, x1: s.1))
+            // the top, if she fits under the top of the screen standing on it
+            if r.maxY <= cap {
+                for s in visible(at: r.maxY) { out.append(Surface(windowID: w.id, y: r.maxY, x0: s.0, x1: s.1)) }
+            }
+            // the bottom edge, as a ledge, if it's up off the floor
+            if r.minY >= world.screen.minY + tuning.ledgeAboveFloor && r.minY <= cap {
+                for s in visible(at: r.minY) {
+                    out.append(Surface(windowID: SurfaceMap.ledge(w.id), y: r.minY, x0: s.0, x1: s.1))
+                }
             }
         }
         for (id, f) in world.frames where rects[id] == nil { rects[id] = f }
@@ -83,7 +113,12 @@ public struct SurfaceMap: Sendable {
         self.rects = rects
     }
 
-    public func perchY(_ id: Int) -> CGFloat? { rects[id].map { min($0.maxY, cap) } }
+    /// Standing height on surface `id`: a ledge's bottom edge, or a top (nil if she doesn't fit there).
+    public func perchY(_ id: Int) -> CGFloat? {
+        guard let r = rects[id] else { return nil }
+        if SurfaceMap.isLedge(id) { return r.minY }
+        return r.maxY <= cap ? r.maxY : nil
+    }
 
     /// Surface under a standing point (tolerance in pt), highest first.
     public func standing(at p: CGPoint, tolerance: CGFloat = 6) -> Surface? {
@@ -130,7 +165,7 @@ public struct SurfaceMap: Sendable {
         }
     }
 
-    func zIndex(_ id: Int) -> Int { id == 0 ? Int.max : (z[id] ?? Int.max - 1) }
+    func zIndex(_ id: Int) -> Int { id == 0 ? Int.max : (z[SurfaceMap.window(of: id)] ?? Int.max - 1) }
 
     /// Is window `id`'s vertical edge at x visible (not covered by any window in front) from y0 to y1?
     public func edgeVisible(_ id: Int, x: CGFloat, from y0: CGFloat, to y1: CGFloat) -> Bool {
@@ -183,7 +218,7 @@ public struct SurfaceMap: Sendable {
                 }
             }
             // climbs up a window's side
-            if !downOnly, !tg.isFloor, dy > 30, let r = rects[tg.windowID] {
+            if !downOnly, !tg.isFloor, !SurfaceMap.isLedge(tg.windowID), dy > 30, let r = rects[tg.windowID] {
                 for left in [true, false] {
                     let cornerOK = left ? tg.x0 <= r.minX + 4 : tg.x1 >= r.maxX - 4
                     guard cornerOK else { continue }

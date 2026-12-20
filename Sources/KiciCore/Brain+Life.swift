@@ -449,7 +449,7 @@ extension PetBrain {
     var knickPushing: Bool { (life.knick.map { !$0.knocked && $0.air == nil } ?? false) }
 
     func knickStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
-        let onActive = world.active.map { $0.id == id } ?? true
+        let onActive = world.active.map { $0.id == SurfaceMap.window(of: id) } ?? true
         if life.knick == nil {
             guard id != 0, life.knickEnabled || life.forcedKnick, onActive, state == .resting || state == .idleAction,
                   hunt == nil, let r = map.rects[id] else { return nil }
