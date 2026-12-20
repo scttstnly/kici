@@ -130,7 +130,7 @@ final class InteractionTests: XCTestCase {
 
     func testTreatsThenCountAsMeal() {
         let rules = PetRules()
-        var m = PetMetrics(); rules.rollover(&m, now: t0); m.hunger = 0.5; m.affection = 0.5
+        var m = PetMetrics(); rules.rollover(&m, now: t0); m.hunger = 0.5; m.engagement = 0.5
         for _ in 0..<3 { XCTAssertEqual(rules.treat(&m, now: t0), .treat) }
         XCTAssertEqual(m.hunger, 0.8, accuracy: 1e-9)
         XCTAssertEqual(m.dailyMealsFed, 0)
@@ -144,6 +144,7 @@ final class InteractionTests: XCTestCase {
         let m = try JSONDecoder().decode(PetMetrics.self, from: Data(json.utf8))
         XCTAssertEqual(m.hunger, 0.42)
         XCTAssertEqual(m.treatsToday, 0)
+        XCTAssertEqual(m.engagement, 0.7, "pre-v0.6 saves called it affection")
     }
 
     // MARK: call / laser / belly / box / banner / hide / quake / break
@@ -225,6 +226,21 @@ final class InteractionTests: XCTestCase {
         let forgot = log.firstIndex { $0.events.contains(.laserForgotten) }!
         XCTAssertTrue(log[..<forgot].contains { $0.anim == "crouch" }, "stares at the spot before forgetting")
         XCTAssertEqual(log[forgot + 1].anim, "groom")
+    }
+
+    func testBusyMeansEngaged() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: noLuck)
+        let (idle, _) = run(b, seconds: 1, world: { _ in WorldSnapshot(screen: self.screen, active: nil) })
+        XCTAssertFalse(idle.engaged)
+        let (_, log) = run(b, seconds: 1, start: 1, world: { _ in
+            var w = WorldSnapshot(screen: self.screen, active: nil)
+            w.mice = [MouseInfo(id: 1, position: CGPoint(x: 900, y: self.screen.minY), windowID: 0, visible: true)]
+            return w
+        })
+        XCTAssertTrue(log.last!.engaged, "chasing a mouse")
+        var m = PetMetrics(); m.engagement = 0.2
+        PetRules().engaged(&m, for: 20 * 60)
+        XCTAssertEqual(m.engagement, 1.0, accuracy: 1e-9)
     }
 
     func testAMouseBeatsSearchingForTheLaser() {

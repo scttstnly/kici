@@ -1048,6 +1048,14 @@ def a_stare(t, f):
                                   ground=True))
 
 
+def a_spin(t, f):
+    """Riding the vacuum when it turns round: a full 360 on the spot, sitting, ears out for balance."""
+    k = smooth(t)
+    return base_sit(yaw=YAW + 360 * k, eyes="open", ears="alert" if 0.2 < t < 0.8 else "up", mouth="open",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 30 * math.sin(math.tau * t), length=0.58,
+                                  ground=True))
+
+
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
@@ -1088,6 +1096,7 @@ ANIMS = {
     "bunnykick": (12, a_bunnykick, WEIGHTS),
     "cling": (12, a_cling, WEIGHTS),
     "stare": (48, a_stare, WEIGHTS),
+    "spin": (12, a_spin, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }

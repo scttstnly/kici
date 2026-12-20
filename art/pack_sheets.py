@@ -42,7 +42,7 @@ for name in sorted(os.listdir(SRC)):
         strip.paste(im, (i * fs, 0))
     anim = name.split("_")[0]
     extra = {} if fs == RES else {"frameSize": fs}
-    if anim in ("mouse", "bird"):
+    if anim in ("mouse", "bird", "vacuum"):
         anchor = [0.5, round((0 - (0.30 - 0.8 / 2)) / 0.8, 4)]   # mouse camera: ortho 0.8 centred at z 0.30
     elif anim == "climb":
         right = 0

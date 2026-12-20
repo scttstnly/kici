@@ -2,12 +2,12 @@
 
 ## What this is
 kici: a native macOS desktop cat (Swift, AppKit + SwiftUI, macOS 14+) that climbs the frontmost window,
-with hunger/weight/affection/poop and a menu bar item. Sprites are rendered in Blender. See README.md.
+with hunger/weight/engagement/poop and a menu bar item. Sprites are rendered in Blender. See README.md.
 
 ## Structure
 - `Sources/KiciCore` — pure logic (rules, petting, movement brain, persistence); `Tests/KiciCoreTests`.
 - `Sources/kici` — the app (overlay panel, render loop, particles, window tracking, menu bar, debug probe).
-- `art/` — Blender sprite generators (`kici_render.py`, `mouse_render.py`, `bird_render.py`), packer
+- `art/` — Blender sprite generators (`kici_render.py`, `mouse_render.py`, `bird_render.py`, `vacuum_render.py`), packer
   (`pack_sheets.py`), `palette.json`.
 - `Resources/Sprites` — packed strips + `sprites.json` (generated; commit after re-rendering).
 - Licensing: code MIT (`LICENSE`); character art all rights reserved (`ART-LICENSE.md`); bundled skills

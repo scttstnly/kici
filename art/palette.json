@@ -24,6 +24,10 @@
   "birdWing": ["#97BAE6", "#6F94C8"],
   "birdBelly": ["#FFF3DE", "#F0DCBC"],
   "beak": ["#F9C06A", "#DE983C"],
+  "vacuum": ["#F7F3EE", "#D8CFC6"],
+  "vacuumTop": ["#CFC6EE", "#A99ED6"],
+  "vacuumTrim": ["#6B6472", "#4E4856"],
+  "vacuumLed": "#7FE0B0",
   "particles": {
     "heart": "#FF8FA3",
     "sweat": "#A8D8F0",

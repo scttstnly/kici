@@ -35,6 +35,17 @@ struct StatusView: View {
     @ObservedObject var pet: PetController
     @State private var showDiagnostics = false
 
+    /// A toggle for something that happens on its own, with a button to make it happen right now.
+    private func auto(_ title: String, _ on: Binding<Bool>, now: @escaping () -> Void, help: String? = nil) -> some View {
+        HStack {
+            Toggle(title, isOn: on).help(help ?? "")
+            Spacer()
+            Button(action: now) { Image(systemName: "play.fill") }
+                .buttonStyle(.borderless)
+                .help("Now")
+        }
+    }
+
     var body: some View {
         let m = pet.metrics
         VStack(alignment: .leading, spacing: 14) {
@@ -47,7 +58,7 @@ struct StatusView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Status").font(.caption).foregroundStyle(.secondary)
                 meter("Hunger", m.hunger)
-                meter("Affection", m.affection)
+                meter("Engagement", m.engagement)
                 row("Weight", m.weightStatus.rawValue.capitalized)
                 row("Meals today", m.dailyMealsFed.formatted(.number.precision(.fractionLength(0...1))))
                 row("Litter", m.pendingPoop ? "Needs scooping" : "Clean")
@@ -90,14 +101,12 @@ struct StatusView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("On her own").font(.caption).foregroundStyle(.secondary)
-                Toggle("Mice", isOn: $pet.miceOn)
-                Toggle("Birds", isOn: $pet.birdsOn)
-                Toggle("Gifts", isOn: $pet.giftsOn)
-                    .help("A toy now and then, when she's very fond of you")
-                Toggle("Hide and seek", isOn: $pet.hideSeekOn)
-                    .help("After 20 minutes without attention")
-                Toggle("Break reminders", isOn: $pet.breakBuddyOn)
-                    .help("After 50 minutes of typing")
+                auto("Mice", $pet.miceOn, now: pet.mouseNow)
+                auto("Birds", $pet.birdsOn, now: pet.birdNow)
+                auto("Vacuum", $pet.vacuumOn, now: pet.vacuumNow, help: "Rides it if she's down on the floor")
+                auto("Gifts", $pet.giftsOn, now: pet.giftNow, help: "A toy now and then, when she's very engaged")
+                auto("Hide and seek", $pet.hideSeekOn, now: pet.hideNow, help: "After 20 minutes without attention")
+                auto("Break reminders", $pet.breakBuddyOn, now: pet.breakNow, help: "After 50 minutes of typing")
             }
             .toggleStyle(.switch).controlSize(.small)
 
@@ -108,7 +117,7 @@ struct StatusView: View {
                     row("Active window", pet.diagnostics.activeWindow)
                     row("Window poll", "2 Hz · \(pet.diagnostics.lastPoll)")
                     row("Render", pet.diagnostics.frameRate)
-                    row("Hunger / affection", String(format: "%.3f / %.3f", m.hunger, m.affection))
+                    row("Hunger / engagement", String(format: "%.3f / %.3f", m.hunger, m.engagement))
                 }
                 .font(.caption.monospacedDigit())
                 .padding(.top, 4)

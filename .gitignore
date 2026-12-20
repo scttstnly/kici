@@ -12,3 +12,6 @@ DerivedData/
 *.dmg
 node_modules/
 .DS_Store
+# python bytecode (Blender imports kici_render)
+__pycache__/
+*.pyc

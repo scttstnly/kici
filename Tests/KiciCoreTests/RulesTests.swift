@@ -92,26 +92,26 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(m.hunger, 1.0, accuracy: 1e-9)
     }
 
-    // Acceptance: five clicks within one second -> irritated, affection decremented.
+    // Acceptance: five clicks within one second -> irritated, engagement decremented.
     func testRapidClicksIrritate() {
-        var m = PetMetrics(); m.affection = 0.5
+        var m = PetMetrics(); m.engagement = 0.5
         var t = PettingTracker()
         let t0 = date(18, 10)
         var reactions: [PetReaction] = []
         for i in 0..<5 { reactions.append(t.pet(at: t0.addingTimeInterval(Double(i) * 0.2), metrics: &m)) }
         XCTAssertTrue(reactions.contains(.irritated))
-        XCTAssertLessThan(m.affection, 0.5)
+        XCTAssertLessThan(m.engagement, 0.5)
     }
 
-    func testSpacedPetsRaiseAffection() {
-        var m = PetMetrics(); m.affection = 0.3
+    func testSpacedPetsRaiseEngagement() {
+        var m = PetMetrics(); m.engagement = 0.3
         var t = PettingTracker()
         let t0 = date(18, 10)
         XCTAssertEqual(t.pet(at: t0, metrics: &m), .neutral)
         XCTAssertEqual(t.pet(at: t0.addingTimeInterval(5), metrics: &m), .loved)
         XCTAssertEqual(t.pet(at: t0.addingTimeInterval(10), metrics: &m), .loved)
         XCTAssertEqual(t.pet(at: t0.addingTimeInterval(11), metrics: &m), .neutral)   // too soon
-        XCTAssertEqual(m.affection, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(m.engagement, 0.5, accuracy: 1e-9)
         XCTAssertTrue(PetMetrics().isSad == false)
     }
 
@@ -119,7 +119,7 @@ final class RulesTests: XCTestCase {
     func testPersistenceRoundTripIsExact() {
         let d = UserDefaults(suiteName: "kici.tests.\(UUID())")!
         var m = fresh(at: date(18, 8))
-        m.hunger = 0.123456789; m.affection = 0.987654321; m.weightStatus = .overweight; m.dailyMealsFed = 1.5
+        m.hunger = 0.123456789; m.engagement = 0.987654321; m.weightStatus = .overweight; m.dailyMealsFed = 1.5
         MetricsStore(defaults: d).save(m)
         XCTAssertEqual(MetricsStore(defaults: d).load(), m)
     }
@@ -400,7 +400,7 @@ final class BrainTests: XCTestCase {
         let w = TrackedWindow(id: 1, frame: CGRect(x: 300, y: 200, width: 500, height: 400))
         let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: noLuck)
         b.tuning.napChance = 0
-        var m = PetMetrics(); m.affection = 0.9
+        var m = PetMetrics(); m.engagement = 0.9
         let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: w) }
         run(b, seconds: 8, metrics: m, world: world) { $0.state == .resting }
         b.forceGift(now: t0)

@@ -1,13 +1,13 @@
 import Foundation
 
 public enum PetReaction: Equatable, Sendable {
-    case loved          // well-spaced pet: +0.1 affection
+    case loved          // well-spaced pet: +0.1 engagement
     case neutral        // pet registered, too soon/late to count
-    case irritated      // >3 clicks inside 2 s: hiss, affection drops
+    case irritated      // >3 clicks inside 2 s: hiss, engagement drops
     case stillIrritated // clicks during the hiss: ignored
 }
 
-/// Click-rhythm rules: one pet every 3-10 s raises affection; more than 3 clicks within 2 s irritates.
+/// Click-rhythm rules: one pet every 3-10 s raises engagement; more than 3 clicks within 2 s irritates.
 public struct PettingTracker: Sendable {
     public static let rapidWindow: TimeInterval = 2
     public static let rapidCount = 3
@@ -29,11 +29,11 @@ public struct PettingTracker: Sendable {
         if recent.count > Self.rapidCount {
             recent.removeAll()
             irritatedUntil = now.addingTimeInterval(Self.irritationCooldown)
-            m.affection = clamp(m.affection - Self.irritationLoss)
+            m.engagement = clamp(m.engagement - Self.irritationLoss)
             return .irritated
         }
         if let last = lastPet, Self.goodGap.contains(now.timeIntervalSince(last)) {
-            m.affection = clamp(m.affection + Self.loveGain)
+            m.engagement = clamp(m.engagement + Self.loveGain)
             return .loved
         }
         return .neutral

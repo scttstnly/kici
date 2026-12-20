@@ -19,7 +19,9 @@ public struct PetMetrics: Codable, Equatable, Sendable {
     public var hunger: Double = 0.8            // 0...1, 1 = full; drains continuously
     public var weightStatus: WeightStatus = .normal
     public var dailyMealsFed: Double = 0       // resets at local midnight
-    public var affection: Double = 0.5         // 0...1, decays; petting rhythm moves it
+    /// 0...1, decays. Rises whenever she has something to do (you, the laser, a bird, a mouse, the vacuum);
+    /// well-spaced petting adds a lot, rapid clicking takes some away. (Was "affection" before v0.6.)
+    public var engagement: Double = 0.5
     public var pendingPoop: Bool = false
     public var petState: PetState = .roaming
 
@@ -35,8 +37,10 @@ public struct PetMetrics: Codable, Equatable, Sendable {
 
     public init() {}
 
+    private enum LegacyKeys: String, CodingKey { case affection }
+
     enum CodingKeys: String, CodingKey {
-        case hunger, weightStatus, dailyMealsFed, affection, pendingPoop, petState, poopDueAt, dayKey
+        case hunger, weightStatus, dailyMealsFed, engagement, pendingPoop, petState, poopDueAt, dayKey
         case fullMealToday, halfMealToday, dietStreak, lastDietDayKey, napUntil, treatsToday
     }
 
@@ -48,7 +52,9 @@ public struct PetMetrics: Codable, Equatable, Sendable {
         hunger = try c.decodeIfPresent(Double.self, forKey: .hunger) ?? d.hunger
         weightStatus = try c.decodeIfPresent(WeightStatus.self, forKey: .weightStatus) ?? d.weightStatus
         dailyMealsFed = try c.decodeIfPresent(Double.self, forKey: .dailyMealsFed) ?? d.dailyMealsFed
-        affection = try c.decodeIfPresent(Double.self, forKey: .affection) ?? d.affection
+        engagement = try c.decodeIfPresent(Double.self, forKey: .engagement)
+            ?? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(Double.self, forKey: .affection)
+            ?? d.engagement
         pendingPoop = try c.decodeIfPresent(Bool.self, forKey: .pendingPoop) ?? d.pendingPoop
         petState = try c.decodeIfPresent(PetState.self, forKey: .petState) ?? d.petState
         poopDueAt = try c.decodeIfPresent(Date.self, forKey: .poopDueAt)
@@ -61,7 +67,7 @@ public struct PetMetrics: Codable, Equatable, Sendable {
         treatsToday = try c.decodeIfPresent(Int.self, forKey: .treatsToday) ?? 0
     }
 
-    public var isSad: Bool { affection < PetRules.sadBelow }
+    public var isSad: Bool { engagement < PetRules.sadBelow }
 }
 
 public enum MetricsEvent: Equatable, Sendable {
@@ -69,7 +75,7 @@ public enum MetricsEvent: Equatable, Sendable {
 }
 
 public enum TreatResult: Equatable, Sendable {
-    case treat                    // a small snack: +hunger, +affection
+    case treat                    // a small snack: +hunger, +engagement
     case countedAsMeal([MetricsEvent])   // over the daily treat allowance: counts as half a meal
     case refusedSick
 }
@@ -83,7 +89,10 @@ public enum FeedResult: Equatable, Sendable {
 /// The rules from the brief, as pure functions over `PetMetrics`.
 public struct PetRules: Sendable {
     public static let hungerDrainPerSecond = 1.0 / 86_400        // full -> empty in a day
-    public static let affectionDecayPerSecond = 1.0 / (36 * 3600)
+    public static let engagementDecayPerSecond = 1.0 / (36 * 3600)
+    /// While she's busy with something (chasing, playing, riding, being handled): 0.05 a minute, so
+    /// 20 minutes of play takes her from empty to full.
+    public static let engagedGainPerSecond = 0.05 / 60
     public static let frailBelow = 0.15
     public static let sadBelow = 0.2
     public static let poopDelay: TimeInterval = 10 * 60
@@ -91,7 +100,7 @@ public struct PetRules: Sendable {
     public static let sickAbove = 3.0
     public static let treatsPerDay = 3
     public static let treatHunger = 0.1
-    public static let treatAffection = 0.08
+    public static let treatEngagement = 0.08
 
     public var calendar: Calendar
 
@@ -108,12 +117,17 @@ public struct PetRules: Sendable {
 
     /// Continuous drains and timers. Call often (the app ticks at 1 Hz).
     @discardableResult
+    /// Time spent engaged with something (counted by the app from the brain's `engaged` flag).
+    public func engaged(_ m: inout PetMetrics, for dt: TimeInterval) {
+        m.engagement = min(1, m.engagement + max(0, dt) * Self.engagedGainPerSecond)
+    }
+
     public func advance(_ m: inout PetMetrics, by dt: TimeInterval, now: Date) -> [MetricsEvent] {
         var ev: [MetricsEvent] = []
         if rollover(&m, now: now) { ev.append(.dayRolledOver) }
         let dt = max(0, dt)
         m.hunger = clamp(m.hunger - dt * Self.hungerDrainPerSecond)
-        m.affection = clamp(m.affection - dt * Self.affectionDecayPerSecond)
+        m.engagement = clamp(m.engagement - dt * Self.engagementDecayPerSecond)
         if let due = m.poopDueAt, due <= now {
             m.poopDueAt = nil
             if !m.pendingPoop { m.pendingPoop = true; ev.append(.poopAppeared) }
@@ -209,7 +223,7 @@ public struct PetRules: Sendable {
         rollover(&m, now: now)
         if m.weightStatus == .sick { return .refusedSick }
         m.treatsToday += 1
-        m.affection = clamp(m.affection + Self.treatAffection)
+        m.engagement = clamp(m.engagement + Self.treatEngagement)
         if m.treatsToday <= Self.treatsPerDay {
             m.hunger = clamp(m.hunger + Self.treatHunger)
             return .treat

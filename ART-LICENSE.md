@@ -10,7 +10,7 @@ likeness) and the following files are **not** covered by it:
 - `art/kici_render.py` (the procedural character model, poses and animations)
 - `art/palette.json` (the character's colour design)
 - `art/icon_render.py`, `Support/AppIcon.png`, `Support/AppIcon.icns` (the app icon)
-- `art/mouse_render.py`, `art/bird_render.py` (the mice and birds)
+- `art/mouse_render.py`, `art/bird_render.py`, `art/vacuum_render.py` (the mice, birds and robot vacuum)
 
 You may view these files and build and run the app from this repository for personal, non-commercial
 use. You may not redistribute, modify for redistribution, or use the character or art in other works

@@ -26,6 +26,7 @@ final class PetController: ObservableObject {
     @Published var giftsOn = true { didSet { settings.set(giftsOn, forKey: "giftsOn"); brain.giftsEnabled = giftsOn } }
     @Published var hideSeekOn = true { didSet { settings.set(hideSeekOn, forKey: "hideSeekOn") } }
     @Published var breakBuddyOn = true { didSet { settings.set(breakBuddyOn, forKey: "breakBuddyOn") } }
+    @Published var vacuumOn = true { didSet { settings.set(vacuumOn, forKey: "vacuumOn") } }
     private let brain: PetBrain
     private let library: SpriteLibrary
     private let panel: OverlayPanel
@@ -37,6 +38,8 @@ final class PetController: ObservableObject {
     private let art: ParticleArt
     private let mice = MouseDirector()
     private let birds = BirdDirector()
+    private let vacuum = VacuumDirector()
+    private var lastVacuum: VacuumInfo?
     private var critterPanels: [String: CritterPanel] = [:]
     /// The laser pointer is in hand (menu toggle); the dot itself is switched by clicking.
     @Published private(set) var laserOn = false
@@ -74,6 +77,8 @@ final class PetController: ObservableObject {
     private var lastOut: BrainOutput?
     private var particleClock: [String: Double] = [:]
     private var metricsTimer: Timer?
+    /// Seconds she spent engaged since the last metrics tick.
+    private var engagedTime: Double = 0
     private var pollTimer: Timer?
     private var lastMetricsTick = Date()
     private var dirty = false
@@ -126,7 +131,7 @@ final class PetController: ObservableObject {
         toyButton = ToyButton(onPutAway: { [weak self] in self?.putToyAway() })
         func flag(_ k: String) -> Bool { settings.object(forKey: k) as? Bool ?? true }
         miceOn = flag("miceOn"); birdsOn = flag("birdsOn"); giftsOn = flag("giftsOn")
-        hideSeekOn = flag("hideSeekOn"); breakBuddyOn = flag("breakBuddyOn")
+        hideSeekOn = flag("hideSeekOn"); breakBuddyOn = flag("breakBuddyOn"); vacuumOn = flag("vacuumOn")
         brain.giftsEnabled = giftsOn          // (didSet does not run inside init)
         view.onMouseDown = { [weak self] in self?.squash() }
         view.onClick = { [weak self] in self?.petTapped() }
@@ -196,11 +201,11 @@ final class PetController: ObservableObject {
         save()
     }
 
-    /// "kici!" (menu or ⌃⌥K): she comes to where the cursor is. Low affection: she may just look.
+    /// "kici!" (menu or ⌃⌥K): she comes to where the cursor is. Low engagement: she may just look.
     func callHer() {
         lastInteraction = Date()
-        let ignore = metrics.affection < 0.3 && Double.random(in: 0...1) < 0.5
-        brain.call(to: NSEvent.mouseLocation, ignore: ignore, eager: metrics.affection >= 0.7, now: Date())
+        let ignore = metrics.engagement < 0.3 && Double.random(in: 0...1) < 0.5
+        brain.call(to: NSEvent.mouseLocation, ignore: ignore, eager: metrics.engagement >= 0.7, now: Date())
     }
 
     func toggleLaser() {
@@ -211,6 +216,15 @@ final class PetController: ObservableObject {
         if laserOn { brushOn = false; brushToy?.hide(); clickCatcher?.show() } else { clickCatcher?.hide() }
         refreshToyButton()
     }
+
+    // MARK: - "now" buttons for the things that happen on their own
+
+    func mouseNow() { mice.spawnSoon() }
+    func birdNow() { birds.spawnSoon() }
+    func vacuumNow() { vacuum.spawnSoon() }
+    func giftNow() { brain.forceGift(now: Date()) }
+    func hideNow() { brain.startHiding(now: Date()) }
+    func breakNow() { brain.breakReminder(now: Date()) }
 
     /// The on-screen button: put whatever toy is in hand away.
     func putToyAway() {
@@ -258,7 +272,7 @@ final class PetController: ObservableObject {
         }
         if brain.isStaring {                                        // break taken
             brain.breakTaken(now: now)
-            metrics.affection = min(1, metrics.affection + 0.1)
+            metrics.engagement = min(1, metrics.engagement + 0.1)
             for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 44, duration: 1.2) }
             typingSince = nil; breakShown = false; dirty = true
             return
@@ -270,7 +284,7 @@ final class PetController: ObservableObject {
         var m = metrics
         let reaction = petting.pet(at: now, metrics: &m)
         if reaction == .loved && brain.rubBonusActive(now: now) {       // petting right after a cheek rub
-            m.affection = min(1, m.affection + PettingTracker.loveGain)
+            m.engagement = min(1, m.engagement + PettingTracker.loveGain)
             particles.emit(.heart, at: headPoint(dx: -14), rise: 50, drift: -12, duration: 1.2)
         }
         metrics = m
@@ -321,6 +335,7 @@ final class PetController: ObservableObject {
         let now = Date()
         var m = metrics
         let events = rules.advance(&m, by: now.timeIntervalSince(lastMetricsTick), now: now)
+        if engagedTime > 0 { rules.engaged(&m, for: engagedTime); engagedTime = 0 }
         lastMetricsTick = now
         metrics = m
         handle(events)
@@ -376,7 +391,7 @@ final class PetController: ObservableObject {
             case "poopnow": metrics.poopDueAt = Date()
             case "bored": brain.forceBored(now: Date())
             case "gift": brain.forceGift(now: Date())
-            case "affection": if parts.count > 1, let a = Double(parts[1]) { metrics.affection = a }
+            case "engagement": if parts.count > 1, let a = Double(parts[1]) { metrics.engagement = a }
             case "mouse": mice.spawnSoon()
             case "bird": birds.spawnSoon()
             case "laser":       // laser arm | click | on | off | away
@@ -386,10 +401,12 @@ final class PetController: ObservableObject {
                 if arg == "click" || (arg == "on") != laserDot && arg != "arm" { clickLaser() }
             case "brush": if (parts.count > 1 && parts[1] == "on") != brushOn { toggleBrush() }
             case "putaway": putToyAway()
+            case "vacuum": vacuumNow()
             case "set" where parts.count == 3:      // set mice|birds|gifts|hide|break on|off
                 let v = parts[2] == "on"
                 switch parts[1] { case "mice": miceOn = v; case "birds": birdsOn = v; case "gifts": giftsOn = v
-                                  case "hide": hideSeekOn = v; case "break": breakBuddyOn = v; default: break }
+                                  case "hide": hideSeekOn = v; case "break": breakBuddyOn = v
+                                  case "vacuum": vacuumOn = v; default: break }
             case "snapbutton": toyButton?.snapshot(to: probe.dir.appendingPathComponent("toybutton.png"))
             case "treat": giveTreat()
             case "call": callHer()
@@ -417,12 +434,12 @@ final class PetController: ObservableObject {
             "t": Date().timeIntervalSince1970, "state": o?.state.rawValue ?? "", "anim": animName,
             "variant": o?.variant ?? "", "pos": [o?.position.x ?? 0, o?.position.y ?? 0], "shown": [shown.x, shown.y],
             "screen": [world.screen.minX, world.screen.minY, world.screen.width, world.screen.height],
-            "hunger": metrics.hunger, "affection": metrics.affection, "weight": metrics.weightStatus.rawValue,
+            "hunger": metrics.hunger, "engagement": metrics.engagement, "weight": metrics.weightStatus.rawValue,
             "meals": metrics.dailyMealsFed, "poop": metrics.pendingPoop, "poopShown": poop?.isShown ?? false,
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn], "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -460,7 +477,10 @@ final class PetController: ObservableObject {
         let br = birds.update(dt: dt, now: now, world: world, kici: kpos, kiciAirborne: airborne, enabled: birdsOn)
         world.mice = mr.seen
         world.birds = br.seen
-        renderCritters(mr.draw, br.draw, dt: dt)
+        let vr = vacuum.update(dt: dt, now: now, screen: world.screen, enabled: vacuumOn)
+        world.vacuum = vr.info
+        lastVacuum = vr.info
+        renderCritters(mr.draw, br.draw, vr.draw, dt: dt)
         for e in mr.events { if case .startled(let id, _) = e { critterPanels["m\(id)"].map {
             $0.particles.emit(.exclaim, at: $0.headPoint, rise: 14, duration: 0.8, startScale: 0.4, endScale: 1.1) } } }
         for e in br.events {
@@ -478,6 +498,7 @@ final class PetController: ObservableObject {
         if brushOn, let c = world.cursor { brushToy?.move(to: c); brushStep(cursor: c, now: now) }
         if let b = debugBanner { world.banner = b }
         let out = brain.update(dt: dt, now: now, world: world, metrics: metrics)
+        if out.engaged || laserOn || brushOn { engagedTime += dt }
         if out.state != lastOut?.state { dirty = true }
         handle(out.events)
         if let tp = out.toy { toyPanel?.move(to: tp) } else if toyPanel?.isShown == true { toyPanel?.hide() }
@@ -616,17 +637,17 @@ final class PetController: ObservableObject {
             switch e {
             case .dropped(let h):
                 if h > brain.tuning.highDrop {
-                    metrics.affection = max(0, metrics.affection - 0.05)
+                    metrics.engagement = max(0, metrics.engagement - 0.05)
                     particles.emit(.smoke, at: headPoint(dx: 10), rise: 24, duration: 0.9)
                 } else if h < brain.tuning.gentleDrop {
-                    metrics.affection = min(1, metrics.affection + 0.03)
+                    metrics.engagement = min(1, metrics.engagement + 0.03)
                     particles.emit(.heart, at: headPoint(), rise: 34, duration: 1.0, startScale: 0.4, endScale: 0.8)
                 }
                 dirty = true
             case .flung(let speed):
                 for i in 0..<3 { particles.emit(.sweat, at: headPoint(dx: CGFloat(i * 12 - 12), dy: 6), rise: 16,
                                                 drift: CGFloat(i * 10 - 10), duration: 0.8) }
-                if speed > 2500 { metrics.affection = max(0, metrics.affection - 0.05); dirty = true }
+                if speed > 2500 { metrics.engagement = max(0, metrics.engagement - 0.05); dirty = true }
             case .rubbed:
                 particles.emit(.heart, at: headPoint(dx: 12), rise: 30, duration: 1.0, startScale: 0.4, endScale: 0.8)
             case .greeted(let hungry):
@@ -635,7 +656,7 @@ final class PetController: ObservableObject {
             case .giftOffered:
                 particles.emit(.sparkle, at: headPoint(dy: -4), rise: 20, duration: 0.9)
             case .giftAccepted:
-                metrics.affection = min(1, metrics.affection + 0.1)
+                metrics.engagement = min(1, metrics.engagement + 0.1)
                 for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 44, duration: 1.2) }
                 dirty = true
             case .giftBatted, .breakReminder:
@@ -663,13 +684,14 @@ final class PetController: ObservableObject {
 
     // MARK: - critters, masks, brushing, timers
 
-    private func renderCritters(_ m: [MouseOutput], _ b: [BirdOutput], dt: Double) {
+    private func renderCritters(_ m: [MouseOutput], _ b: [BirdOutput], _ v: VacuumOutput?, dt: Double) {
         var live = Set<String>()
         func panel(_ key: String) -> CritterPanel {
             if let p = critterPanels[key] { return p }
             let p = CritterPanel(library: library, art: art)
             critterPanels[key] = p
             p.show()
+            self.panel.orderFrontRegardless()       // kici stays in front of anything new (she rides the vacuum)
             return p
         }
         for o in m {
@@ -681,6 +703,11 @@ final class PetController: ObservableObject {
             let k = "b\(o.id)"; live.insert(k)
             panel(k).update(kind: "bird", anim: o.anim, position: o.position, facingRight: o.facingRight,
                             clipBelow: nil, dt: dt)
+        }
+        if let o = v {
+            live.insert("v")
+            panel("v").update(kind: "vacuum", anim: "drive", position: o.position, facingRight: o.facingRight,
+                              clipBelow: nil, dt: dt)
         }
         for (k, p) in critterPanels where !live.contains(k) { p.close(); critterPanels[k] = nil }
     }
@@ -724,7 +751,7 @@ final class PetController: ObservableObject {
             brain.lean(now: now)
             particles.emit(.purr, at: headPoint(dx: -22, dy: -30), rise: 10, drift: -8, duration: 0.7)
             if brushStrokes % 2 == 0 && brushGain < 0.15 {
-                metrics.affection = min(1, metrics.affection + 0.02); brushGain += 0.02; dirty = true
+                metrics.engagement = min(1, metrics.engagement + 0.02); brushGain += 0.02; dirty = true
             }
             if let s = brushSessionStart, now.timeIntervalSince(s) > 8 {
                 brain.nip(now: now)

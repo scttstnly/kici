@@ -8,7 +8,7 @@ the corner and scrambling up), and settles on whichever window you're using. Mov
 and she rides it, then gives you a look. Leave her alone and she grooms, stretches, yawns, kneads,
 sploots, rolls over, naps, and eventually gets bored and stalks your cursor.
 
-She has hunger, weight, affection and hygiene that persist across launches, all managed from a menu bar
+She has hunger, weight, engagement and hygiene that persist across launches, all managed from a menu bar
 item. Completely silent: all feedback is visual.
 
 ## Features
@@ -24,7 +24,8 @@ item. Completely silent: all feedback is visual.
 - **Hunting.** When bored and the cursor is in her window she follows it loosely, stalks, crouches and
   holds, wiggles, and pounces if it rises above the window top.
 - **Care.** Full/half meals (half only while overweight), weight states (frail, normal, overweight,
-  sick), affection from well-spaced petting (rapid clicking gets you hissed at), and a poop to scoop
+  sick), engagement (it rises whenever she has something to do: you, the laser, a mouse, a bird, the
+  vacuum; well-spaced petting adds a lot, rapid clicking gets you hissed at), and a poop to scoop
   10 minutes after a meal. Four meals in a day makes her sick.
 - **Idle life.** groom, stretch, yawn, ear scratch, roll over, knead, look around, sneeze, slow blink,
   sploot, chatter, nap.
@@ -39,6 +40,9 @@ item. Completely silent: all feedback is visual.
   and never catches one.
 - **Birds.** Fly in from above, perch on a window top, hop, preen and laugh at her; she notices,
   stalks, pounces, and they flap off (sometimes just to another window, to laugh again). She chatters.
+- **Robot vacuum.** Now and then one trundles along the bottom of the screen from a random side,
+  turns round once or three times and leaves the way it came. If she's down on the floor she runs
+  over, hops on and rides it, spins a full 360 each time it turns, and leaps off before it leaves.
 - **Play.** Treats (she begs first; 3 a day, then they count as half a meal), call her (menu or ⌃⌥K),
   laser pointer (pick it up from the menu, click to switch the dot on and off; right-click or the
   floating button at the top of the screen puts it away: she scurries to it, stalks and pounces once it's been on a while, searches frantically when it
@@ -50,8 +54,8 @@ item. Completely silent: all feedback is visual.
   min of typing she sits and stares until you click her; then she naps).
 - **Sick.** She mopes: no climbing up, shuffles and hops down window by window (climbing down long
   edges) to the floor, then shuffles about between bouts of vomiting.
-- **Toggles.** Mice, birds, gifts, hide and seek and break reminders can each be switched off in the
-  menu (remembered across launches).
+- **Toggles.** Mice, birds, the vacuum, gifts, hide and seek and break reminders can each be switched
+  off in the menu (remembered across launches), and each has a ▶ button to make it happen right now.
 - **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
   No Accessibility or Screen Recording permission needed (window bounds come from CGWindowList).
 
@@ -76,6 +80,7 @@ blender -b -P art/kici_render.py -- OUT sit,run normal --frames 2     # quick lo
 python3 art/pack_sheets.py   # frames -> Resources/Sprites/*.png strips + sprites.json + palette.json
 blender -b -P art/mouse_render.py -- "$KICI_RENDERS" all                  # the mice (128 px frames)
 blender -b -P art/bird_render.py -- "$KICI_RENDERS" all                   # the birds
+blender -b -P art/vacuum_render.py -- "$KICI_RENDERS"                      # the robot vacuum
 blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.py build/icon_art.png
                              # app icon -> Support/AppIcon.png + AppIcon.icns
 ```
@@ -86,7 +91,7 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 - `Sources/KiciCore` (pure logic, unit-tested): `Metrics` (meals, weight, diet, hunger, poop, midnight
   reset), `Petting` (click rhythm), `Navigation` (surface map + route planner), `Brain` (state machine:
   routing, leaps, near-miss scrambles, riding + glare, hunting, idle repertoire, naps, sickness),
-  `MetricsStore` (UserDefaults), `SpriteManifest`.
+  `Mice`, `Birds`, `Vacuum` (the directors for each), `MetricsStore` (UserDefaults), `SpriteManifest`.
 - `Sources/kici` (app): `PetController` (display-link render loop, 2 Hz window poll, 1 Hz metrics),
   `OverlayPanel` (borderless non-activating floating NSPanel; mouse ignored except over opaque sprite
   pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `StatusMenu` (NSStatusItem +
@@ -96,7 +101,7 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
 `scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
-`welcome [hungry]`, `affection A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `putaway` (the on-screen toy button), `set mice|birds|gifts|hide|break on|off`, `snapbutton`, `treat`, `call`,
+`welcome [hungry]`, `engagement A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `vacuum`, `putaway` (the on-screen toy button), `set mice|birds|vacuum|gifts|hide|break on|off`, `snapbutton`, `treat`, `call`,
 `hide [edge]`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.
@@ -105,6 +110,6 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 - **Code** (`Sources/`, `Tests/`, `scripts/`, `Support/Info.plist`, `Package.swift`,
   `art/pack_sheets.py`, `art/make_icon.py`): MIT, see [LICENSE](LICENSE).
 - **The kici character and art** (`Resources/Sprites/`, `art/kici_render.py`, `art/palette.json`,
-  `art/icon_render.py`, `art/mouse_render.py`, `art/bird_render.py`, `Support/AppIcon.*`): all rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
+  `art/icon_render.py`, `art/mouse_render.py`, `art/bird_render.py`, `art/vacuum_render.py`, `Support/AppIcon.*`): all rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
 - **Bundled Blender agent skills** (`.claude/skills/`) by [arjun988](https://github.com/arjun988), MIT,
   see [.claude/skills/LICENSE](.claude/skills/LICENSE).

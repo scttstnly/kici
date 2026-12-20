@@ -1129,6 +1129,36 @@
    "frames": 30,
    "loop": true
   },
+  "spin_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
   "sploot_frail": {
    "anchor": [
     0.5,
@@ -1247,6 +1277,17 @@
    "cols": 48,
    "file": "stretch_overweight.png",
    "frames": 48,
+   "loop": true
+  },
+  "vacuum_drive": {
+   "anchor": [
+    0.5,
+    0.125
+   ],
+   "cols": 8,
+   "file": "vacuum_drive.png",
+   "frameSize": 128,
+   "frames": 8,
    "loop": true
   },
   "vomit_sick": {
