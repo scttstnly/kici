@@ -12,8 +12,16 @@ final class PoopPanel {
     /// Keep it around after a click (the box): no fade-out.
     var staysOnClick = false
 
+    private let library: SpriteLibrary
+    private let propName: String
+
+    /// Re-make the picture (the appearance settings changed).
+    func reloadImage() { if let (img, _) = library.prop(propName) { image.contents = img } }
+
     init?(library: SpriteLibrary, prop: String = "poop") {
         guard let (img, meta) = library.prop(prop) else { return nil }
+        self.library = library
+        self.propName = prop
         let size = CGFloat(Double(img.width) / library.manifest.scale)
         panel = OverlayPanel(size: CGSize(width: size, height: size))
         panel.ignoresMouseEvents = false

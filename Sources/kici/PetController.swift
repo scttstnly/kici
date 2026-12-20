@@ -1,4 +1,6 @@
 import AppKit
+import SwiftUI
+import Carbon
 import QuartzCore
 import KiciCore
 
@@ -35,6 +37,54 @@ final class PetController: ObservableObject {
     @Published private(set) var boxOn = false
     /// How well she knows the visitor cat (0...1), and her favourites so far.
     @Published private(set) var friendship: Double = 0
+    /// The shop's economy (fish, what she owns), saved.
+    @Published private(set) var economy = Economy() { didSet { if economy != oldValue { economyDirty = true } } }
+    private var economyDirty = false
+    private var lastAge = 0
+    private var puddlePanel: PoopPanel?
+    // manners (rev 11)
+    private var petStreak = 0
+    private var petStreakAt = Date.distantPast
+    private var petsIgnoredUntil = Date.distantPast
+    private var toyFreshness: [String: Double] = [:]       // 1 = new and exciting, down to 0.2
+    private var idleMischiefDone = false
+    private var windowsGone: [Date] = []
+    private var lastWindowIDs: Set<Int> = []
+    private var tvSeen: Set<String> = []
+    private var lastSeenAt = Date()
+    private var sunLampUntil: Date?
+    /// The paper bag (from the shop) is out on the floor.
+    @Published private(set) var bagOn = false
+    private var bagPanel: PoopPanel?
+    private var catnipPanel: PoopPanel?
+    private var bagX: CGFloat = 0
+    private var skyPanel: SkyWindowPanel?
+    private var skyX: CGFloat = 0
+    private var murmurClock = 0.0
+    private var oscCount = 0
+    private var lastNight: Bool?
+    private var skyWindowUntil: Date?
+    private var hideKey: HotKey?
+    private var appearanceClock = 0.0
+    /// The appearance settings (mirrors Appearance.shared, for the menu).
+    @Published private(set) var look = LookSettings()
+    struct LookSettings: Equatable { var opacity = 1.0, outline = 1.0, inverted = false, fadeNear = false, hidden = false }
+    /// Which cat you're playing as: kici, or a guest she's on the very best terms with (born as a kitten,
+    /// with that cat's nature fixed).
+    @Published private(set) var activeCat = "kici"
+    private var activeGuest: GuestCat? { GuestCat.named(activeCat) }
+    /// Test mode: nothing is saved, and switching it off puts everything back as it was.
+    @Published private(set) var testMode = false
+    private var testSnapshot: (mind: Mind, economy: Economy, metrics: PetMetrics, cat: String)?
+    /// In test mode, cats switched to are kept here instead of being saved.
+    private var testCats: [String: (PetMetrics, Mind)] = [:]
+    // the shop
+    private var kiosk: ShopKiosk?
+    private let shopWindow = ShopWindowController()
+    @Published private(set) var shopOpen = false
+    private(set) var fishImage: NSImage?
+    /// The guest who is here now (or was last), for the menu.
+    @Published private(set) var guestName: String?
     @Published private(set) var favouriteToy: String?
     @Published private(set) var favouriteSpot: String?
     private let visitorCat = VisitorDirector()
@@ -59,6 +109,18 @@ final class PetController: ObservableObject {
     private var toyScores: [String: Double] = [:]
     private var spotScores: [String: Double] = [:]
     private var hourOverride: Double?
+    /// Her mind (traits, learned things, friendships, age) and the game world's clock; both are saved.
+    @Published private(set) var mind = Mind() { didSet { if mind != oldValue { brain.mind = mind; mindDirty = true } } }
+    @Published private(set) var clock = WorldClock()
+    private var mindDirty = false
+    /// Her bowl and litter tray: props you place (drag them). A meal waits in the bowl until she eats it.
+    @Published private(set) var pendingMeal: Meal?
+    private var bowlPanel: PoopPanel?
+    private var bowlFullPanel: PoopPanel?
+    private var trayPanel: PoopPanel?
+    private var trayUsedPanel: PoopPanel?
+    private var bowlX: CGFloat = 0
+    private var trayX: CGFloat = 0
     private let launchedAt = Date()
     private let brain: PetBrain
     private let library: SpriteLibrary
@@ -214,11 +276,67 @@ final class PetController: ObservableObject {
             knickPanels[kind] = p
         }
         poop?.onClear = { [weak self] in self?.scoop() }
+        // bowl and tray (the art may not be packed yet: then feeding and litter work the old way)
+        for (name, full) in [("bowl", false), ("bowlfull", true)] {
+            let p = PoopPanel(library: library, prop: name)
+            p?.staysOnClick = true
+            p?.onDrag = { [weak self] pt in self?.moveBowl(to: pt.x) }
+            p?.onThrow = { _ in }
+            if full { bowlFullPanel = p } else { bowlPanel = p }
+        }
+        for (name, used) in [("litter", false), ("litterused", true)] {
+            let p = PoopPanel(library: library, prop: name)
+            p?.staysOnClick = true
+            p?.onDrag = { [weak self] pt in self?.moveTray(to: pt.x) }
+            p?.onThrow = { _ in }
+            if used { trayUsedPanel = p; p?.onClear = { [weak self] in self?.scoop() } } else { trayPanel = p }
+        }
+        if let d = settings.data(forKey: "mind"), let m = try? JSONDecoder().decode(Mind.self, from: d) { mind = m }
+        if let d = settings.data(forKey: "worldClock"), let c = try? JSONDecoder().decode(WorldClock.self, from: d) { clock = c }
+        brain.mind = mind
+        mindDirty = false
+        look = LookSettings(opacity: settings.object(forKey: "lookOpacity") as? Double ?? 1,
+                            outline: settings.object(forKey: "lookOutline") as? Double ?? 1,
+                            inverted: settings.bool(forKey: "lookInverted"), fadeNear: settings.bool(forKey: "lookFadeNear"),
+                            hidden: false)
+        pushLook(reloadArt: false)
+        if let d = settings.data(forKey: "economy"), let e = try? JSONDecoder().decode(Economy.self, from: d) { economy = e }
+        economyDirty = false
+        lastAge = mind.age
+        activeCat = settings.string(forKey: "activeCat") ?? "kici"
+        bagPanel = PoopPanel(library: library, prop: "bag")
+        bagPanel?.staysOnClick = true
+        bagPanel?.onDrag = { [weak self] pt in guard let self else { return }
+            self.bagX = self.clampFloorX(pt.x); self.showBehindHer(self.bagPanel, at: CGPoint(x: self.bagX, y: self.world.screen.minY)) }
+        bagPanel?.onThrow = { _ in }
+        catnipPanel = PoopPanel(library: library, prop: "catnip")
+        catnipPanel?.staysOnClick = true
+        skyPanel = SkyWindowPanel(ink: library.palette.line)
+        kiosk = ShopKiosk(library: library)
+        kiosk?.onKeeperClick = { [weak self] in self?.keeperClicked() }
+        if let (img, _) = library.prop("fishbig") ?? library.prop("fish") {
+            fishImage = NSImage(cgImage: img, size: NSSize(width: 32, height: 32))
+        }
+        tvSeen = Set(settings.stringArray(forKey: "tvSeen") ?? [])
+        toyFreshness = settings.dictionary(forKey: "toyFreshness") as? [String: Double] ?? [:]
+        if let seen = settings.object(forKey: "lastSeenAt") as? Date { lastSeenAt = seen }
+        puddlePanel = PoopPanel(library: library, prop: "puddle")
+        puddlePanel?.onClear = { [weak self] in self?.earn(.cleanedUp) }
     }
 
     func start() {
         world = tracker.poll(near: shown)
         if postOn { movePost(to: postX ?? world.screen.minX + world.screen.width * 0.2) }
+        let s0 = world.screen
+        bowlX = settings.object(forKey: "bowlX") != nil ? CGFloat(settings.double(forKey: "bowlX")) : s0.minX + s0.width * 0.14
+        trayX = settings.object(forKey: "trayX") != nil ? CGFloat(settings.double(forKey: "trayX")) : s0.minX + s0.width * 0.9
+        refreshCareProps()
+        clock.tick(now: Date())
+        skyX = s0.minX + 60
+        // away a long time (the app wasn't running, or the Mac slept): she lets you know
+        holdGrudgeIfAway(Date().timeIntervalSince(lastSeenAt))
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
+                                               queue: .main) { [weak self] _ in self?.brain.inspectPlace(now: Date()) }
         render(dt: 0)
         panel.orderFrontRegardless()
         if metrics.pendingPoop { dropPoop() }
@@ -228,6 +346,7 @@ final class PetController: ObservableObject {
         displayLink = link
 
         hotKey = HotKey { [weak self] in self?.callHer() }             // ⌃⌥K
+        hideKey = HotKey(keyCode: UInt32(kVK_ANSI_H), number: 2) { [weak self] in self?.toggleHidden() }   // ⌃⌥H
         pollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
         pollTimer?.tolerance = 0.05
         metricsTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.metricsTick() }
@@ -244,16 +363,33 @@ final class PetController: ObservableObject {
 
     // MARK: - menu actions
 
-    func canFeed(_ meal: Meal) -> Bool { rules.canFeed(metrics, meal) }
+    func canFeed(_ meal: Meal) -> Bool { pendingMeal == nil && rules.canFeed(metrics, meal) }
 
+    private var hasBowl: Bool { bowlPanel != nil && bowlFullPanel != nil }
+    private var hasTray: Bool { trayPanel != nil && trayUsedPanel != nil }
+
+    /// Put a meal in her bowl; she comes to eat it (or, with no bowl art, eats on the spot as before).
     func feed(_ meal: Meal) {
+        guard canFeed(meal) else { return }
+        lastInteraction = Date()
+        if hasBowl {
+            pendingMeal = meal
+            brain.wake(now: Date())
+            refreshCareProps()
+            return
+        }
+        eat(meal, atBowl: false)
+    }
+
+    /// She actually eats: the rules apply now.
+    private func eat(_ meal: Meal, atBowl: Bool) {
         var m = metrics
         let r = rules.feed(&m, meal, now: Date())
         guard case .fed(let events) = r else { return }
         metrics = m
         brain.wake(now: Date())
         brain.fedNow()
-        brain.play("eat", for: 3.0, now: Date())
+        if !atBowl { brain.play("eat", for: 3.0, now: Date()) }
         for i in 0..<3 {
             particles.emit(.sparkle, at: headPoint(dy: -10).applying(.init(translationX: CGFloat(i * 14 - 14), y: 0)),
                            rise: 26, duration: 0.9)
@@ -265,6 +401,56 @@ final class PetController: ObservableObject {
     var treatsLeft: Int { rules.treatsLeft(metrics) }
 
     /// A treat: she sits up and begs, then eats. Up to 3 a day; after that each counts as half a meal.
+    /// A flavoured treat from the shop. The one she fancies today is worth a lot more.
+    func giveTreat(flavour: String) {
+        guard economy.use("treat_" + flavour) else { return }
+        let fancied = flavour == economy.craving
+        giveTreat()
+        if fancied {
+            metrics.engagement = min(1, metrics.engagement + 0.12)
+            for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 44, duration: 1.2) }
+        }
+    }
+
+    /// A pinch of catnip at her feet.
+    func giveCatnip() {
+        guard economy.use("catnip") else { return }
+        lastInteraction = Date()
+        // it wears off with use (and comes back with a rest); stronger in the snow, weaker in the heat
+        let fresh = toyFreshness["catnip"] ?? 1
+        toyFreshness["catnip"] = max(0.2, fresh - 0.3)
+        let weather = clock.weather == .snow ? 1.4 : clock.weather == .heat ? 0.6 : 1.0
+        let at = CGPoint(x: clampFloorX(shown.x + (facingRight ? 40 : -40)), y: world.screen.minY)
+        showBehindHer(catnipPanel, at: at)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.catnipPanel?.hide() }
+        brain.catnip(strength: min(1, fresh * weather), now: Date())
+    }
+
+    /// The sun lamp: ten minutes of sunbeam whatever the weather.
+    func useSunLamp() {
+        guard economy.use("sunlamp") else { return }
+        sunLampUntil = Date().addingTimeInterval(600)
+    }
+
+    /// The paper bag, out on the floor or put away.
+    func toggleBag() {
+        guard economy.owns("bag") else { return }
+        lastInteraction = Date()
+        bagOn.toggle()
+        if bagOn {
+            let s = world.screen
+            bagX = s.minX + s.width * CGFloat(Double.random(in: 0.3...0.7))
+            showBehindHer(bagPanel, at: CGPoint(x: bagX, y: s.minY))
+        } else { bagPanel?.hide() }
+    }
+
+    /// Sulk length for an absence: nothing under eight hours, then a few minutes, more for a proud cat.
+    private func holdGrudgeIfAway(_ away: TimeInterval) {
+        guard away >= 8 * 3600 else { return }
+        let minutes = min(10, 2 + away / (8 * 3600)) * (0.4 + 1.2 * mind.trait("pride"))
+        brain.grudge(minutes: minutes, now: Date())
+    }
+
     func giveTreat() {
         lastInteraction = Date()
         var m = metrics
@@ -281,8 +467,11 @@ final class PetController: ObservableObject {
     /// "kici!" (menu or ⌃⌥K): she comes to where the cursor is. Low engagement: she may just look.
     func callHer() {
         lastInteraction = Date()
+        // asleep: the first call gets one eye; call again and she gets up (and isn't pleased)
+        guard brain.callWhileNapping(now: Date()) else { return }
         let ignore = metrics.engagement < 0.3 && Double.random(in: 0...1) < 0.5
-        brain.call(to: NSEvent.mouseLocation, ignore: ignore, eager: metrics.engagement >= 0.7, now: Date())
+        let delay = (1 - mind.trait("obedience")) * 4 * (1 - 0.5 * metrics.engagement)
+        brain.call(to: NSEvent.mouseLocation, ignore: ignore, eager: metrics.engagement >= 0.7, delay: delay, now: Date())
     }
 
     func toggleLaser() {
@@ -368,7 +557,7 @@ final class PetController: ObservableObject {
     func breakNow() { brain.breakReminder(now: Date()) }
     func zoomiesNow() { brain.startZoomies(now: Date()) }
     func knockNow() { brain.knockSomethingOffSoon(now: Date()) }
-    func visitorNow() { visitorCat.spawnSoon() }
+    func visitorNow() { summon() }
 
     /// The on-screen button: put whatever toy is in hand away.
     func putToyAway() {
@@ -400,10 +589,425 @@ final class PetController: ObservableObject {
     }
 
     func scoop() {
-        guard metrics.pendingPoop else { return }
+        guard metrics.pendingPoop || metrics.litterCount > 0 || metrics.protestPile else { return }
+        earn(.scooped)
         rules.clearPoop(&metrics)
         poop?.hide()
+        brain.litterCleaned(now: Date())
+        refreshCareProps()
         save()
+    }
+
+    // MARK: - bowl and litter tray
+
+    private func clampFloorX(_ x: CGFloat) -> CGFloat { min(max(x, world.screen.minX + 40), world.screen.maxX - 40) }
+
+    private func moveBowl(to x: CGFloat) {
+        bowlX = clampFloorX(x)
+        settings.set(Double(bowlX), forKey: "bowlX")
+        refreshCareProps()
+    }
+
+    private func moveTray(to x: CGFloat) {
+        trayX = clampFloorX(x)
+        settings.set(Double(trayX), forKey: "trayX")
+        refreshCareProps()
+    }
+
+    /// Show the right bowl (empty / full) and tray (clean / used) where they've been put, behind her.
+    private func refreshCareProps() {
+        let floor = world.screen.minY
+        if hasBowl {
+            let full = pendingMeal != nil
+            let (on, off) = full ? (bowlFullPanel, bowlPanel) : (bowlPanel, bowlFullPanel)
+            off?.hide()
+            showBehindHer(on, at: CGPoint(x: bowlX, y: floor))
+        }
+        if hasTray {
+            let used = metrics.litterCount > 0
+            let (on, off) = used ? (trayUsedPanel, trayPanel) : (trayPanel, trayUsedPanel)
+            off?.hide()
+            showBehindHer(on, at: CGPoint(x: trayX, y: floor))
+        }
+    }
+
+    /// Why she's cross with you (and won't purr), if she is.
+    var crossReason: String? {
+        if brain.isSulking { return "She's sulking" }
+        if metrics.protestPile { return "She's left you a message by the litter tray" }
+        if hasTray && PetRules.litterTooDirty(count: metrics.litterCount, finicky: mind.trait("finicky")) { return "Her litter tray needs scooping" }
+        if metrics.hunger < 0.15 { return "She's very hungry" }
+        if pendingMeal != nil && bowlRefused { return "She doesn't like where her bowl is" }
+        return nil
+    }
+    private var bowlRefused = false
+
+    // MARK: - the brain window's controls
+
+    func setTrait(_ id: String, _ v: Double) { mind.setTrait(id, v) }
+    func setLearned(_ id: String, _ on: Bool) { if on { mind.learn(id) } else { mind.learned[id] = nil } }
+    func setFriendship(_ name: String, _ v: Double) {
+        mind.friendships[name] = v <= 0 ? nil : min(1, v)
+        if v >= 0.999 { economy.unlockPlayable(name) }
+    }
+
+    // MARK: - fish (the shop's money)
+
+    private func earn(_ e: Economy.Earn) { economy.earn(e) }
+    func setFish(_ n: Int) { economy.setFish(n) }
+    func setEverythingUnlocked(_ on: Bool) { economy.everythingUnlocked = on }
+    @discardableResult func buy(_ id: String) -> Bool { economy.buy(id) }
+
+    private func saveEconomy() {
+        if testMode { economyDirty = false; return }
+        if let d = try? JSONEncoder().encode(economy) { settings.set(d, forKey: "economy") }
+        economyDirty = false
+    }
+
+    // MARK: - appearance
+
+    func setLook(opacity: Double? = nil, outline: Double? = nil, inverted: Bool? = nil, fadeNear: Bool? = nil, hidden: Bool? = nil) {
+        var l = look
+        if let v = opacity { l.opacity = max(0.15, min(1, v)) }
+        if let v = outline { l.outline = max(0, min(1, v)) }
+        if let v = inverted { l.inverted = v }
+        if let v = fadeNear { l.fadeNear = v }
+        if let v = hidden { l.hidden = v }
+        let artChanged = l.outline != look.outline || l.inverted != look.inverted
+        look = l
+        settings.set(l.opacity, forKey: "lookOpacity"); settings.set(l.outline, forKey: "lookOutline")
+        settings.set(l.inverted, forKey: "lookInverted"); settings.set(l.fadeNear, forKey: "lookFadeNear")
+        pushLook(reloadArt: artChanged)
+    }
+
+    func toggleHidden() { setLook(hidden: !look.hidden) }
+
+    private func pushLook(reloadArt: Bool) {
+        let a = Appearance.shared
+        a.opacity = look.opacity; a.outline = look.outline; a.inverted = look.inverted
+        a.fadeNearPointer = look.fadeNear; a.hidden = look.hidden
+        a.apply(mouse: NSEvent.mouseLocation)
+        guard reloadArt else { return }
+        // throw the decoded art away; everything re-makes its pictures with the new look
+        library.flush()
+        sheetKey = ""
+        for p in [poop, toyPanel, ballPanel, postPanel, boxPanel, bowlPanel, bowlFullPanel, trayPanel, trayUsedPanel,
+                  bagPanel, catnipPanel, puddlePanel] + Array(knickPanels.values) { p?.reloadImage() }
+        for p in critterPanels.values { p.forceReload() }
+        visitorPanel?.forceReload()
+    }
+
+    // MARK: - test mode, and which cat you're playing
+
+    /// Test mode: try any dial, age or purchase; nothing is saved, and it all goes back when you switch it off.
+    func setTestMode(_ on: Bool) {
+        guard on != testMode else { return }
+        if on {
+            save(); saveMind(); saveEconomy()
+            testSnapshot = (mind, economy, metrics, activeCat)
+            testCats = [:]
+            testMode = true
+        } else {
+            testMode = false
+            if let s = testSnapshot { mind = s.mind; economy = s.economy; metrics = s.metrics; activeCat = s.cat; sheetKey = "" }
+            testSnapshot = nil
+            testCats = [:]
+            mindDirty = false; economyDirty = false
+        }
+    }
+
+    /// Everyone you can play as: kici, and the guests she's best friends with.
+    var playableCats: [String] { ["kici"] + GuestCat.roster.map(\.name).filter { economy.canPlay($0) } }
+
+    /// Switch to another cat. Each has her own state and mind; a guest starts as a kitten with her nature fixed.
+    func play(as name: String) {
+        guard name != activeCat, economy.canPlay(name) else { return }
+        save(); saveMind()
+        // put the current cat away (in test mode, only in memory)
+        if testMode { testCats[activeCat] = (metrics, mind) } else {
+            if let d = try? JSONEncoder().encode(metrics) { settings.set(d, forKey: "cat.\(activeCat).metrics") }
+            if let d = try? JSONEncoder().encode(mind) { settings.set(d, forKey: "cat.\(activeCat).mind") }
+        }
+        // and bring the other one out (newborn the first time)
+        if testMode, let (m, mi) = testCats[name] { metrics = m; mind = mi }
+        else {
+            if let d = settings.data(forKey: "cat.\(name).metrics"), let m = try? JSONDecoder().decode(PetMetrics.self, from: d) { metrics = m }
+            else { var m = PetMetrics(); rules.rollover(&m, now: Date()); metrics = m }
+            if let d = settings.data(forKey: "cat.\(name).mind"), let m = try? JSONDecoder().decode(Mind.self, from: d) { mind = m }
+            else if let g = GuestCat.named(name) { var m = Mind(born: g.birthTraits); m.learn("habit_" + name); mind = m }
+            else { mind = Mind() }
+        }
+        activeCat = name
+        if !testMode { settings.set(name, forKey: "activeCat") }
+        sheetKey = ""                                       // her strips need recolouring
+        save(); saveMind()
+    }
+
+    // MARK: - the shop
+
+    var shopState: String { !shopOpen ? "closed" : shopWindow.isShown ? "browsing" : brain.isAtShop ? "arrived" : "open" }
+
+    /// The kiosk comes up from below the screen and assembles itself; the shopkeeper pops up behind it.
+    func openShop() {
+        guard let kiosk, !shopOpen else { return }
+        lastInteraction = Date()
+        shopOpen = true
+        let s = world.screen
+        // somewhere with room: the right-hand side, clear of the weather window
+        let x = min(max(s.minX + s.width * 0.72, s.minX + 140), s.maxX - 140)
+        kiosk.open(at: CGPoint(x: x, y: s.minY))
+        panel.orderFrontRegardless()
+    }
+
+    /// Put the shop away: the interface closes, she's free to go, and the kiosk drops back down.
+    func closeShop() {
+        guard shopOpen else { return }
+        shopOpen = false
+        shopWindow.hide()
+        brain.leaveShop()
+        kiosk?.close()
+    }
+
+    func toggleShop() { shopOpen ? closeShop() : openShop() }
+
+    /// You clicked the shopkeeper: kici runs down to the counter; the interface opens when she gets there.
+    func keeperClicked() {
+        guard shopOpen, let kiosk, kiosk.assembled else { return }
+        lastInteraction = Date()
+        if shopWindow.isShown { return }
+        kiosk.play("wave", for: 1.2)
+        brain.visitShop(x: kiosk.groundPoint.x - kiosk.widthPt / 2 - 30, now: Date())
+    }
+
+    private func shopArrived() {
+        guard shopOpen, let kiosk else { brain.leaveShop(); return }
+        shopWindow.show(pet: self, above: kiosk.topPoint)
+    }
+
+    /// Buy something at the counter: the shopkeeper nods, and it's hers.
+    func buyInShop(_ id: String) {
+        guard economy.buy(id) else { return }
+        kiosk?.play("sell", for: 1.2)
+        particles.emit(.sparkle, at: headPoint(dy: 6), rise: 24, duration: 0.9)
+        // a calling card: its cat comes round to say hello
+        if id.hasPrefix("card_"), !visitorCat.isOut { summon(String(id.dropFirst(5))) }
+        if id == "bag" && !bagOn { toggleBag() }
+    }
+
+    // MARK: - guest cats
+
+    /// Bring a guest in now: the named one, or whoever is free to come.
+    func summon(_ name: String? = nil) {
+        if let n = name, let g = GuestCat.named(n) { visitorCat.spawnSoon(g, friendship: guestFriendship(n)); return }
+        if let g = pickGuest() { visitorCat.spawnSoon(g, friendship: guestFriendship(g.name)) }
+    }
+
+    /// Who comes next: any guest who's allowed to visit (the night cat only at night).
+    private func pickGuest() -> GuestCat? {
+        GuestCat.roster.filter { economy.guestUnlocked($0) && $0.name != activeCat && ($0.quirk != .nightVisitor || clock.night) }
+            .randomElement()
+    }
+
+    private func guestFriendship(_ name: String?) -> Double { name.flatMap { mind.friendships[$0] } ?? 0 }
+
+    private func handleGuest(_ events: [VisitorEvent], name: String?) {
+        guard let name, let g = GuestCat.named(name) ?? (name == "Stray" ? VisitorDirector.stray : nil) else { return }
+        for e in events {
+            switch e {
+            case .arrived:
+                // a good friend she hasn't seen for a while: the pair of them tear about together
+                var last = settings.dictionary(forKey: "guestLastSeen") as? [String: Double] ?? [:]
+                let gap = Date().timeIntervalSince1970 - (last[name] ?? 0)
+                if guestFriendship(name) >= 0.7, gap > 6 * 3600, mind.isOn("reunion") { brain.startZoomies(now: Date()) }
+                last[name] = Date().timeIntervalSince1970
+                if !testMode { settings.set(last, forKey: "guestLastSeen") }
+            case .left(_, let met, let hissed):
+                guard met else { break }
+                // each visit they took part in brings them closer; a sociable kici and a warm guest, faster
+                let before = guestFriendship(name)
+                let step = (hissed ? 0.06 : 0.12) * g.warmth * (0.6 + 0.8 * mind.trait("sociability"))
+                mind.friendships[name] = min(1, before + step)
+                earn(.guestMet)
+                // learning by watching: once they're well acquainted she picks up that cat's habit
+                if before < 0.5 && before + step >= 0.5 { learn("habit_" + name) }
+                // the very best of friends: you can now play as that cat
+                if before + step >= 0.999, economy.unlockPlayable(name) {
+                    for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 44, duration: 1.2) }
+                }
+            case .ateBowl:
+                if pendingMeal != nil { pendingMeal = nil; bowlRefused = false; refreshCareProps() }
+                brain.play("glare", for: 2.0, now: Date())
+            case .vomited(let at):
+                puddlePanel?.show(at: at)
+            case .tattled:
+                think("litter")
+            case .broughtFish(let n):
+                economy.earn(.playMinute, times: n)
+                visitorPanel?.particles.emit(.sparkle, at: visitorPanel?.headPoint ?? .zero, rise: 22, duration: 0.9)
+            case .leftGift(let at):
+                brain.placeToy(at: at, now: Date())
+            case .birdTagsAlong: birds.spawnSoon()
+            case .mouseTagsAlong: mice.spawnSoon()
+            case .caughtFaking:
+                earn(.savedKnick)
+                visitorPanel?.particles.emit(.exclaim, at: visitorPanel?.headPoint ?? .zero, rise: 14, duration: 0.8)
+            case .letIn:
+                mind.friendships[name] = min(1, guestFriendship(name) + 0.1)
+            case .petted:
+                if guestFriendship(name) >= 0.3 {
+                    visitorPanel?.particles.emit(.heart, at: visitorPanel?.headPoint ?? .zero, rise: 30, duration: 1.0)
+                }
+            }
+        }
+    }
+    func setAgeOverride(_ age: Int?) { mind.ageOverride = age }
+    func resetMind() { mind = Mind() }
+    func setWorld(night: Bool? = nil, weather: WorldClock.Weather? = nil, held: Bool? = nil) {
+        if let n = night { clock.night = n }
+        if let w = weather { clock.weather = w }
+        if night != nil || weather != nil { showSkyWindow(for: 30) }
+        if let h = held { clock.held = h }
+        saveMind()
+    }
+    /// The window to the outside: up it comes at the side of the screen nearest your window, for a while.
+    func showSkyWindow(for seconds: Double) {
+        guard let sky = skyPanel else { return }
+        let s = world.screen
+        let ref = world.active.map { $0.frame.midX } ?? shown.x
+        let x = ref < s.midX ? s.minX + 60 : s.maxX - 60
+        if !sky.isUp || abs(sky.x - x) > 1 {
+            if sky.isUp { sky.disappear() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (sky.isUp ? 0.6 : 0)) { [weak self] in
+                guard let self else { return }
+                sky.appear(at: CGPoint(x: x, y: s.minY), clock: self.clock)
+                self.panel.orderFrontRegardless()
+            }
+        }
+        skyWindowUntil = max(skyWindowUntil ?? .distantPast, Date().addingTimeInterval(seconds))
+    }
+
+    func rollWorld() {
+        let held = clock.held
+        clock.held = false; clock.changesAt = .distantPast
+        clock.tick(now: Date())
+        clock.held = held
+        showSkyWindow(for: 30)
+        saveMind()
+    }
+    func setHunger(_ v: Double) { metrics.hunger = min(1, max(0, v)); dirty = true }
+    func setEngagement(_ v: Double) { metrics.engagement = min(1, max(0, v)); dirty = true }
+
+    private func learn(_ id: String) { if !mind.knows(id) { mind.learn(id) } }
+
+    private let brainWindow = BrainWindowController()
+    func openBrain() { brainWindow.show(pet: self) }
+
+    /// The guest cats she can know (one stray for now).
+    var guestNames: [String] { GuestCat.roster.map(\.name) }
+    func guestUnlocked(_ name: String) -> Bool { GuestCat.named(name).map { economy.guestUnlocked($0) } ?? false }
+
+    /// Every behaviour, for the Brain window: a switch where there is one, and "do it now".
+    var behaviourRows: [BehaviourRow] {
+        func b(_ kp: ReferenceWritableKeyPath<PetController, Bool>) -> Binding<Bool> {
+            Binding(get: { [unowned self] in self[keyPath: kp] }, set: { [unowned self] in self[keyPath: kp] = $0 })
+        }
+        func m(_ id: String) -> Binding<Bool> {
+            Binding(get: { [unowned self] in self.mind.isOn(id) }, set: { [unowned self] in self.mind.setOn(id, $0) })
+        }
+        let now = { Date() }
+        let own = "On her own", care = "Care", play = "Play", pomodoro = "Pomodoro"
+        let manners = "Mannerisms", traits = "Temperament", people = "With you", cats = "With other cats", world = "The world"
+        return [
+            .init(id: "mice", title: "Mice", group: own, isOn: b(\.miceOn), run: mouseNow),
+            .init(id: "birds", title: "Birds", group: own, isOn: b(\.birdsOn), run: birdNow),
+            .init(id: "vacuum", title: "Robot vacuum", group: own, isOn: b(\.vacuumOn), run: vacuumNow),
+            .init(id: "visitor", title: "Guest cats", group: own, isOn: b(\.visitorOn), run: visitorNow),
+            .init(id: "zoomies", title: "Zoomies", group: own, isOn: b(\.zoomiesOn), run: zoomiesNow),
+            .init(id: "knock", title: "Knocking things off", group: own, isOn: b(\.knockOn), run: knockNow),
+            .init(id: "gifts", title: "Gifts", group: own, isOn: b(\.giftsOn), run: giftNow),
+            .init(id: "hide", title: "Hide and seek", group: own, isOn: b(\.hideSeekOn), run: hideNow),
+            .init(id: "break", title: "Break reminders", group: own, isOn: b(\.breakBuddyOn), run: breakNow),
+            .init(id: "mischief", title: "Mischief when you're away", group: own, isOn: m("mischief"), run: { [unowned self] in self.brain.mischief(now: now()) }),
+            .init(id: "caught", title: "Caught in the act", group: own, help: "Run after Mischief", run: { [unowned self] in self.brain.caught(now: now()) }),
+            .init(id: "mess", title: "A mess to come back to", group: own, isOn: m("mess"), run: { [unowned self] in self.brain.leaveMess(now: now()) }),
+            .init(id: "tv", title: "Television", group: own, help: "Watches a video app once", isOn: m("tv"),
+                  run: { [unowned self] in if let a = self.world.active { self.brain.watchTV(windowID: a.id, now: now()) } }),
+            .init(id: "packing", title: "Packing sulk", group: own, isOn: m("packing"), run: { [unowned self] in self.brain.packing(now: now()) }),
+
+            .init(id: "meal", title: "Full meal in her bowl", group: care, run: { [unowned self] in self.feed(.full) }),
+            .init(id: "litter", title: "Litter trip", group: care, run: { [unowned self] in self.litterNow() }),
+            .init(id: "litterprotest", title: "Protest at a dirty tray", group: care, isOn: m("litterprotest")),
+            .init(id: "scoop", title: "Scoop the tray", group: care, run: { [unowned self] in self.scoop() }),
+            .init(id: "bowlfussy", title: "Fussy about where the bowl is", group: care, isOn: m("bowlfussy")),
+            .init(id: "askfood", title: "Asks for food and leads you", group: care, isOn: m("askfood"), run: { [unowned self] in self.brain.askForFoodNow(now: now()) }),
+            .init(id: "dinnerreview", title: "Burying scratch after an unwanted meal", group: care, isOn: m("dinnerreview"),
+                  run: { [unowned self] in self.brain.show("bury", for: 2.4, now: now()) }),
+            .init(id: "withheldpurr", title: "The withheld purr", group: care, isOn: m("withheldpurr")),
+
+            .init(id: "call", title: "Call her", group: play, run: { [unowned self] in self.callHer() }),
+            .init(id: "treat", title: "Treat", group: play, run: { [unowned self] in self.giveTreat() }),
+            .init(id: "toy", title: "Toy mouse", group: play, run: { [unowned self] in self.giveToy() }),
+            .init(id: "ball", title: "Ball", group: play, run: { [unowned self] in self.giveBall() }),
+            .init(id: "scratch", title: "Scratch the post", group: play, run: { [unowned self] in self.brain.scratchPost(now: now()) }),
+            .init(id: "catnip", title: "Catnip", group: play, run: { [unowned self] in self.brain.catnip(strength: 1, now: now()) }),
+            .init(id: "shop", title: "The shop", group: play, run: { [unowned self] in self.toggleShop() }),
+            .init(id: "keeper", title: "Click the shopkeeper", group: play, run: { [unowned self] in self.keeperClicked() }),
+
+            .init(id: "embarrass", title: "Embarrassment wash", group: manners, isOn: m("embarrass"), run: { [unowned self] in self.brain.embarrassNow(now: now()) }),
+            .init(id: "giveup", title: "Gives up after two misses", group: manners, isOn: m("giveup")),
+            .init(id: "deflate", title: "Deflated after a tumble", group: manners, isOn: m("deflate"), run: { [unowned self] in self.brain.deflateNow(now: now()) }),
+            .init(id: "startle", title: "Startled by a window that jumps", group: manners, isOn: m("startle"), run: { [unowned self] in self.brain.startleNow(now: now()) }),
+            .init(id: "wallstare", title: "Wall stare (learned from Sidney)", group: manners, isOn: m("wallstare"),
+                  run: { [unowned self] in self.brain.show("stare", for: 3.5, then: [("bat", 0.6)], now: now()) }),
+            .init(id: "greettail", title: "Greeting tail", group: manners, run: { [unowned self] in self.brain.show("tailup", for: 2.5, now: now()) }),
+            .init(id: "pawlift", title: "Lifted paw (the silent mew)", group: manners, run: { [unowned self] in self.brain.show("pawlift", for: 2.5, now: now()) }),
+            .init(id: "lookback", title: "Follow me", group: manners, run: { [unowned self] in self.brain.show("lookback", for: 2.5, now: now()) }),
+            .init(id: "lookaway", title: "Pointedly not looking", group: manners, run: { [unowned self] in self.brain.show("lookaway", for: 3, now: now()) }),
+            .init(id: "wrapsit", title: "Thinking of nothing", group: manners, run: { [unowned self] in self.brain.show("wrapsit", for: 4, now: now()) }),
+            .init(id: "flehmen", title: "Sniff and grimace", group: manners, run: { [unowned self] in self.brain.show("flehmen", for: 2, now: now()) }),
+            .init(id: "windowswim", title: "Window swimming at a bird", group: manners, isOn: m("windowswim"), run: { [unowned self] in self.brain.show("swat", for: 2.5, now: now()) }),
+            .init(id: "sprawl", title: "Sleeps sprawled when hot", group: manners, isOn: m("sprawl")),
+            .init(id: "murmur", title: "Murmurs to herself", group: manners, isOn: m("murmur")),
+            .init(id: "oneeye", title: "One eye when called asleep", group: manners, isOn: m("oneeye")),
+
+            .init(id: "grudge", title: "The grudge", group: traits, help: "After 8 hours away", isOn: m("grudge"),
+                  run: { [unowned self] in self.brain.grudge(minutes: 0.5, now: now()) }),
+            .init(id: "forgive", title: "Forgive", group: traits, run: { [unowned self] in self.brain.forgive(now: now()) }),
+            .init(id: "huff", title: "A huff", group: traits, isOn: m("huff"), run: { [unowned self] in self.brain.huff(now: now()) }),
+            .init(id: "patience", title: "Limited patience with petting", group: traits, isOn: m("patience")),
+            .init(id: "novelty", title: "Toys go stale", group: traits, isOn: m("novelty")),
+            .init(id: "curiosity", title: "Inspects and marks windows", group: traits, isOn: m("curiosity"),
+                  run: { [unowned self] in if let a = self.world.active { self.brain.inspectNow(windowID: a.id, now: now()) } }),
+            .init(id: "trip", title: "Sits where your cursor stops", group: traits, isOn: m("trip"), run: { [unowned self] in self.brain.tripNow(now: now()) }),
+
+            .init(id: "returnspot", title: "Walks back if you move her", group: people, isOn: m("returnspot")),
+            .init(id: "newplace", title: "Wary lap of a new place", group: people, isOn: m("newplace"), run: { [unowned self] in self.brain.inspectPlace(now: now()) }),
+            .init(id: "schedule", title: "Yawns past your usual stopping time", group: people, isOn: m("schedule"),
+                  run: { [unowned self] in self.brain.show("yawn", for: 2.5, now: now()) }),
+
+            .init(id: "defuse", title: "Quarrels fizzle out", group: cats, isOn: m("defuse")),
+            .init(id: "reunion", title: "Zoomies when a friend comes back", group: cats, isOn: m("reunion")),
+
+            .init(id: "skywatch", title: "Watches bad weather from her window", group: world, isOn: m("skywatch"), run: { [unowned self] in self.brain.skyWatchNow(now: now()) }),
+            .init(id: "skywindow", title: "Show the window to the outside", group: world, run: { [unowned self] in self.showSkyWindow(for: 30) }),
+            .init(id: "stormhide", title: "Hides in a storm (if timid)", group: world, isOn: m("stormhide")),
+            .init(id: "rollworld", title: "New time and weather", group: world, run: { [unowned self] in self.rollWorld() }),
+
+            .init(id: "pomoWork", title: "Work done (she fetches you)", group: pomodoro, run: { [unowned self] in self.pomoEndWork() }),
+            .init(id: "pomoBreak", title: "Break done", group: pomodoro, run: { [unowned self] in self.pomoEndBreak() }),
+        ]
+    }
+
+    func litterNow() {
+        brain.needLitter(protest: hasTray && PetRules.litterTooDirty(count: metrics.litterCount, finicky: mind.trait("finicky")),
+                         now: Date())
+    }
+
+    private func saveMind() {
+        if testMode { mindDirty = false; return }
+        if let d = try? JSONEncoder().encode(mind) { settings.set(d, forKey: "mind") }
+        if let d = try? JSONEncoder().encode(clock) { settings.set(d, forKey: "worldClock") }
+        mindDirty = false
     }
 
     // MARK: - input
@@ -412,6 +1016,7 @@ final class PetController: ObservableObject {
         let now = Date()
         lastInteraction = now
         if brain.isHiding {                                         // found her!
+            earn(.foundHiding)
             brain.foundHiding(now: now)
             particles.emit(.exclaim, at: headPoint(dy: 10), rise: 16, duration: 0.9, startScale: 0.4, endScale: 1.1)
             return
@@ -427,8 +1032,34 @@ final class PetController: ObservableObject {
             brain.bellyTrap(now: now)
             return
         }
+        if brain.isUpToSomething {
+            // caught at it and chased: to her this is the best game there is
+            brain.bolt(now: now)
+            metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
+            return
+        }
+        if now < petsIgnoredUntil { return }                        // she's had enough for now
+        if crossReason != nil, mind.isOn("withheldpurr") {
+            // the withheld purr: she lets you, pointedly, and it's worth nothing until you fix it
+            brain.wake(now: now)
+            brain.play("lookaway", for: 1.4, now: now)
+            return
+        }
         var m = metrics
         let reaction = petting.pet(at: now, metrics: &m)
+        if reaction == .loved {
+            // patience: a few in a row and she's had enough, and walks off
+            petStreak = now.timeIntervalSince(petStreakAt) < 120 ? petStreak + 1 : 1
+            petStreakAt = now
+            if mind.isOn("patience"), petStreak > 3 + Int(mind.trait("patience") * 4) {
+                petStreak = 0
+                petsIgnoredUntil = now.addingTimeInterval(60)
+                brain.huff(now: now)
+            }
+        }
+        if reaction == .loved {             // a pet is worth more to an affectionate cat
+            m.engagement = min(1, max(0, m.engagement + PettingTracker.loveGain * (mind.trait("affection") - 0.5)))
+        }
         if reaction == .loved && brain.rubBonusActive(now: now) {       // petting right after a cheek rub
             m.engagement = min(1, m.engagement + PettingTracker.loveGain)
             particles.emit(.heart, at: headPoint(dx: -14), rise: 50, drift: -12, duration: 1.2)
@@ -481,11 +1112,28 @@ final class PetController: ObservableObject {
         let now = Date()
         var m = metrics
         let events = rules.advance(&m, by: now.timeIntervalSince(lastMetricsTick), now: now)
-        if engagedTime > 0 { rules.engaged(&m, for: engagedTime); engagedTime = 0 }
+        if engagedTime > 0 { rules.engaged(&m, for: engagedTime); economy.played(seconds: engagedTime); engagedTime = 0 }
         lastMetricsTick = now
         metrics = m
         handle(events)
         checkBreakfast(now: now)
+        if clock.tick(now: now) { saveMind(); showSkyWindow(for: 45) }       // the world changed: have a look
+        // she's done looking (and nothing else needs it): away it goes
+        if let u = skyWindowUntil, now >= u, !brain.isSkyWatching { skyWindowUntil = nil; skyPanel?.disappear() }
+        // past the time you usually stop: a pointed yawn every ten minutes
+        if mind.isOn("schedule"), let stop = settings.object(forKey: "usualStop") as? Double {
+            let c = Calendar.current.dateComponents([.hour, .minute], from: now)
+            let h = Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
+            let late = (h - stop + 24).truncatingRemainder(dividingBy: 24)
+            if late < 1.5, Int(now.timeIntervalSince1970) % 600 == 0 { brain.show("yawn", for: 2.5, now: now) }
+        }
+        if favouriteToy != nil { learn("favToy") }
+        if favouriteSpot != nil { learn("favSpot") }
+        economy.grewUp(to: mind.developed)          // growing up pays: once per real point, never for a pinned age
+        lastAge = mind.age
+        economy.rollCraving(dayKey: rules.dayKey(now))
+        if mindDirty { saveMind() }
+        if economyDirty { saveEconomy() }
         pomoTick(dt: now.timeIntervalSince(lastPomoTick))
         lastPomoTick = now
         // favourite spot: time spent on each app's windows
@@ -527,6 +1175,8 @@ final class PetController: ObservableObject {
         for e in events {
             switch e {
             case .workDone:
+                learn("pomodoro")
+                earn(.pomodoro)
                 // off she runs to fetch you; the big head comes up once she's off the screen
                 brain.leaveScreen(now: Date())
                 headPending = true
@@ -566,9 +1216,12 @@ final class PetController: ObservableObject {
         brain.breakfast(at: NSEvent.mouseLocation, now: now)
     }
 
+    static let videoApps: Set<String> = ["TV", "QuickTime Player", "VLC", "IINA", "Infuse 7", "Infuse", "mpv", "Elmedia Player",
+                                         "Netflix", "YouTube", "Prime Video", "Disney+", "Plex", "Movist Pro"]
+
     static let toyNames = ["laser": "Laser", "feather": "Feather", "brush": "Brush", "toy": "Toy mouse",
                            "box": "Box", "vacuum": "Vacuum rides", "mice": "Mice", "birds": "Birds",
-                           "ball": "Ball", "post": "Scratching post"]
+                           "ball": "Ball", "post": "Scratching post", "bag": "Paper bag"]
 
     private func updateFavourites() {
         favouriteToy = toyScores.filter { $0.value >= 60 }.max { $0.value < $1.value }?.key
@@ -576,11 +1229,16 @@ final class PetController: ObservableObject {
     }
 
     private func saveFavourites() {
+        settings.set(toyFreshness, forKey: "toyFreshness")
+        settings.set(lastSeenAt, forKey: "lastSeenAt")
         settings.set(toyScores, forKey: "favToys")
         settings.set(spotScores, forKey: "favSpots")
     }
 
-    var friendshipLabel: String { friendship >= 0.7 ? "Friend" : friendship >= 0.3 ? "Acquaintance" : "Stranger" }
+    var friendshipLabel: String {
+        guard let n = guestName else { return "Nobody yet" }
+        return "\(n) (\(GuestCat.level(guestFriendship(n)).lowercased()))"
+    }
 
     /// A thought bubble over her head: a dream (napping) or a wish (her favourite toy).
     private func think(_ thing: String) {
@@ -597,7 +1255,7 @@ final class PetController: ObservableObject {
             case "laser": return CursorToy.laserImage().map { ($0, whole) }
             case "feather": return FeatherToy.featherImage(ink: library.palette.line).map { ($0, whole) }
             case "brush": return CursorToy.brushImage(ink: library.palette.line).map { ($0, whole) }
-            case "toy", "box", "ball", "post": return library.prop(thing).map { ($0.0, whole) }
+            case "toy", "box", "ball", "post", "bowl", "litter": return library.prop(thing).map { ($0.0, whole) }
             default: return nil
             }
         }()
@@ -610,7 +1268,12 @@ final class PetController: ObservableObject {
     private func handle(_ events: [MetricsEvent]) {
         for e in events {
             switch e {
-            case .poopAppeared: dropPoop()
+            case .poopAppeared:
+                // she goes to her tray (or beside it, if it's too dirty for her)
+                metrics.pendingPoop = metrics.litterCount > 0 || metrics.protestPile
+                let dirty = hasTray && mind.isOn("litterprotest")
+                    && PetRules.litterTooDirty(count: metrics.litterCount, finicky: mind.trait("finicky"))
+                brain.needLitter(protest: dirty, now: Date())
             case .becameSick, .becameOverweight:
                 for i in 0..<2 { particles.emit(.sweat, at: headPoint(dx: CGFloat(18 + i * 8)), rise: -20, duration: 0.9) }
             case .recovered: particles.emit(.sparkle, at: headPoint(), rise: 30)
@@ -620,6 +1283,7 @@ final class PetController: ObservableObject {
     }
 
     private func save() {
+        if testMode { dirty = false; lastSave = Date(); return }
         saveFavourites()
         syncStateIntoMetrics()
         store.save(metrics)
@@ -654,6 +1318,9 @@ final class PetController: ObservableObject {
             case "snap":
                 probe.snapshot(view.layer!)
                 for (k, p) in critterPanels { if let l = p.layer { probe.snapshot(l, name: "snap_\(k).png") } }
+                if let l = visitorPanel?.layer { probe.snapshot(l, name: "snap_guest.png") }
+                if let k = kiosk, k.isOpen { probe.snapshot(k.snapshotLayer, name: "snap_kiosk.png") }
+                if let s = skyPanel { probe.snapshot(s.snapshotLayer, name: "snap_sky.png") }
             case "poopnow": metrics.poopDueAt = Date()
             case "bored": brain.forceBored(now: Date())
             case "gift": brain.forceGift(now: Date())
@@ -697,8 +1364,49 @@ final class PetController: ObservableObject {
             case "knick": knockNow()
             case "save": brain.saveKnick(now: Date())
             case "visitor": visitorNow()
-            case "friendship": if parts.count > 1, let f = Double(parts[1]) { friendship = f }
+            case "friendship":      // friendship NAME F
+                if parts.count == 3, let f = Double(parts[2]) { setFriendship(String(parts[1]), f) }
+            case "guest": summon(parts.count > 1 ? String(parts[1]) : nil)
+            case "playas": if parts.count > 1 { play(as: String(parts[1])) }
+            case "testmode": setTestMode(parts.count < 2 || parts[1] == "on")
+            case "grudge": brain.grudge(minutes: parts.count > 1 ? Double(parts[1]) ?? 1 : 1, now: Date())
+            case "forgive": brain.forgive(now: Date())
+            case "huff": brain.huff(now: Date())
+            case "mischief": brain.mischief(now: Date())
+            case "caught": brain.caught(now: Date())
+            case "catnip": economy.everythingUnlocked ? giveCatnip() : brain.catnip(strength: 1, now: Date())
+            case "tv": if let a = world.active { brain.watchTV(windowID: a.id, now: Date()) }
+            case "packing": brain.packing(now: Date())
+            case "newplace": brain.inspectPlace(now: Date())
+            case "mess": brain.leaveMess(now: Date())
+            case "bag": if (parts.count > 1 && parts[1] == "on") != bagOn { toggleBag() }
+            case "shop": parts.count > 1 && parts[1] == "close" ? closeShop() : openShop()
+            case "clickkeeper": keeperClicked()
+            case "clickguest": visitorCat.clicked()
+            case "fish": if parts.count > 1, let n = Int(parts[1]) { setFish(n) }
+            case "buy": if parts.count > 1 { buy(String(parts[1])) }
+            case "unlockall": setEverythingUnlocked(parts.count < 2 || parts[1] == "on")
             case "hour": hourOverride = parts.count > 1 ? Double(parts[1]) : nil
+            case "world":           // world day|night [clear|cloudy|rain|storm|snow|heat] (holds it) / world roll
+                if parts.count > 1, parts[1] == "roll" { clock.held = false; rollWorld() }
+                else { setWorld(night: parts.count > 1 ? parts[1] == "night" : nil,
+                                weather: parts.count > 2 ? WorldClock.Weather(rawValue: String(parts[2])) : nil, held: true) }
+            case "age": setAgeOverride(parts.count > 1 ? Int(parts[1]) : nil)
+            case "trait": if parts.count == 3, let v = Double(parts[2]) { setTrait(String(parts[1]), v) }
+            case "litternow": litterNow()
+            case "brain": openBrain()
+            case "look":            // look opacity|outline V / look invert|fade|hide on|off
+                if parts.count == 3 {
+                    let v = Double(parts[2]), on = parts[2] == "on"
+                    switch parts[1] {
+                    case "opacity": setLook(opacity: v); case "outline": setLook(outline: v)
+                    case "invert": setLook(inverted: on); case "fade": setLook(fadeNear: on); case "hide": setLook(hidden: on)
+                    default: break
+                    }
+                }
+            case "window": showSkyWindow(for: parts.count > 1 ? Double(parts[1]) ?? 30 : 30)
+            case "bowlat": if parts.count > 1, let x = Double(parts[1]) { moveBowl(to: CGFloat(x)) }
+            case "trayat": if parts.count > 1, let x = Double(parts[1]) { moveTray(to: CGFloat(x)) }
             case "breakfast": settings.removeObject(forKey: "breakfastDay"); brain.breakfast(at: world.cursor ?? .zero, now: Date())
             case "think": if parts.count > 1 { think(String(parts[1])) }
             case "vacuum": vacuumNow()
@@ -740,7 +1448,7 @@ final class PetController: ObservableObject {
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": friendship, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": guestFriendship(lastVisitor?.name), "guest": lastVisitor?.name ?? "", "guestMood": lastVisitor?.demeanour.rawValue ?? "", "fish": economy.fish, "cat": activeCat, "testMode": testMode, "developed": mind.developed, "sulking": brain.isSulking, "hidden": lastOut?.hidden ?? false, "bagOn": bagOn, "shop": shopState, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "world": clock.label, "age": mind.age, "stage": mind.stage.rawValue, "bowl": [Double(bowlX), pendingMeal != nil ? 1 : 0], "tray": [Double(trayX), Double(metrics.litterCount), metrics.protestPile ? 1 : 0], "cross": crossReason ?? "", "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -796,10 +1504,24 @@ final class PetController: ObservableObject {
         }
         world.laser = laserDot ? world.cursor : nil
         // rev 7 inputs: time of day, sunbeam, feather, box, visitor, favourites
-        let hour = currentHour
-        world.hour = hour
-        world.sunbeam = sunbeam?.beam(hour: hour, screen: world.screen)
-        if Int(now.timeIntervalSince1970 * 2) % 2 == 0 { sunbeam?.show(world.sunbeam, floor: world.screen.minY) }
+        world.hour = currentHour
+        world.night = clock.night
+        world.weather = clock.weather
+        world.sunbeam = clock.sunny ? sunbeam?.beam(progress: clock.progress(now: now), screen: world.screen) : nil
+        world.bowl = hasBowl ? CGPoint(x: bowlX, y: world.screen.minY) : nil
+        world.bowlFull = pendingMeal != nil
+        world.litter = hasTray ? CGPoint(x: trayX, y: world.screen.minY) : nil
+        world.hot = clock.weather == .heat || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.fair.rawValue
+        world.bag = bagOn ? bagX : nil
+        world.skyWindow = (skyPanel?.isUp ?? false) ? skyPanel?.x : nil
+        if let u = sunLampUntil {
+            if now >= u { sunLampUntil = nil }
+            else if world.sunbeam == nil { world.sunbeam = sunbeam?.beam(progress: 0.5, screen: world.screen) }
+        }
+        if Int(now.timeIntervalSince1970 * 2) % 2 == 0 {
+            sunbeam?.show(world.sunbeam, floor: world.screen.minY)
+            skyPanel?.update(clock: clock, t: now.timeIntervalSinceReferenceDate)
+        }
         if featherOn, let c = world.cursor { featherToy?.update(cursor: c, dt: dt); world.feather = featherToy?.tip }
         else { world.feather = nil }
         world.box = boxX
@@ -807,37 +1529,78 @@ final class PetController: ObservableObject {
         world.boxRim = boxRim
         let kOut = lastOut
         let onFloor = kOut.map { $0.perchWindowID == nil && abs($0.position.y - world.screen.minY) < 4 } ?? false
-        let vis = visitorCat.update(dt: dt, now: now, screen: world.screen, kici: kOut?.position ?? shown,
-                                    kiciOnFloor: onFloor, kiciAnim: kOut?.anim ?? "", friendship: friendship,
-                                    enabled: visitorOn)
+        if clock.night != lastNight { lastNight = clock.night; visitorCat.tuning.spawnEvery = clock.night ? 1100...3300 : 1800...5400 }
+        if visitorCat.due(now: now, enabled: visitorOn), let g = pickGuest() {
+            visitorCat.spawnSoon(g, friendship: guestFriendship(g.name))
+        }
+        let here = visitorCat.currentGuest?.name
+        var gw = GuestWorld(screen: world.screen)
+        gw.kici = kOut?.position ?? shown
+        gw.kiciOnFloor = onFloor
+        gw.kiciAnim = kOut?.anim ?? ""
+        gw.cursor = world.cursor
+        gw.bowl = hasBowl ? bowlX : nil
+        gw.bowlFull = pendingMeal != nil
+        gw.tray = hasTray ? trayX : nil
+        gw.trayDirty = metrics.protestPile || PetRules.litterTooDirty(count: metrics.litterCount, finicky: mind.trait("finicky"))
+        gw.friendship = guestFriendship(here)
+        let vis = visitorCat.update(dt: dt, now: now, world: gw)
         world.visitor = vis.info
         lastVisitor = vis.info
+        if let n = vis.info?.name, n != guestName { guestName = n }
         renderVisitor(vis.draw, dt: dt)
-        for e in vis.events {
-            if case .left(_, let met, let hissed) = e, met {
-                friendship = min(1, friendship + (hissed ? 0.06 : 0.12))
-                settings.set(friendship, forKey: "visitorFriendship")
-            }
-        }
-        world.friendship = friendship
+        handleGuest(vis.events, name: vis.info?.name ?? here)
+        world.friendship = guestFriendship(vis.info?.name)
         world.favouriteToy = favouriteToy
         world.favouriteWindowID = favouriteSpot.flatMap { fav in world.windows.first { $0.owner == fav }?.id }
         if laserDot, let c = world.cursor { laserToy?.move(to: c) }
         if brushOn, let c = world.cursor { brushToy?.move(to: c); brushStep(cursor: c, now: now) }
         if let b = debugBanner { world.banner = b }
         let out = brain.update(dt: dt, now: now, world: world, metrics: metrics)
-        if out.engaged || laserOn || brushOn || featherOn { engagedTime += dt }
+        // (debug probe only) turning round on the spot, frame after frame: record what she's doing
+        if let probe, let l = lastOut, l.facingRight != out.facingRight, abs(l.position.x - out.position.x) < 4 {
+            oscCount += 1
+            if oscCount >= 3 && oscCount % 30 == 3 {
+                probe.log(["osc": oscCount, "anim": out.anim, "pos": [out.position.x, out.position.y], "perch": out.perchWindowID ?? 0,
+                           "state": out.state.rawValue, "place": String(describing: brain.place), "plan": String(describing: brain.plan),
+                           "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "active": world.active?.id ?? 0,
+                           "hunting": out.hunting, "moving": out.moving])
+            }
+        } else if lastOut?.facingRight == out.facingRight { oscCount = 0 }
+        // what she's playing with right now; a toy she's had a lot of lately is worth less (it comes back)
+        let toyNow: String? = laserDot ? "laser" : featherOn ? "feather" : brushOn ? "brush" : out.ball?.moving == true ? "ball"
+            : (boxX != nil && out.clipBelow != nil) ? "box" : nil
+        let fade = 0.0006 + 0.003 * mind.trait("novelty")
+        for k in toyFreshness.keys where k != toyNow { toyFreshness[k] = min(1, (toyFreshness[k] ?? 1) + dt * 0.0002) }
+        var worth = 1.0
+        if let t = toyNow, mind.isOn("novelty") {
+            worth = toyFreshness[t] ?? 1
+            toyFreshness[t] = max(0.2, worth - dt * fade)
+        }
+        if out.engaged || laserOn || brushOn || featherOn { engagedTime += dt * worth }
+        // out of sight in the bag; little notes when she trots about by herself
+        let alpha: Float = out.hidden ? 0 : 1
+        if view.layer?.opacity != alpha { view.layer?.opacity = alpha }
+        if out.anim == "run" && !out.engaged && mind.isOn("murmur") {
+            murmurClock += dt
+            if murmurClock > 5 { murmurClock = 0
+                particles.emit(.note, at: headPoint(dx: 10, dy: 4), rise: 20, drift: 6, duration: 0.9, startScale: 0.3, endScale: 0.55) }
+        }
         // favourite toys: time spent playing with each
         if laserDot { toyScores["laser", default: 0] += dt }
         if featherOn { toyScores["feather", default: 0] += dt }
         if brushOn && cursorOverHer { toyScores["brush", default: 0] += dt }
-        if boxX != nil, out.clipBelow != nil, out.perchWindowID == nil { toyScores["box", default: 0] += dt }
+        if boxX != nil, out.clipBelow != nil, out.perchWindowID == nil { toyScores["box", default: 0] += dt; learn("boxSitter") }
         if let v = lastVacuum, abs(out.position.y - v.seatY) < 1, abs(out.position.x - v.x) < 12 {
             toyScores["vacuum", default: 0] += dt
+            learn("vacuumRider")
         }
         // pomodoro: pop up once she's off the screen; animate the big head
         if headPending && brain.isAway { headPending = false; bigKici?.rise(meowing: pomo.stage == .calling) }
         bigKici?.update(dt: dt, mouse: NSEvent.mouseLocation)
+        kiosk?.update(dt: dt, mouse: NSEvent.mouseLocation)
+        appearanceClock += dt
+        if appearanceClock > 0.1 { appearanceClock = 0; Appearance.shared.apply(mouse: NSEvent.mouseLocation) }
         // the ball
         if let b = out.ball { showBehindHer(ballPanel, at: b.position); ballPanel?.setRotation(b.angle) }
         else if ballPanel?.isShown == true { ballPanel?.hide() }
@@ -868,7 +1631,9 @@ final class PetController: ObservableObject {
             if out.anim != animName { animTime = 0; animFXDone = false }
             animName = out.anim
             sheetKey = key
-            sheet = library.sheet(out.anim, variant: out.variant)
+            // playing as a guest: their own look at her age (sick is shown as it is)
+            if let g = activeGuest, out.variant != "sick" { sheet = library.guestSheet(out.anim, guest: g, age: mind.stage) }
+            else { sheet = library.sheet(out.anim, variant: out.variant) }
             frame = -1
             // dangling hangs far below its anchor (the scruff): give it room in the panel
             panelAnchor = out.anim == "dangle" ? CGPoint(x: baseAnchor.x, y: panelSize.height - spritePt * 0.35) : baseAnchor
@@ -900,7 +1665,8 @@ final class PetController: ObservableObject {
 
         // drop to 24 Hz when nothing is travelling (sprite rate is 24 fps anyway)
         let settled = !out.moving && !out.hunting && t >= fastTrackUntil && critterPanels.isEmpty && !laserOn && !brushOn
-            && !featherOn && out.knick == nil && !(out.ball?.moving ?? false) && !(bigKici?.isUp ?? false)
+            && !featherOn && out.knick == nil && !(out.ball?.moving ?? false) && !(bigKici?.isUp ?? false) && !shopOpen
+            && lastVisitor == nil
             && abs(out.position.x - shown.x) < 0.5 && abs(out.position.y - shown.y) < 0.5
         if settled != idleRate, let link = displayLink {
             idleRate = settled
@@ -1012,7 +1778,42 @@ final class PetController: ObservableObject {
                 think(thing)
             case .knockedOff:
                 metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
+            case .embarrassed:
+                particles.emit(.sweat, at: headPoint(dx: 18, dy: 6), rise: -10, duration: 0.8)
+            case .startled:
+                particles.emit(.exclaim, at: headPoint(dy: 10), rise: 16, duration: 0.7, startScale: 0.4, endScale: 1.1)
+            case .caughtRedHanded:
+                particles.emit(.sweat, at: headPoint(dx: 18, dy: 6), rise: -10, duration: 0.8)
+            case .forgave:
+                particles.emit(.heart, at: headPoint(), rise: 36, duration: 1.1)
+            case .askedForFood:
+                think("bowl")
+            case .watchedTV:
+                learn("seenTV")
+                if let o = world.active?.owner { tvSeen.insert(o); settings.set(Array(tvSeen), forKey: "tvSeen") }
+            case .bagPounce:
+                metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
+                toyScores["bag", default: 0] += 10
+            case .markedWindow(let id):
+                learn("marked")
+                if let w = world.windows.first(where: { $0.id == id }), !w.owner.isEmpty { spotScores[w.owner, default: 0] += 30 }
+            case .arrivedAtShop:
+                shopArrived()
+            case .wantsWindow:
+                showSkyWindow(for: 25)
+            case .unstuck(let what):
+                // keep a record (the last 50) so a stuck moment can be looked into afterwards
+                let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("kici", isDirectory: true)
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let url = dir.appendingPathComponent("stuck.log")
+                let line = "\(ISO8601DateFormatter().string(from: Date())) \(what) windows \(world.windows.map { "\($0.id):\($0.owner):\(Int($0.frame.minX)),\(Int($0.frame.minY)),\(Int($0.frame.width))x\(Int($0.frame.height))" })\n"
+                let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+                let lines = (old + line).split(separator: "\n", omittingEmptySubsequences: true).suffix(50)
+                try? (lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
             case .knickSaved:
+                brain.huff(now: Date())
+                earn(.savedKnick)
                 metrics.engagement = min(1, metrics.engagement + 0.03); dirty = true
                 particles.emit(.vein, at: headPoint(dx: 16, dy: 16), rise: 4, duration: 1.0, startScale: 0.3, endScale: 0.8, hold: true)
             case .featherCaught:
@@ -1021,15 +1822,45 @@ final class PetController: ObservableObject {
                 if let f = featherToy { f.heldAt = f.tip
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak f] in f?.heldAt = nil } }
                 particles.emit(.sparkle, at: headPoint(dy: 4), rise: 20, duration: 0.8)
+            case .mealEaten:
+                if let meal = pendingMeal {
+                    // the review: if she wasn't hungry, the burying scratch after she's eaten
+                    if metrics.hunger > 0.85, mind.isOn("dinnerreview") { brain.afterThis("bury", 2.4) }
+                    pendingMeal = nil; bowlRefused = false; eat(meal, atBowl: true)
+                    economy.mealEaten(dayKey: rules.dayKey(Date()))
+                }
+                learn("bowlSpot")
+                refreshCareProps()
+            case .bowlRefused:
+                bowlRefused = true
+                think("bowl")
+                particles.emit(.sweat, at: headPoint(dx: 18, dy: 6), rise: -10, duration: 0.8)
+            case .usedLitter(let protest, let at):
+                if protest {
+                    metrics.protestPile = true
+                    poop?.show(at: at)
+                } else if hasTray {
+                    metrics.litterCount += 1
+                    learn("litterHabit")
+                } else {
+                    poop?.show(at: at)
+                }
+                metrics.pendingPoop = true
+                dirty = true
+                refreshCareProps()
             case .ballBatted:
+                learn("ballPlayer")
                 toyScores["ball", default: 0] += 3
             case .ballLost:
                 particles.emit(.sweat, at: headPoint(dx: 18, dy: 6), rise: -10, duration: 0.8)
             case .scratched:
+                learn("postScratcher")
                 metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
                 toyScores["post", default: 0] += 10
                 particles.emit(.sparkle, at: headPoint(dy: -4), rise: 18, duration: 0.8)
             case .fetched:
+                learn("fetcher")
+                earn(.fetched)
                 metrics.engagement = min(1, metrics.engagement + 0.03); dirty = true
                 toyScores["toy", default: 0] += 20
                 for i in 0..<2 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 16 - 8)), rise: 36, duration: 1.1) }
@@ -1106,8 +1937,11 @@ final class PetController: ObservableObject {
             visitorPanel?.show()
             panel.orderFrontRegardless()
         }
+        if visitorPanel?.onClick == nil { visitorPanel?.onClick = { [weak self] in self?.visitorCat.clicked() } }
+        let guest = GuestCat.named(o.name) ?? VisitorDirector.stray
         visitorPanel?.update(kind: "", anim: o.anim, position: o.position, facingRight: o.facingRight, clipBelow: nil,
-                             dt: dt, variant: "visitor", rate: o.animRate)
+                             dt: dt, variant: "visitor", rate: o.animRate, guest: guest)
+        visitorPanel?.updateHit(mouse: NSEvent.mouseLocation)
     }
 
     /// Hide her pixels behind a window (occluder) or below a small window's lower edge (clipBelow).
@@ -1185,13 +2019,47 @@ final class PetController: ObservableObject {
     private func checkAway() {
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState,
                                                           eventType: CGEventType(rawValue: ~0)!)
+        // while you're not looking she gets up to things (sooner, the more of a menace she is)
+        let lapse = 600 - 480 * mind.trait("mischief")
+        if idle >= lapse {
+            if !idleMischiefDone, mind.trait("mischief") >= 0.3 { idleMischiefDone = true; brain.mischief(now: Date()) }
+        } else if idle < 3 {
+            if idleMischiefDone { brain.caught(now: Date()) }
+            idleMischiefDone = false
+        }
         if idle >= 600 {
             if awaySince == nil { awaySince = Date().addingTimeInterval(-idle) }
         } else if let since = awaySince, idle < 3 {
             awaySince = nil
             let away = Date().timeIntervalSince(since)
             brain.welcomeBack(hungry: metrics.hunger < 0.3 && away > 2 * 3600, now: Date())
+            holdGrudgeIfAway(away)
+            // your schedule: when you tend to stop for the day (a running average of when long absences begin)
+            if away > 4 * 3600 {
+                let c = Calendar.current.dateComponents([.hour, .minute], from: since)
+                let stop = Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
+                let old = settings.object(forKey: "usualStop") as? Double
+                settings.set(old.map { $0 * 0.7 + stop * 0.3 } ?? stop, forKey: "usualStop")
+                learn("schedule")
+            }
+            // a bored cat left alone: something will be on the floor
+            if away > 1800, metrics.engagement < 0.4 { brain.leaveMess(now: Date()) }
         }
+        lastSeenAt = Date()
+        // packing up: several windows closing in a minute reads as you leaving
+        let ids = Set(world.windows.map(\.id))
+        let closed = lastWindowIDs.subtracting(ids).count
+        if closed > 0 { windowsGone += Array(repeating: Date(), count: closed) }
+        windowsGone = windowsGone.filter { Date().timeIntervalSince($0) < 60 }
+        if windowsGone.count >= 4 { windowsGone = []; brain.packing(now: Date()) }
+        lastWindowIDs = ids
+        // television: a video app in front that she hasn't seen before
+        if let a = world.active, PetController.videoApps.contains(a.owner), !tvSeen.contains(a.owner) {
+            brain.watchTV(windowID: a.id, now: Date())
+        }
+        // tray liners: one scoops the tray for you when it gets too dirty
+        if hasTray, PetRules.litterTooDirty(count: metrics.litterCount, finicky: mind.trait("finicky")) || metrics.protestPile,
+           (economy.stock["liner"] ?? 0) > 0, economy.use("liner") { scoop() }
     }
 
     // MARK: - feedback motion

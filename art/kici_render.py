@@ -1,7 +1,8 @@
 """Procedural chibi cat ("kici") rendered as manga cel-shaded sprite frames.
 
 Run headless:  blender -b -P art/kici_render.py -- OUT_DIR [anim[,anim...]] [variant[,variant...]] [--frames N]
-  anim names come from ANIMS; "props" renders every prop, or name single props (poop, toy, pen, mug, box, ball, post).
+  anim names come from ANIMS; "props" renders every prop, or name single props (poop, toy, pen, mug, box, ball,
+  post, bowl, bowlfull, litter, litterused, bag, catnip, puddle).
   Variants: normal, frail, overweight, sick, and "visitor" (the stray cat: same rig, blue-grey fur).
 
 Look: flat two-tone emission fills (N.L through a constant ColorRamp, so no lighting noise) and
@@ -463,11 +464,13 @@ class Cat:
                 outer.scale = inner.scale = (1, 1, 0.75)
 
         # eyes
-        em = P.get("eyes", "open")
-        if self.sunken and em in ("open", "sad"):
-            em = "sunken"
+        em0 = P.get("eyes", "open")
+        eye_sides = P.get("eye_sides", {})        # optional per-eye override: {-1 (near) / 1 (far): mode}
         look = P.get("look", (0.0, 0.0))
         for side, f in self.feat.items():
+            em = eye_sides.get(side, em0)
+            if self.sunken and em in ("open", "sad"):
+                em = "sunken"
             for k in ("closed", "happy", "swirl", "lid", "brow_angry", "brow_sad", "circle"):
                 f[k].hide_render = True
             show_eye = em in ("open", "sad", "sunken", "angry", "wide", "half", "annoyed")
@@ -1175,6 +1178,177 @@ SCRATCH_POST_X = 0.36                 # world units in front of her anchor (29 p
 SCRATCH_PAW_X = (0.38, 0.30)          # local x of the near / far paw so both land on the post's near face
 
 
+# ---------------------------------------------------------------- rev 10: mannerisms
+def a_tailup(t, f):
+    """The greeting: standing, tail straight up with the tip fluttering like a waved hand, eyes bright."""
+    w = math.sin(math.tau * t * 3)
+    b = 0.006 * math.sin(math.tau * t * 2)
+    tail = [(-0.27, 0.03, 0.34), (-0.29, 0.03, 0.47), (-0.30, 0.03, 0.60), (-0.30 + 0.015 * w, 0.03, 0.71),
+            (-0.30 + 0.055 * w, 0.03, 0.80), (-0.30 + 0.11 * w, 0.03, 0.87)]
+    return base_stand(root=(0, 0, b), head=(-6, 0, 3 * math.sin(math.tau * t)),
+                      eyes="closed" if blink(t, 0.5, 0.03) else "open", ears="up", mouth="smile", tail=tail)
+
+
+def a_bury(t, f):
+    """A dish she disapproves of: tail at half mast, near front paw scratching at the floor beside her
+    (two rakes per loop) as if covering something up; face unimpressed."""
+    u = (t * 2) % 1.0
+    if u < 0.6:
+        k = smooth(u / 0.6)
+        px, pz = lerp(0.37, 0.13, k), 0.065
+    else:
+        k = smooth((u - 0.6) / 0.4)
+        px, pz = lerp(0.13, 0.37, k), 0.065 + 0.08 * math.sin(math.pi * k)
+    legs = stand_legs(top_z=0.25)
+    legs["FN"] = ((0.14, -0.085, 0.25), (px, -0.15, pz))
+    return base_stand(chest=(0.12, 0, 0.27), legs=legs, neck=(0.23, 0, 0.35), head=(20, 0, 0), face=-42,
+                      eyes="annoyed", ears="side", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.32), 178, -14, wave=4 * math.sin(math.tau * t), length=0.42))
+
+
+def a_lookaway(t, f):
+    """Pointedly not looking: nose in the air, gazing up and away; then licks a shoulder; then a yawn
+    with her eyes almost shut. Deadpan. (0-.3 away, .38-.58 lick, .68-.9 yawn; loops on 'away'.)"""
+    L = phase(t, 0.30, 0.38) * (1 - phase(t, 0.58, 0.66))
+    Y = phase(t, 0.68, 0.76) * (1 - phase(t, 0.84, 0.92))
+    lick = math.sin(math.tau * (t - 0.38) / 0.10) if 0.38 <= t <= 0.58 else 0.0
+    head = v3((-20 - 6 * Y, 40 - 20 * Y, 0), (34 + 5 * lick, -34, 10), L)     # the yawn turns a little our way
+    eyes = "closed" if (L > 0.5 or Y > 0.15) else "half"
+    mouth = "hiss" if Y > 0.35 else ("open" if (L > 0.6 or Y > 0.1) else "smile")
+    return base_sit(head=head, eyes=eyes, mouth=mouth, tongue=(L > 0.6 and lick > -0.2) or Y > 0.5,
+                    ears="side" if Y > 0.5 else "up",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 8 * math.sin(math.tau * t), length=0.58,
+                                  ground=True))
+
+
+def a_pawlift(t, f):
+    """Asking politely: sitting, near front paw lifted and curled, looking at you; one small silent mew."""
+    b = 0.012 * math.sin(math.tau * t)
+    mew = 0.36 < t < 0.62
+    legs = sit_legs()
+    legs["FN"] = ((0.11, -0.09, 0.35), (0.29, -0.13, 0.31 + b))
+    return base_sit(legs=legs, extra_balls=[((0.315, -0.13, 0.245 + b), 0.12)],         # the curled-under paw
+                    head=(mew and -4 or 2, 0, -8), face=-64, eyes="open", ears="up",
+                    mouth="open" if mew else "smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 10 * math.sin(math.tau * t), length=0.58,
+                                  ground=True))
+
+
+def a_lookback(t, f):
+    """Follow me: standing side-on, turned to walk away, head back over her shoulder at you, tail up."""
+    nod = math.sin(math.tau * t)
+    w = math.sin(math.tau * t * 2)
+    legs = stand_legs()
+    legs["FN"] = ((0.14, -0.085, 0.27), (0.23, -0.10, 0.065 + 0.05 + 0.01 * nod))     # a paw lifted mid-step
+    tail = [(-0.27, 0.03, 0.34), (-0.29, 0.03, 0.47), (-0.30, 0.03, 0.60), (-0.30 + 0.01 * w, 0.03, 0.71),
+            (-0.30 + 0.035 * w, 0.03, 0.80), (-0.30 + 0.07 * w, 0.03, 0.87)]
+    return base_stand(yaw=LOOKBACK_YAW, legs=legs, head=(4 + 3 * nod, 0, -6), face=-118,
+                      eyes="closed" if blink(t, 0.7, 0.03) else "open", ears="up", mouth="smile", tail=tail)
+
+
+LOOKBACK_YAW = 38.0                   # body angled away from the camera; the head turns back toward it
+
+SPRAWL_ROLL = -58.0                   # lying on her side, belly toward the camera
+
+
+def _on_side(wy, wz):
+    """Root-local (y, z) of a world (y, z) when the root is rolled by SPRAWL_ROLL about the ground line."""
+    a = math.radians(SPRAWL_ROLL)
+    return (wy * math.cos(a) + wz * math.sin(a), -wy * math.sin(a) + wz * math.cos(a))
+
+
+def a_sprawl(t, f):
+    """Too hot: asleep stretched out long on her side, legs out in front and behind, slow breathing."""
+    br = 1 + 0.04 * math.sin(math.tau * t)
+    tw = 0.012 * math.sin(math.tau * t)
+
+    def L(x, wy, wz):
+        return (x,) + _on_side(wy, wz)
+    legs = {     # near legs lie a little higher (limp, on top); far legs flat on the floor
+        "FN": (L(0.17, -0.10, 0.18), L(0.66, -0.22, 0.13 + tw)),
+        "FF": (L(0.17, -0.06, 0.09), L(0.62, -0.16, 0.055)),
+        "BN": (L(-0.15, -0.10, 0.20), L(-0.44, -0.20, 0.16)),
+        "BF": (L(-0.15, -0.06, 0.10), L(-0.42, -0.16, 0.055)),
+    }
+    tail = [L(-0.30, -0.02, 0.10), L(-0.40, -0.03, 0.06), L(-0.50, -0.04, 0.05), L(-0.59, -0.05, 0.05),
+            L(-0.67, -0.07, 0.05), L(-0.73, -0.10, 0.05)]
+    return base_stand(roll=SPRAWL_ROLL, chest=L(0.16, 0.0, 0.20), hip=L(-0.16, 0.0, 0.20), torso_r=0.225,
+                      breath=br, legs=legs, leg_k=0.95, neck=L(0.30, -0.03, 0.20), head=(8, 0, 0), face=-58,
+                      eyes="closed", ears="side", mouth="smile", tail=tail)
+
+
+def a_sitback(t, f):
+    """The sulk: sitting with her back to you, ears turned back a little, the tail giving a slow lash
+    now and then (two per loop, one each way)."""
+    br = 1 + 0.02 * math.sin(math.tau * t)
+    lash = math.sin(math.pi * phase(t, 0.24, 0.46)) - math.sin(math.pi * phase(t, 0.68, 0.90))
+    return base_sit(yaw=YAW + 180, breath=br, head=(4, 0, 0), face=6, eyes="half", ears="side", mouth="smile",
+                    tail=tail_pts((-0.20, 0.0, 0.05), 208 + 26 * lash, 18 * lash, length=0.52, ground=True,
+                                  rise=0.55 * abs(lash)))
+
+
+def a_climbdown(t, f):
+    """Backing down a wall tail-first, looking back over her shoulder. Same root as "climb" (the packer
+    measures the wall line the same way)."""
+    legs = stand_legs(gait=1.0 - t, stride=0.10, lift=0.08, paw_z=0.05)
+    b = abs(math.sin(math.tau * t)) * 0.02
+    return base_stand(root=(0.30, 0, 0.42 + b), pitch=-90, yaw=-25, legs=legs, neck=(0.20, 0, 0.36),
+                      head=CLIMBDOWN_HEAD, face=0, ears="side", eyes="open", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 165, -85 + 20 * math.sin(math.tau * t), length=0.38))
+
+
+CLIMBDOWN_HEAD = (116, 0, -105)       # (pitch, yaw, roll): nose down past her shoulder and toward the viewer
+
+
+def a_wrapsit(t, f):
+    """Neat and upright, tail wrapped round her front feet, staring blankly ahead; her eyes drift slowly
+    left and right (also her "watching television" look)."""
+    br = 1 + 0.02 * math.sin(math.tau * t)
+    d = math.sin(math.tau * t)
+    return base_sit(breath=br, neck=(0.07, 0, 0.545), head=(0, 4 * d, 0), look=(0.9 * d, 0.0),
+                    eyes="closed" if blink(t, 0.92, 0.025) else "open", ears="up", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 335, 118, length=0.70, ground=True))
+
+
+def a_flehmen(t, f):
+    """Sniffs something on the ground, then lifts her head with her mouth half open in a grimace,
+    holds it, and relaxes. (0-.4 sniff, .4-.9 grimace.)"""
+    sniff = phase(t, 0.0, 0.10) * (1 - phase(t, 0.30, 0.42))
+    grim = phase(t, 0.38, 0.50) * (1 - phase(t, 0.82, 0.96))
+    tw = math.sin(math.tau * t * 10) * sniff
+    neck = v3((0.22, 0, 0.42), (0.25, 0, 0.31), sniff)
+    return base_stand(chest=(0.12, 0, lerp(0.30, 0.28, sniff)), neck=neck,
+                      head=(32 * sniff + 3 * tw - 20 * grim, 0, 5 * grim),
+                      eyes="half" if grim > 0.3 else "open", mouth="open" if grim > 0.35 else "smile",
+                      ears="side" if grim > 0.3 else "up",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 150, -95 + 15 * grim, length=0.42))
+
+
+def a_oneeye(t, f):
+    """Woken for nothing: the nap pose, one eye opens, has a look, and closes again."""
+    br = 1 + 0.045 * math.sin(math.tau * t)
+    k = phase(t, 0.20, 0.32) * (1 - phase(t, 0.64, 0.76))
+    eye = "closed" if k < 0.25 else ("half" if k < 0.8 else "open")
+    look = (0.8 * math.sin(math.pi * phase(t, 0.36, 0.62)), 0.0)
+    return base_loaf(breath=br, eyes="closed", eye_sides={ONEEYE_SIDE: eye}, look=look, neck=(0.22, 0, 0.21),
+                     head=(14, 0, 12), ears="side" if k > 0.4 else "back", mouth="smile",
+                     tail=tail_pts((-0.24, -0.14, 0.05), 320, 60, length=0.62, ground=True))
+
+
+ONEEYE_SIDE = -1                      # the near eye
+
+
+def a_dragtail(t, f):
+    """Deflated: a slow dejected walk, head low, tail dragging along the ground."""
+    legs = stand_legs(gait=t, stride=0.06, lift=0.035, top_z=0.25)
+    b = abs(math.sin(math.tau * t)) * 0.008
+    sw = math.sin(math.tau * t)
+    tail = [(-0.27, 0.03, 0.27), (-0.33, 0.03, 0.17), (-0.40, 0.03, 0.085), (-0.49, 0.03, 0.05 + 0.006 * sw),
+            (-0.58, 0.03, 0.05 - 0.006 * sw), (-0.66, 0.03, 0.05)]
+    return base_stand(root=(0, 0, b), chest=(0.12, 0, 0.27), legs=legs, neck=(0.24, 0, 0.31),
+                      head=(30, 0, 4 * sw), ears="droop", eyes="sad", mouth="smile", tail=tail)
+
+
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
@@ -1182,25 +1356,25 @@ ANIMS = {
     "climb": (12, a_climb, WEIGHTS + ("sick",)),
     "sit": (48, a_sit, WEIGHTS + ("visitor",)),
     "rest": (48, a_rest, WEIGHTS + ("visitor",)),
-    "nap": (48, a_nap, WEIGHTS),
+    "nap": (48, a_nap, WEIGHTS + ("visitor",)),
     "groom": (24, a_groom, WEIGHTS + ("visitor",)),
-    "eat": (16, a_eat, WEIGHTS),
+    "eat": (16, a_eat, WEIGHTS + ("visitor",)),
     "hiss": (12, a_hiss, WEIGHTS + ("visitor",)),
-    "sad": (24, a_sad, WEIGHTS),
-    "fall": (8, a_fall, WEIGHTS + ("sick",)),
-    "happy": (12, a_happy, WEIGHTS),
-    "leap": (8, a_leap, WEIGHTS + ("sick",)),
+    "sad": (24, a_sad, WEIGHTS + ("visitor",)),
+    "fall": (8, a_fall, WEIGHTS + ("sick", "visitor")),
+    "happy": (12, a_happy, WEIGHTS + ("visitor",)),
+    "leap": (8, a_leap, WEIGHTS + ("sick", "visitor")),
     "scramble": (12, a_scramble, WEIGHTS),
-    "glare": (24, a_glare, WEIGHTS),
-    "wiggle": (12, a_wiggle, WEIGHTS),
-    "crouch": (24, a_crouch, WEIGHTS),
+    "glare": (24, a_glare, WEIGHTS + ("visitor",)),
+    "wiggle": (12, a_wiggle, WEIGHTS + ("visitor",)),
+    "crouch": (24, a_crouch, WEIGHTS + ("visitor",)),
     "stalk": (16, a_stalk, WEIGHTS),
-    "stretch": (48, a_stretch, WEIGHTS),
-    "yawn": (36, a_yawn, WEIGHTS),
+    "stretch": (48, a_stretch, WEIGHTS + ("visitor",)),
+    "yawn": (36, a_yawn, WEIGHTS + ("visitor",)),
     "scratch": (24, a_scratch, WEIGHTS),
-    "roll": (36, a_roll, WEIGHTS),
+    "roll": (36, a_roll, WEIGHTS + ("visitor",)),
     "knead": (24, a_knead, WEIGHTS),
-    "lookaround": (72, a_lookaround, WEIGHTS),
+    "lookaround": (72, a_lookaround, WEIGHTS + ("visitor",)),
     "sneeze": (30, a_sneeze, WEIGHTS),
     "slowblink": (48, a_slowblink, WEIGHTS + ("visitor",)),
     "sploot": (48, a_sploot, WEIGHTS),
@@ -1209,20 +1383,32 @@ ANIMS = {
     "dangle": (24, a_dangle, WEIGHTS + ("sick",)),
     "shake": (24, a_shake, WEIGHTS),
     "headbump": (24, a_headbump, WEIGHTS + ("visitor",)),
-    "greet": (24, a_greet, WEIGHTS),
-    "bat": (12, a_bat, WEIGHTS),
+    "greet": (24, a_greet, WEIGHTS + ("visitor",)),
+    "bat": (12, a_bat, WEIGHTS + ("visitor",)),
     "beg": (24, a_beg, WEIGHTS),
     "bunnykick": (12, a_bunnykick, WEIGHTS),
     "cling": (12, a_cling, WEIGHTS),
-    "stare": (48, a_stare, WEIGHTS),
+    "stare": (48, a_stare, WEIGHTS + ("visitor",)),
     "spin": (12, a_spin, WEIGHTS),
-    "zoom": (12, a_zoom, WEIGHTS),
+    "zoom": (12, a_zoom, WEIGHTS + ("visitor",)),
     "pushpaw": (24, a_pushpaw, WEIGHTS),
     "dream": (48, a_dream, WEIGHTS),
     "sunbathe": (48, a_sunbathe, WEIGHTS),
     "swat": (12, a_swat, WEIGHTS),
     "carry": (12, a_carry, WEIGHTS),
     "scratchpost": (24, a_scratchpost, WEIGHTS),
+    "tailup": (24, a_tailup, WEIGHTS + ("visitor",)),
+    "bury": (24, a_bury, WEIGHTS + ("visitor",)),
+    "lookaway": (48, a_lookaway, WEIGHTS + ("visitor",)),
+    "pawlift": (24, a_pawlift, WEIGHTS + ("visitor",)),
+    "lookback": (24, a_lookback, WEIGHTS + ("visitor",)),
+    "sprawl": (48, a_sprawl, WEIGHTS + ("visitor",)),
+    "sitback": (48, a_sitback, WEIGHTS + ("visitor",)),
+    "climbdown": (12, a_climbdown, WEIGHTS),
+    "wrapsit": (48, a_wrapsit, WEIGHTS + ("visitor",)),
+    "flehmen": (24, a_flehmen, WEIGHTS),
+    "oneeye": (48, a_oneeye, WEIGHTS),
+    "dragtail": (12, a_dragtail, WEIGHTS + ("visitor",)),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }
@@ -1448,8 +1634,180 @@ def render_post(out):
                               "heightPt": round((top + 0.05) * 80, 1), "columnRadiusPt": round(POST_COL_R * 80, 1)})
 
 
+# ---------------------------------------------------------------- rev 10: bowl, litter tray, bag, catnip, puddle
+BOWL_SCALE, BOWL_TILT = 1.35, 14.0     # exactly the bowl drawn inside the "eat" animation, so they swap in place
+BOWL_EAT_X = 0.47                      # where that bowl sits in "eat": this far in front of her anchor
+
+
+def _render_bowl(out, name, full):
+    sc, cel, ink = _prop_scene()
+    bowl = mesh_obj("Bowl", Cat._bowl_geo, cel_mat("bowl", PAL["bowl"]), cel, None)
+    bowl.rotation_euler = (math.radians(BOWL_TILT), 0, 0)
+    bowl.scale = (BOWL_SCALE,) * 3
+    if full:
+        km = cel_mat("kibble", PAL["kibble"])
+        spots = [(-0.09 + 0.036 * i, 0.03 * ((i * 7) % 3 - 1), 0.075 + 0.012 * (i % 2)) for i in range(6)]
+        spots += [(-0.045, 0.0, 0.105), (0.0, -0.01, 0.112), (0.045, 0.01, 0.105)]         # heaped
+        for i, co in enumerate(spots):
+            k = sphere(f"Kib{i}", 0.032, km, cel, bowl, 12, 6)
+            k.location = co
+    sc.render.filepath = os.path.join(out, "props", f"{name}.png")
+    bpy.ops.render.render(write_still=True)
+    _write_meta(out, name, {"widthPt": round(0.175 * 2 * BOWL_SCALE * 80, 1),
+                            "eatOffsetPt": round(BOWL_EAT_X * 80, 1)})
+
+
+def render_bowl(out):
+    """Her food bowl, empty: the same bowl, size and tip as in the "eat" animation. props/bowl.json gives
+    widthPt and eatOffsetPt (stand her that far behind the bowl and the animation's bowl lands on it)."""
+    _render_bowl(out, "bowl", False)
+
+
+def render_bowlfull(out):
+    """The same bowl heaped with kibble (same framing as "bowl")."""
+    _render_bowl(out, "bowlfull", True)
+
+
+LITTER_W, LITTER_D, LITTER_H, LITTER_TILT = 0.55, 0.36, 0.12, 24.0
+
+
+def _render_litter(out, name, used):
+    sc, cel, ink = _prop_scene()
+    th = math.radians(LITTER_TILT)
+    w, d, h, t = LITTER_W, LITTER_D, LITTER_H, 0.03
+    sand_z = h * 0.72
+    root = empty("Litter", cel)
+    root.rotation_euler = (th, 0, 0)                      # tipped toward the camera to show the litter
+    root.location = (0, 0, d / 2 * math.sin(th))
+
+    def geo(bm):                                          # one mesh (a box with a sunken top), so the ink
+        bmesh.ops.create_cube(bm, size=1.0)               # only draws its outline and the rim
+        bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
+        bm.faces.ensure_lookup_table()
+        top = max(bm.faces, key=lambda fc: fc.calc_center_median().z)
+        res = bmesh.ops.inset_region(bm, faces=[top], thickness=t, depth=0.0)
+        bmesh.ops.translate(bm, vec=(0, 0, sand_z - h), verts=top.verts)
+        top.material_index = 1
+    tray = mesh_obj("LitTray", geo, cel_mat("litterTray", PAL["litterTray"]), cel, root, smooth=False)
+    tray.data.materials.append(cel_mat("litterSand", PAL["litterSand"]))
+    if used:
+        pm = cel_mat("lump", PAL["poop"])
+        for i, (x, y, r) in enumerate(((0.10, -0.03, 0.042), (-0.11, 0.04, 0.034))):
+            lump = sphere(f"Lump{i}", r, pm, cel, root, 16, 8)
+            lump.location = (x, y, sand_z + r * 0.5)
+            lump.scale = (1.25, 1.0, 0.8)
+    sc.render.filepath = os.path.join(out, "props", f"{name}.png")
+    bpy.ops.render.render(write_still=True)
+    _write_meta(out, name, {"widthPt": round(w * 80, 1),
+                            "heightPt": round((d * math.sin(th) + h * math.cos(th)) * 80, 1)})
+
+
+def render_litter(out):
+    """A small low litter tray with clean litter (unobtrusive: about 44 pt wide, 17 pt tall)."""
+    _render_litter(out, "litter", False)
+
+
+def render_litterused(out):
+    """The same tray with a couple of lumps in it (same framing as "litter")."""
+    _render_litter(out, "litterused", True)
+
+
+BAG_L, BAG_H, BAG_D, BAG_YAW = 1.00, 0.72, 0.50, -40.0       # lying on its side, mouth toward +X
+
+
+def _open_box(name, size, loc, mat, coll, parent, sag=0.0, flare=0.0):
+    """A box with its +X face missing (one mesh, so the ink draws outline and lip only). `sag` drops
+    the top edge of the mouth, `flare` widens the mouth a little: crumpled paper."""
+    def geo(bm):
+        bmesh.ops.create_cube(bm, size=1.0)
+        bm.faces.ensure_lookup_table()
+        face = max(bm.faces, key=lambda fc: fc.calc_center_median().x)
+        bmesh.ops.delete(bm, geom=[face], context="FACES_ONLY")
+        bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+        for v in bm.verts:
+            if v.co.x > 0:
+                v.co.y *= 1 + flare
+                if v.co.z > 0:
+                    v.co.z -= sag
+    o = mesh_obj(name, geo, mat, coll, parent, smooth=False)
+    o.location = loc
+    return o
+
+
+def render_bag(out):
+    """A brown paper grocery bag lying on its side, mouth open toward +X (turned toward the camera so
+    you see into it). Big enough for her to hide in. Writes props/bag.json: mouthPt (x from the anchor
+    to the middle of the mouth), heightPt, lengthPt."""
+    sc, cel, ink = _prop_scene(BOX_RES, BOX_ORTHO, BOX_CAM_Z)
+    yaw = math.radians(BAG_YAW)
+    root = empty("Bag", cel)
+    root.rotation_euler = (0, 0, yaw)
+    L, H, D = BAG_L, BAG_H, BAG_D
+    _open_box("BagOut", (L, D, H), (0, 0, H / 2), cel_mat("bag", PAL["bag"]), cel, root, sag=0.05, flare=0.06)
+    _open_box("BagIn", (L - 0.03, D - 0.03, H - 0.03), (0.012, 0, H / 2), cel_mat("bagIn", PAL["bagInside"]),
+              cel, root, sag=0.05, flare=0.06)
+    line = flat_mat("bagLine", PAL["line"])
+    y = -D / 2 - 0.006
+    # creases on the near side: the folded bottom of the bag, and one long wrinkle
+    curve("BagFold", [(-L / 2 + 0.12, y, 0.03), (-L / 2 + 0.12, y, H - 0.03)], INK_W * 0.6, line, ink, root, order=2)
+    curve("BagCrease", [(-L / 2 + 0.12, y, H * 0.48), (-0.02, y, H * 0.60), (L / 2 - 0.12, y - 0.01, H * 0.50)],
+          INK_W * 0.5, line, ink, root, order=3)
+    # a twine handle flopped out of the mouth, and a second wrinkle: it should read as a shopping bag
+    curve("BagHandle", [(L / 2 - 0.01, y, H * 0.64), (L / 2 + 0.13, y - 0.01, H * 0.70),
+                        (L / 2 + 0.15, y - 0.01, H * 0.34), (L / 2 - 0.01, y, H * 0.36)], INK_W * 0.7, line, ink, root,
+          order=3)
+    curve("BagCrease2", [(-0.10, y, H * 0.22), (0.12, y, H * 0.28), (L / 2 - 0.06, y - 0.01, H * 0.20)],
+          INK_W * 0.45, line, ink, root, order=3)
+    sc.render.filepath = os.path.join(out, "props", "bag.png")
+    bpy.ops.render.render(write_still=True)
+    ground_v = (0 - (BOX_CAM_Z - BOX_ORTHO / 2)) / BOX_ORTHO
+    _write_meta(out, "bag", {"frameSize": BOX_RES, "anchor": [0.5, round(ground_v, 4)],
+                             "mouthPt": round(L / 2 * math.cos(yaw) * 80, 1), "heightPt": round(H * 80, 1),
+                             "lengthPt": round((L * math.cos(yaw) + D * abs(math.sin(yaw))) * 80, 1)})
+
+
+def render_catnip(out):
+    """A small catnip toy: a little green stuffed fish with a stitched eye and a sprig of catnip."""
+    sc, cel, ink = _prop_scene()
+    m = cel_mat("catnipToy", PAL["catnipToy"])
+    leaf = cel_mat("catnipLeaf", PAL["catnipLeaf"])
+    line = flat_mat("cnLine", PAL["line"])
+    body = sphere("CNBody", 0.068, m, cel)
+    body.location = (0.015, 0, 0.058); body.scale = (1.35, 0.8, 0.82)
+    fin = cone("CNFin", 0.052, 0.075, m, cel)                         # tail fin: apex at the body
+    fin.location = (-0.135, 0, 0.058); fin.rotation_euler = (0, math.radians(90), 0); fin.scale = (1, 0.45, 1)
+    for i, (dx, dz) in enumerate(((0.010, 0.010), (0.010, -0.010))):  # a stitched "x" eye
+        curve(f"CNEye{i}", [(0.066 - dx, -0.06, 0.068 - dz), (0.066 + dx, -0.06, 0.068 + dz)], INK_W * 0.32, line,
+              ink, order=2)
+    curve("CNStem", [(0.0, -0.01, 0.10), (0.008, -0.01, 0.14), (0.02, -0.01, 0.175)], INK_W * 0.45, line, ink)
+    for i, (x, z, rot) in enumerate(((0.062, 0.168, -32), (-0.022, 0.178, 32))):       # two leaves, no outline
+        lf = sphere(f"CNLeaf{i}", 0.040, leaf, ink, None, 16, 8)
+        lf.location = (x, -0.012, z); lf.scale = (1.35, 0.5, 0.62); lf.rotation_euler = (0, math.radians(rot), 0)
+    sc.render.filepath = os.path.join(out, "props", "catnip.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def render_puddle(out):
+    """A small unpleasant puddle, flat on the floor (tipped toward the camera so it reads)."""
+    sc, cel, ink = _prop_scene()
+    m = cel_mat("puddle", PAL["vomit"])
+    th = math.radians(24)
+    root = empty("Puddle", cel)
+    root.rotation_euler = (th, 0, 0)
+    root.location = (0, 0, 0.09 * math.sin(th))
+    for i, (x, y, r, sx) in enumerate(((0.0, 0.0, 0.10, 1.45), (0.12, -0.045, 0.05, 1.3), (-0.13, 0.03, 0.04, 1.2))):
+        b = sphere(f"Pud{i}", r, m, cel, root, 24, 12)
+        b.location = (x, y, r * 0.17)
+        b.scale = (sx, 0.9, 0.17)
+    sc.render.filepath = os.path.join(out, "props", "puddle.png")
+    bpy.ops.render.render(write_still=True)
+
+
 PROPS = {"poop": render_props, "toy": render_toy, "pen": render_pen, "mug": render_mug, "box": render_box,
-         "ball": render_ball, "post": render_post}
+         "ball": render_ball, "post": render_post, "bowl": render_bowl, "bowlfull": render_bowlfull,
+         "litter": render_litter, "litterused": render_litterused, "bag": render_bag, "catnip": render_catnip,
+         "puddle": render_puddle}
 
 
 def main():

@@ -371,7 +371,7 @@ final class BrainTests: XCTestCase {
         XCTAssertEqual(out.position.y, screen.minY, accuracy: 0.5, "ends on the floor")
         XCTAssertTrue(log.contains { $0.anim == "mope" })
         // no climbing up; a long way down is climbed down (y only ever decreases while on the wall)
-        let wall = log.filter { $0.anim == "climb" }
+        let wall = log.filter { $0.anim == "climbdown" }          // backwards, looking over her shoulder
         XCTAssertFalse(wall.isEmpty, "climbs down rather than leaping 300+ pt")
         XCTAssertTrue(zip(wall, wall.dropFirst()).allSatisfy { $1.position.y <= $0.position.y + 0.01 })
         XCTAssertTrue(log.allSatisfy { $0.state == .sick })
@@ -430,7 +430,7 @@ final class BrainTests: XCTestCase {
         run(b, seconds: 1, world: world)
         b.welcomeBack(hungry: false, now: t0.addingTimeInterval(1))
         let (_, _, log) = run(b, seconds: 1, start: 1, world: world)
-        XCTAssertTrue(log.contains { $0.anim == "greet" })
+        XCTAssertTrue(log.contains { $0.anim == "tailup" }, "tail up, tip fluttering")
         XCTAssertTrue(log.contains { $0.events.contains(.greeted(hungry: false)) })
     }
 

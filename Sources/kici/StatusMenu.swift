@@ -14,6 +14,10 @@ final class StatusMenu: NSObject {
             ?? NSImage(systemSymbolName: "pawprint", accessibilityDescription: "kici")
         img?.isTemplate = true
         item.button?.image = img
+        // a stable name: macOS keeps the item's place in the menu bar across relaunches and rebuilds
+        // (otherwise each new build lands at the far left, which on a notched or crowded bar is hidden)
+        item.autosaveName = "com.scottstanley.kici.status"
+        item.isVisible = true
         item.button?.target = self
         item.button?.action = #selector(toggle(_:))
         popover.behavior = .transient
@@ -50,7 +54,11 @@ struct StatusView: View {
         let m = pet.metrics
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("kici").font(.headline)
+                Text(pet.activeCat).font(.headline)
+                Button { pet.openBrain() } label: { Image(systemName: "brain") }
+                    .buttonStyle(.borderless)
+                    .help("Her brain: how she has developed, and every dial")
+                Text("Age \(pet.mind.age)  ·  \(pet.economy.fish) fish").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Text(stateLabel(m)).font(.subheadline).foregroundStyle(.secondary)
             }
@@ -65,6 +73,13 @@ struct StatusView: View {
                 row("Favourite toy", pet.favouriteToy.map { PetController.toyNames[$0] ?? $0 } ?? "Not yet")
                 row("Favourite spot", pet.favouriteSpot ?? "Not yet")
                 row("Visitor", pet.friendshipLabel)
+                row("World", pet.clock.label)
+                if pet.playableCats.count > 1 {
+                    Picker("Playing as", selection: Binding(get: { pet.activeCat }, set: { pet.play(as: $0) })) {
+                        ForEach(pet.playableCats, id: \.self) { Text($0).tag($0) }
+                    }
+                    .help("Guests she's best friends with can be played: each starts as a kitten with her own nature")
+                }
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -116,7 +131,53 @@ struct StatusView: View {
                         .help("She bats it about. If it goes off the screen, it's gone")
                     Spacer()
                 }
+                HStack {
+                    Toggle("Shop", isOn: Binding(get: { pet.shopOpen }, set: { _ in pet.toggleShop() }))
+                        .toggleStyle(.button)
+                        .help("Junior's kiosk comes up from below. Click Junior and she runs down to the counter")
+                    if pet.economy.owns("bag") {
+                        Toggle("Bag", isOn: Binding(get: { pet.bagOn }, set: { _ in pet.toggleBag() }))
+                            .toggleStyle(.button)
+                    }
+                    if pet.economy.uses("catnip") > 0 {
+                        Button("Catnip (\(pet.economy.uses("catnip")))") { pet.giveCatnip() }
+                    }
+                    if pet.economy.uses("sunlamp") > 0 {
+                        Button("Sun lamp (\(pet.economy.uses("sunlamp")))") { pet.useSunLamp() }
+                    }
+                    Spacer()
+                }
+                HStack {
+                    ForEach(Economy.flavours, id: \.self) { f in
+                        if pet.economy.uses("treat_" + f) > 0 {
+                            Button("\(f.capitalized) (\(pet.economy.uses("treat_" + f)))") { pet.giveTreat(flavour: f) }
+                                .help(f == pet.economy.craving ? "The one she fancies today" : "")
+                        }
+                    }
+                    Spacer()
+                }
             }
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Appearance").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text("Opacity").frame(width: 62, alignment: .leading)
+                    Slider(value: Binding(get: { pet.look.opacity }, set: { pet.setLook(opacity: $0) }), in: 0.15...1)
+                }
+                HStack {
+                    Text("Outlines").frame(width: 62, alignment: .leading)
+                    Slider(value: Binding(get: { pet.look.outline }, set: { pet.setLook(outline: $0) }), in: 0...1)
+                }
+                HStack {
+                    Toggle("Inverted", isOn: Binding(get: { pet.look.inverted }, set: { pet.setLook(inverted: $0) }))
+                    Toggle("Fade near pointer", isOn: Binding(get: { pet.look.fadeNear }, set: { pet.setLook(fadeNear: $0) }))
+                        .help("Anything of hers fades right down while your pointer is close to it")
+                }
+                Toggle("Hide everything (⌃⌥H)", isOn: Binding(get: { pet.look.hidden }, set: { pet.setLook(hidden: $0) }))
+                    .help("She carries on unseen, and nothing of hers takes a click, until you switch it back")
+            }
+            .toggleStyle(.checkbox)
+            .controlSize(.small)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {

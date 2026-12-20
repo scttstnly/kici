@@ -23,6 +23,9 @@ public struct PetMetrics: Codable, Equatable, Sendable {
     /// well-spaced petting adds a lot, rapid clicking takes some away. (Was "affection" before v0.6.)
     public var engagement: Double = 0.5
     public var pendingPoop: Bool = false
+    /// Unscooped visits to her litter tray, and whether she has left a protest beside it.
+    public var litterCount = 0
+    public var protestPile = false
     public var petState: PetState = .roaming
 
     // bookkeeping
@@ -41,6 +44,7 @@ public struct PetMetrics: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case hunger, weightStatus, dailyMealsFed, engagement, pendingPoop, petState, poopDueAt, dayKey
+        case litterCount, protestPile
         case fullMealToday, halfMealToday, dietStreak, lastDietDayKey, napUntil, treatsToday
     }
 
@@ -58,6 +62,8 @@ public struct PetMetrics: Codable, Equatable, Sendable {
         pendingPoop = try c.decodeIfPresent(Bool.self, forKey: .pendingPoop) ?? d.pendingPoop
         petState = try c.decodeIfPresent(PetState.self, forKey: .petState) ?? d.petState
         poopDueAt = try c.decodeIfPresent(Date.self, forKey: .poopDueAt)
+        litterCount = try c.decodeIfPresent(Int.self, forKey: .litterCount) ?? 0
+        protestPile = try c.decodeIfPresent(Bool.self, forKey: .protestPile) ?? false
         dayKey = try c.decodeIfPresent(String.self, forKey: .dayKey) ?? d.dayKey
         fullMealToday = try c.decodeIfPresent(Bool.self, forKey: .fullMealToday) ?? false
         halfMealToday = try c.decodeIfPresent(Bool.self, forKey: .halfMealToday) ?? false
@@ -130,7 +136,8 @@ public struct PetRules: Sendable {
         m.engagement = clamp(m.engagement - dt * Self.engagementDecayPerSecond)
         if let due = m.poopDueAt, due <= now {
             m.poopDueAt = nil
-            if !m.pendingPoop { m.pendingPoop = true; ev.append(.poopAppeared) }
+            // (with a litter tray the app routes her there; `pendingPoop` then means "something to scoop")
+            m.pendingPoop = true; ev.append(.poopAppeared)
         }
         if m.weightStatus == .normal && m.hunger < Self.frailBelow {
             m.weightStatus = .frail
@@ -214,7 +221,10 @@ public struct PetRules: Sendable {
         return .fed(ev)
     }
 
-    public func clearPoop(_ m: inout PetMetrics) { m.pendingPoop = false }
+    public func clearPoop(_ m: inout PetMetrics) { m.pendingPoop = false; m.litterCount = 0; m.protestPile = false }
+
+    /// The tray is too dirty to use (she protests beside it instead). A fussier cat tolerates less.
+    public static func litterTooDirty(count: Int, finicky: Double) -> Bool { count >= (finicky >= 0.75 ? 1 : 2) }
 
     public func treatsLeft(_ m: PetMetrics) -> Int { max(0, Self.treatsPerDay - m.treatsToday) }
 

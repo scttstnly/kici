@@ -58,16 +58,49 @@ item. Completely silent: all feedback is visual.
 - **A life of her own.** Evening zoomies (tail puffed, flat out across windows, then a groom as if
   nothing happened); knocking a pen or mug off a window top while looking right at you (click it to
   save it); dreams while she naps (a thought bubble of something she met recently); a sunbeam that
-  crosses the floor with the time of day, where she likes to nap belly-up; a daily rhythm (lively at
-  dawn and dusk, sleepy late at night and early afternoon) with breakfast begging the first time you're
-  around in the morning; and a stray visitor cat that she hisses at at first and, visit by visit,
-  becomes friends with (headbumps, grooming together).
+  crosses the floor on sunny days, where she likes to nap belly-up; and breakfast begging the first time
+  you're around in the morning.
+- **Guest cats.** Twenty cats named for the cats in Barbara Holland's *Secrets of the Cat* (worth a read:
+  it's where most of kici's personality comes from). Caroline, Snipe and Sidney visit from the start; the
+  rest come once you buy their calling card in the shop. Each has a coat and look (solid, Siamese points,
+  tuxedo or tabby), a nature, and one habit from the book: Barney takes her spot just by staring,
+  Blueberry wolfs her dinner and brings it back up, Betsy points out a dirty litter tray, Monty limps
+  when it's time to leave, Boy only comes at night, Rupert is afraid of you, and so on. A first visit
+  only peeks from the edge of the screen; most quarrels with strangers fizzle out (a stare, a pointed
+  look away, a wash); friends headbump and groom each other. Get on well enough and kici picks up the
+  guest's habit; become best friends and you can play as that cat, starting as a kitten with its own
+  nature fixed from birth.
+- **Manners.** From the same book: she washes after a miss or a tumble as if nothing happened, gives up a
+  game she keeps failing at, is startled by a window that jumps, sulks with her back turned after you've
+  been away a long time (and forgives you with a long wash), huffs off when offended, only lets you pet
+  her so many times in a row, gets bored of a toy she's had too much of, gets up to mischief when you're
+  not looking (and gives you the innocent look when you come back), inspects and cheek-rubs new windows,
+  comes to fetch you when she's hungry and leads you to her bowl, opens one eye when called in her sleep,
+  watches television once (and never again), sleeps sprawled when it's hot, and climbs down backwards.
+- **The shop.** Junior's kiosk comes up from below the bottom of the screen and assembles itself; click
+  Junior behind the counter and kici runs down to it and the shop opens. You pay in fish, earned by
+  playing with her (a fish a minute), her first meal of the day, scooping, finished pomodoros, guest
+  visits and her growing up. For sale: flavoured treats (she fancies one each day), catnip, tray liners,
+  a sun lamp, a paper bag to hide in, and the guests' calling cards.
 - **More play.** A cardboard box (she hops in, peeks over the rim and ambushes passing mice and the
   vacuum), a feather wand (dangle it and she stands up to swat; hold it still and she grabs it), and
   fetch (drag the toy mouse and let go: she chases it, carries it back and drops it at your cursor),
   a ball (she bats it about and chases it; it rolls off windows and bounces, and if it goes off the
   screen it's lost and she goes to look for it), and a scratching post (furniture: drag it where you
   like; she uses it after naps and now and then, or when you click it).
+- **Her brain.** The brain icon in the menu opens a window showing how this kici has developed: trait
+  dials (patience, pride, mischief, how fast she comes when called...), what she has learned, and the
+  cats she knows. Everything is editable for testing. Her age is a number: how many of those entries
+  have developed. She is a kitten at first, then an adult, then a senior, each with its own look.
+- **Bowl and litter tray.** Props you drag where you want them. A meal waits in the bowl until she walks
+  over and eats; she won't eat if the bowl is too near the tray. She uses the tray and covers; if it's
+  too dirty she goes beside it, comes to fetch you, and won't purr until it's scooped.
+- **A world of her own.** Day or night and the weather (clear, cloudy, rain, storm, snow, heat) are the
+  game's, not the real clock's: a new random combination every two hours. A little window to the outside
+  comes up (assembling itself from below, like the shop) at the side of the screen nearest your window
+  whenever there's something to see: the world changing, or her wanting to look out at the rain. Night and bad weather are for sleeping,
+  guests come more often at night, a timid cat hides in a storm, and the sunbeam only appears on a sunny
+  day.
 - **Pomodoro.** Start / Stop / Reset and work / break lengths (45 / 15 minutes by default) in the menu.
   Work counts down silently. When it's up she runs off the side of the screen and her big head pops
   up from the bottom, in front of everything (45% of the screen wide), meowing for your attention.
@@ -80,6 +113,9 @@ item. Completely silent: all feedback is visual.
 - **Toggles.** Mice, birds, the vacuum, the visitor cat, zoomies, knocking things off, gifts, hide and
   seek and break reminders can each be switched
   off in the menu (remembered across launches), and each has a ▶ button to make it happen right now.
+- **Never in the way.** An Appearance section in the menu: overall opacity, outline strength, inverted
+  colours, fading right down whenever your pointer is near anything of hers, and Hide everything
+  (⌃⌥H), which leaves her carrying on unseen and click-through until you bring her back.
 - **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
   No Accessibility or Screen Recording permission needed (window bounds come from CGWindowList).
 
@@ -115,17 +151,17 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 - `Sources/KiciCore` (pure logic, unit-tested): `Metrics` (meals, weight, diet, hunger, poop, midnight
   reset), `Petting` (click rhythm), `Navigation` (surface map + route planner), `Brain` (state machine:
   routing, leaps, near-miss scrambles, riding + glare, hunting, idle repertoire, naps, sickness),
-  `Brain+Life` (zoomies, knocking things off, dreams, sunbeam, box, feather, fetch, ball, scratching post, rhythm, visitor reactions, wishes), `Mice`, `Birds`, `Vacuum`, `Visitor` (the directors for each), `Pomodoro`, `MetricsStore` (UserDefaults), `SpriteManifest`.
+  `Brain+Life` (zoomies, knocking things off, dreams, sunbeam, box, feather, fetch, ball, scratching post, rhythm, visitor reactions, wishes), `Brain+Care` (bowl, litter tray), `Brain+Manners` (the book's mannerisms), `Shop` (fish, the catalogue), `Guests` (the roster), `Mind` (traits, learned things, age), `WorldClock`, `Mice`, `Birds`, `Vacuum`, `Visitor` (the directors for each), `Pomodoro`, `MetricsStore` (UserDefaults), `SpriteManifest`.
 - `Sources/kici` (app): `PetController` (display-link render loop, 2 Hz window poll, 1 Hz metrics),
   `OverlayPanel` (borderless non-activating floating NSPanel; mouse ignored except over opaque sprite
-  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `LifeViews` (feather wand, sunbeam, thought bubble), `PomodoroViews` (big head, analog countdown), `StatusMenu` (NSStatusItem +
+  pixels), `WindowTracker`, `SpriteLibrary`, `Particles`, `PoopPanel`, `ToyButton` (floating put-away button), `LifeViews` (feather wand, sunbeam, thought bubble), `PomodoroViews` (big head, analog countdown), `BrainWindow` (her brain), `ShopViews` (the kiosk and the shop), `StatusMenu` (NSStatusItem +
   SwiftUI popover), `DebugProbe`.
 
 ## Debugging
 `open --env KICI_DEBUG_DIR=/tmp/kici build/kici.app` writes `/tmp/kici/state.jsonl` (2 Hz) and
 `snapshot.png` (the pet's own layers), and reads commands from `/tmp/kici/cmd`: `feed full|half`, `pet`,
 `scoop`, `snap`, `poopnow`, `bored`, `cursor X Y` / `cursor`, `hold X Y` / `release VX VY`, `gift`,
-`welcome [hungry]`, `engagement A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `vacuum`, `putaway` (the on-screen toy button), `set mice|birds|vacuum|visitor|zoomies|knock|gifts|hide|break on|off`, `feather on|off`, `box on|off`, `post on|off`, `scratch`, `toy`, `ball`, `throwball VX VY`, `throw VX VY`, `zoom`, `knick`, `save`, `visitor`, `friendship F`, `hour H` / `hour`, `breakfast`, `think THING`, `pomo start|stop|reset|work|her|timer|break`, `snapbutton`, `treat`, `call`,
+`welcome [hungry]`, `engagement A`, `mouse`, `bird`, `laser arm|click|on|off|away`, `brush on|off`, `vacuum`, `putaway` (the on-screen toy button), `set mice|birds|vacuum|visitor|zoomies|knock|gifts|hide|break on|off`, `feather on|off`, `box on|off`, `post on|off`, `scratch`, `toy`, `ball`, `throwball VX VY`, `throw VX VY`, `zoom`, `knick`, `save`, `visitor`, `friendship F`, `hour H` / `hour`, `breakfast`, `think THING`, `world day|night [WEATHER]` / `world roll`, `age N`, `trait ID V`, `litternow`, `bowlat X`, `trayat X`, `brain`, `window [SECONDS]`, `look opacity|outline V`, `look invert|fade|hide on|off`, `guest [NAME]`, `clickguest`, `friendship NAME F`, `playas NAME`, `testmode on|off`, `fish N`, `buy ID`, `unlockall [on|off]`, `shop [close]`, `clickkeeper`, `bag on|off`, `catnip`, `tv`, `grudge [MIN]`, `forgive`, `huff`, `mischief`, `caught`, `packing`, `newplace`, `mess`, `pomo start|stop|reset|work|her|timer|break`, `snapbutton`, `treat`, `call`,
 `hide [edge]`, `break`, `tap` (a click on her), `banner X Y W H` / `banner`. Probe runs use a separate save
 (`com.scottstanley.kici.debug`), so the real pet is untouched. Reset the real pet with
 `defaults delete com.scottstanley.kici`.
@@ -134,6 +170,7 @@ blender -b -P art/icon_render.py -- build/icon_art.png && python3 art/make_icon.
 - **Code** (`Sources/`, `Tests/`, `scripts/`, `Support/Info.plist`, `Package.swift`,
   `art/pack_sheets.py`, `art/make_icon.py`): MIT, see [LICENSE](LICENSE).
 - **The kici character and art** (`Resources/Sprites/`, `art/kici_render.py`, `art/palette.json`,
-  `art/icon_render.py`, `art/mouse_render.py`, `art/bird_render.py`, `art/vacuum_render.py`, `Support/AppIcon.*`): all rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
+  `art/icon_render.py`, `art/mouse_render.py`, `art/bird_render.py`, `art/vacuum_render.py`, `art/age_render.py`,
+  `art/big_render.py`, `art/shop_render.py`, `art/guest_render.py`, `Support/AppIcon.*`): all rights reserved, see [ART-LICENSE.md](ART-LICENSE.md).
 - **Bundled Blender agent skills** (`.claude/skills/`) by [arjun988](https://github.com/arjun988), MIT,
   see [.claude/skills/LICENSE](.claude/skills/LICENSE).

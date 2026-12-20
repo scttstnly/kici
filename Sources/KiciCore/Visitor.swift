@@ -1,36 +1,75 @@
 import Foundation
 import CoreGraphics
 
-/// What the renderer draws for the visitor cat (kici's own strips, variant "visitor").
+/// What the renderer draws for a guest cat (kici's own strips in the "visitor" variant, recoloured to
+/// the guest's coat).
 public struct VisitorOutput: Equatable, Sendable {
     public var position: CGPoint
     public var facingRight: Bool
     public var anim: String
     public var animRate: Double
+    public var name: String
 }
 
-/// What kici knows about it.
+/// What kici knows about the guest.
 public struct VisitorInfo: Equatable, Sendable {
+    /// How the guest is carrying itself toward her right now.
+    public enum Demeanour: String, Sendable {
+        case neutral       // the usual: how she reacts depends on how well they know each other
+        case aloof         // not here for her (studying you, afraid of you, waiting at the edge)
+        case staring       // the sultan's stare: give up your spot
+        case bully         // coming for her: get up high
+        case hostile       // holds her ground and hisses: keep away
+        case bluster       // all noise, no danger
+    }
     public var id: Int
+    public var name: String
     public var x: CGFloat
     public var facingRight: Bool
     /// Stopped (sitting, grooming, greeting) rather than walking.
     public var settled: Bool
     public var leaving: Bool
-    public init(id: Int, x: CGFloat, facingRight: Bool, settled: Bool, leaving: Bool) {
-        self.id = id; self.x = x; self.facingRight = facingRight; self.settled = settled; self.leaving = leaving
+    public var demeanour: Demeanour
+    public init(id: Int, name: String = "Stray", x: CGFloat, facingRight: Bool, settled: Bool, leaving: Bool,
+                demeanour: Demeanour = .neutral) {
+        self.id = id; self.name = name; self.x = x; self.facingRight = facingRight; self.settled = settled
+        self.leaving = leaving; self.demeanour = demeanour
     }
 }
 
 public enum VisitorEvent: Equatable, Sendable {
     case arrived(id: Int)
     case left(id: Int, metKici: Bool, hissedAt: Bool)
+    case ateBowl                         // the wolfer finished what was in kici's bowl
+    case vomited(at: CGPoint)            // ... and brought it back up
+    case tattled                         // pointed out the dirty litter tray
+    case broughtFish(Int)
+    case leftGift(at: CGPoint)
+    case birdTagsAlong
+    case mouseTagsAlong
+    case caughtFaking                    // you clicked the limper
+    case letIn                           // you clicked the cat waiting at the edge
+    case petted
 }
 
-/// A stray that wanders along the bottom of the screen now and then. It stops partway, sits and grooms,
-/// then carries on out the far side. How it treats kici depends on their friendship (0...1, kept by the
-/// app): a stranger hisses back and bolts if she hisses; an acquaintance slow-blinks; a friend headbumps
-/// and grooms with her.
+/// What the guest can see of the world.
+public struct GuestWorld: Sendable {
+    public var screen: CGRect
+    public var kici: CGPoint = .zero
+    public var kiciOnFloor = true
+    public var kiciAnim = ""
+    public var cursor: CGPoint?
+    public var bowl: CGFloat?
+    public var bowlFull = false
+    public var tray: CGFloat?
+    public var trayDirty = false
+    public var friendship: Double = 0
+    public init(screen: CGRect) { self.screen = screen }
+}
+
+/// A guest cat wanders in along the bottom of the screen, stops, does what that cat does, and carries on
+/// out the far side. How it treats kici depends on their friendship (0...1, kept by the app) and on who
+/// it is (see GuestCat).
 public final class VisitorDirector {
     public struct Tuning: Sendable {
         public var spawnEvery: ClosedRange<Double> = 1800...5400
@@ -44,64 +83,127 @@ public final class VisitorDirector {
 
     struct Cat {
         let id: Int
+        let guest: GuestCat
         var x: CGFloat
         var dir: CGFloat
-        let stopX: CGFloat
+        var stopX: CGFloat
         let exitX: CGFloat
         let entryX: CGFloat
         var phase: Phase = .walkIn
         var settleUntil = Date.distantFuture
+        var settledAt = Date.distantPast
         var anim = "run"
         var poseUntil = Date.distantPast
         var met = false
         var hissedAt = false
+        // quirk state
+        var step = 0
+        var stepUntil = Date.distantPast
+        var announced = false
+        var clicked = false
+        var limpUntil: Date?
+        var ignoredSince: Date?
     }
 
     public var tuning = Tuning()
     private var cat: Cat?
     private var nextID = 1
     private var nextSpawnAt: Date?
-    private var forceSpawn = false
+    private var pending: GuestCat?
+    private var pendingFriendship: Double?      // how well she knows whoever is about to come in
+    private var clickPending = false
     private let random: (ClosedRange<Double>) -> Double
+
+    public static let stray = GuestCat(name: "Stray", coat: ["#CDD2DC", "#9EA6B6"], blurb: "", quirk: .plain,
+                                       dominance: 0.5, warmth: 1, starter: true, price: 0)
 
     public init(random: @escaping (ClosedRange<Double>) -> Double = { Double.random(in: $0) }) {
         self.random = random
     }
 
-    public func spawnSoon() { forceSpawn = true }
+    /// Bring this guest in now (or a plain stray).
+    public func spawnSoon(_ guest: GuestCat? = nil, friendship: Double? = nil) {
+        pending = guest ?? VisitorDirector.stray
+        pendingFriendship = friendship
+    }
     public var isOut: Bool { cat != nil }
+    public var currentGuest: GuestCat? { cat?.guest }
+    /// Time for the next one on the schedule? The app answers by calling spawnSoon with whoever it picks.
+    public func due(now: Date, enabled: Bool) -> Bool {
+        if nextSpawnAt == nil { nextSpawnAt = now.addingTimeInterval(random(tuning.spawnEvery)) }
+        guard enabled, cat == nil, pending == nil, now >= nextSpawnAt! else { return false }
+        nextSpawnAt = now.addingTimeInterval(random(tuning.spawnEvery))
+        return true
+    }
+    /// You clicked the guest.
+    public func clicked() { clickPending = true }
 
-    /// kici: where she is, whether she's on the floor, and the anim she's playing (hiss / headbump / ...).
+    /// The original single-visitor call (kept for the simple cases and the tests).
     public func update(dt rawDT: Double, now: Date, screen: CGRect, kici: CGPoint, kiciOnFloor: Bool,
                        kiciAnim: String, friendship: Double, enabled: Bool = true)
         -> (draw: VisitorOutput?, info: VisitorInfo?, events: [VisitorEvent]) {
+        if due(now: now, enabled: enabled) { spawnSoon() }
+        var w = GuestWorld(screen: screen)
+        w.kici = kici; w.kiciOnFloor = kiciOnFloor; w.kiciAnim = kiciAnim; w.friendship = friendship
+        return update(dt: rawDT, now: now, world: w)
+    }
+
+    public func update(dt rawDT: Double, now: Date, world w: GuestWorld)
+        -> (draw: VisitorOutput?, info: VisitorInfo?, events: [VisitorEvent]) {
         let dt = CGFloat(rawDT < 0 ? 0 : min(rawDT, 0.1))
+        let screen = w.screen
         var events: [VisitorEvent] = []
-        if nextSpawnAt == nil { nextSpawnAt = now.addingTimeInterval(random(tuning.spawnEvery)) }
-        if cat == nil, forceSpawn || (enabled && now >= nextSpawnAt!) {
-            forceSpawn = false
-            nextSpawnAt = now.addingTimeInterval(random(tuning.spawnEvery))
+        if cat == nil, let g = pending {
+            pending = nil
             let fromLeft = random(0...1) < 0.5
-            let f = CGFloat(random(0.3...0.7))
             let entry = fromLeft ? screen.minX - 60 : screen.maxX + 60
             let exit = fromLeft ? screen.maxX + 60 : screen.minX - 60
-            cat = Cat(id: nextID, x: entry, dir: fromLeft ? 1 : -1,
-                      stopX: fromLeft ? screen.minX + screen.width * f : screen.maxX - screen.width * f,
-                      exitX: exit, entryX: entry)
+            func inward(_ pt: CGFloat) -> CGFloat { fromLeft ? screen.minX + pt : screen.maxX - pt }
+            var stop = inward(screen.width * CGFloat(random(0.3...0.7)))
+            // a first visit (or a humble cat) only gets as far as the edge; a waiter waits there
+            let known = pendingFriendship ?? w.friendship
+            pendingFriendship = nil
+            let shy = known <= 0 && g.dominance < 0.8 && g.quirk != .plain
+            if g.quirk == .humble { stop = inward(90 + 320 * CGFloat(known)) }
+            else if g.quirk == .waiter || shy { stop = inward(90) }
+            cat = Cat(id: nextID, guest: g, x: entry, dir: fromLeft ? 1 : -1, stopX: stop, exitX: exit, entryX: entry)
             nextID += 1
         }
-        guard var c = cat else { return (nil, nil, events) }
-        let dk = kici.x - c.x
-        let near = kiciOnFloor && abs(dk) < 320
+        guard var c = cat else { clickPending = false; return (nil, nil, events) }
+        let g = c.guest
+        let f = w.friendship
+        let dk = w.kici.x - c.x
+        let near = w.kiciOnFloor && abs(dk) < 320
         if near { c.met = true }
         var rate = 1.0
+        var demeanour = VisitorInfo.Demeanour.neutral
 
-        // she hissed at it: a stranger hisses back, then bolts the way it came
-        if near && kiciAnim == "hiss" && friendship < 0.3 && c.phase != .flee {
+        // a click on the guest
+        if clickPending {
+            clickPending = false
+            c.clicked = true
+            switch g.quirk {
+            case .fakeLimp where c.limpUntil != nil: c.limpUntil = nil; events.append(.caughtFaking)
+            case .waiter where c.step == 0:
+                c.step = 1; c.phase = .walkIn
+                c.stopX = screen.minX + screen.width * CGFloat(random(0.35...0.65))
+                events.append(.letIn)
+            default: events.append(.petted)
+            }
+        }
+
+        // she hissed at it: a stranger hisses back, then bolts the way it came (the bold ones don't)
+        if near && w.kiciAnim == "hiss" && f < 0.3 && c.phase != .flee && g.dominance < 0.8 {
             c.hissedAt = true
             c.phase = .flee
             c.dir = dk > 0 ? -1 : 1
             c.anim = "hiss"; c.poseUntil = now.addingTimeInterval(1.2)
+        }
+        // the feral one is afraid of YOU
+        if g.quirk == .feral, c.phase != .flee, let cur = w.cursor, abs(cur.x - c.x) < 200, cur.y < screen.minY + 260 {
+            c.phase = .flee
+            c.dir = cur.x > c.x ? -1 : 1
+            c.poseUntil = now
         }
 
         switch c.phase {
@@ -110,38 +212,37 @@ public final class VisitorDirector {
             step(&c, to: c.stopX, speed: tuning.walkSpeed, dt: dt)
             if abs(c.x - c.stopX) < 1 {
                 c.phase = .settle
-                c.settleUntil = now.addingTimeInterval(random(tuning.stay))
-                events.append(.arrived(id: c.id))
+                c.settledAt = now
+                c.settleUntil = now.addingTimeInterval(random(tuning.stay) * (g.quirk == .feral ? 0.4 : 1))
+                if !c.announced {
+                    c.announced = true
+                    events.append(.arrived(id: c.id))
+                    switch g.quirk {
+                    case .bringer: events.append(.broughtFish(3 + Int(5 * f)))
+                    case .birdFather: events.append(.birdTagsAlong)
+                    case .mouseFriend: events.append(.mouseTagsAlong)
+                    case .giftBringer: events.append(.leftGift(at: CGPoint(x: c.x + c.dir * 34, y: screen.minY)))
+                    default: break
+                    }
+                }
             }
         case .settle:
             if near { c.dir = dk > 0 ? 1 : -1 }
-            if near && abs(dk) < 70 && friendship >= 0.7 && kiciAnim == "headbump" && c.anim != "headbump" {
-                c.poseUntil = now                                      // she's bumping: bump back right away
-            }
-            if now >= c.poseUntil {
-                // what it does while it hangs about depends on how well they know each other
-                let close = near && abs(dk) < 70
-                if close && friendship >= 0.7 && kiciAnim == "headbump" {
-                    c.anim = "headbump"; c.poseUntil = now.addingTimeInterval(2.0)
-                } else if close && friendship >= 0.7 {
-                    c.anim = "groom"; c.poseUntil = now.addingTimeInterval(3.0)
-                } else if near && friendship >= 0.3 && abs(dk) < 200 {
-                    c.anim = random(0...1) < 0.5 ? "slowblink" : "sit"; c.poseUntil = now.addingTimeInterval(2.0)
-                } else if near && friendship < 0.3 {
-                    c.anim = "sit"; c.poseUntil = now.addingTimeInterval(1.0)          // wary
-                } else {
-                    let r = random(0...1)
-                    c.anim = r < 0.45 ? "groom" : r < 0.8 ? "sit" : "rest"
-                    c.poseUntil = now.addingTimeInterval(random(2.5...5))
-                }
-            }
-            if now >= c.settleUntil {
+            demeanour = quirk(&c, w: w, now: now, dt: dt, events: &events)
+            if now >= c.settleUntil && demeanour != .staring {
                 c.phase = .walkOut
                 c.dir = c.exitX > c.x ? 1 : -1
+                if g.quirk == .fakeLimp && !c.clicked { c.limpUntil = now.addingTimeInterval(12) }
             }
         case .walkOut:
-            c.anim = "run"; rate = 0.35
-            step(&c, to: c.exitX, speed: tuning.walkSpeed, dt: dt)
+            if let l = c.limpUntil, now < l {
+                c.anim = "dragtail"; rate = 0.6                      // oh, my leg
+                step(&c, to: c.exitX, speed: 24, dt: dt)
+            } else {
+                c.limpUntil = nil
+                c.anim = "run"; rate = 0.35
+                step(&c, to: c.exitX, speed: tuning.walkSpeed, dt: dt)
+            }
         case .flee:
             if now >= c.poseUntil {
                 c.anim = "run"; rate = 1.6
@@ -157,10 +258,137 @@ public final class VisitorDirector {
         }
         cat = c
         let draw = VisitorOutput(position: CGPoint(x: c.x, y: screen.minY), facingRight: c.dir > 0, anim: c.anim,
-                                 animRate: rate)
-        let info = VisitorInfo(id: c.id, x: c.x, facingRight: c.dir > 0, settled: c.phase == .settle,
-                               leaving: c.phase == .walkOut || c.phase == .flee)
+                                 animRate: rate, name: g.name)
+        let info = VisitorInfo(id: c.id, name: g.name, x: c.x, facingRight: c.dir > 0, settled: c.phase == .settle,
+                               leaving: out, demeanour: demeanour)
         return (draw, info, events)
+    }
+
+    /// What this particular cat does while it's here. Returns how it's carrying itself toward kici.
+    private func quirk(_ c: inout Cat, w: GuestWorld, now: Date, dt: CGFloat, events: inout [VisitorEvent])
+        -> VisitorInfo.Demeanour {
+        let g = c.guest, f = w.friendship, screen = w.screen
+        let dk = w.kici.x - c.x
+        let near = w.kiciOnFloor && abs(dk) < 320
+        func hold(_ anim: String, _ seconds: Double) { c.anim = anim; c.poseUntil = now.addingTimeInterval(seconds) }
+        func walk(to x: CGFloat, speed: CGFloat? = nil) -> Bool {             // true once there
+            let tx = min(max(x, screen.minX + 40), screen.maxX - 40)
+            if abs(tx - c.x) < 2 { return true }
+            c.anim = "run"
+            step(&c, to: tx, speed: speed ?? tuning.walkSpeed, dt: dt)
+            return false
+        }
+        switch g.quirk {
+        case .wolfer:
+            // straight to her bowl; if there's dinner in it, it's gone, and then it's back
+            if let b = w.bowl, c.step < 4 {
+                switch c.step {
+                case 0: if walk(to: b - 38 * (c.x <= b ? 1 : -1) * 1, speed: 150) { c.dir = b >= c.x ? 1 : -1; c.step = w.bowlFull ? 1 : 4
+                                                                                   c.stepUntil = now.addingTimeInterval(3) }
+                case 1: c.anim = "eat"; if now >= c.stepUntil { events.append(.ateBowl); c.step = 2 }
+                case 2: if walk(to: b + (b < screen.midX ? 90 : -90), speed: 60) { c.step = 3; c.stepUntil = now.addingTimeInterval(1.4) }
+                default:
+                    c.anim = "hiss"                                             // the retch
+                    if now >= c.stepUntil {
+                        events.append(.vomited(at: CGPoint(x: c.x + c.dir * 30, y: screen.minY)))
+                        c.step = 4
+                    }
+                }
+                return .aloof
+            }
+        case .secretary:
+            // dinner is waiting and she hasn't eaten: go and stand by the bowl looking at her
+            if w.bowlFull, let b = w.bowl {
+                if walk(to: b + (b < screen.midX ? 70 : -70)) { c.dir = dk > 0 ? 1 : -1; c.anim = "stare" }
+                return .neutral
+            }
+        case .supervisor:
+            if let b = w.bowl {
+                if walk(to: b + (b < screen.midX ? 80 : -80)) {
+                    c.dir = b >= c.x ? 1 : -1
+                    // a meal that sits there too long gets you a look
+                    if w.bowlFull && now.timeIntervalSince(c.settledAt) > 8, let cur = w.cursor { c.dir = cur.x >= c.x ? 1 : -1; c.anim = "glare" }
+                    else { c.anim = "wrapsit" }
+                }
+                return .neutral
+            }
+        case .tattler:
+            if w.trayDirty, let t = w.tray {
+                if walk(to: t + (t < screen.midX ? 60 : -60)) {
+                    if let cur = w.cursor { c.dir = cur.x >= c.x ? 1 : -1 }
+                    c.anim = "pawlift"
+                    if c.step == 0 { c.step = 1; events.append(.tattled) }
+                }
+                return .aloof
+            }
+        case .sultan:
+            // walks up and looks at her until she gives up her spot (or outstares him)
+            if c.step == 0 {
+                if walk(to: w.kici.x + (c.x < w.kici.x ? -70 : 70)) { c.step = 1; c.stepUntil = now.addingTimeInterval(6) }
+                return .neutral
+            }
+            if c.step == 1 {
+                c.dir = dk > 0 ? 1 : -1; c.anim = "stare"
+                if abs(dk) > 220 || now >= c.stepUntil { c.step = 2 }
+                return .staring
+            }
+        case .windowWatcher:
+            if let cur = w.cursor {
+                if walk(to: cur.x + (c.x < cur.x ? -80 : 80)) { c.dir = cur.x >= c.x ? 1 : -1; c.anim = "wrapsit" }
+                return f >= 0.7 ? .neutral : .aloof
+            }
+        case .nightVisitor:
+            // ignored for twenty seconds: turns his back
+            if near { c.ignoredSince = nil } else if c.ignoredSince == nil { c.ignoredSince = now }
+            if let i = c.ignoredSince, now.timeIntervalSince(i) > 20 { c.anim = "sitback"; return .aloof }
+        case .wallStarer:
+            // stares at one spot ... and then lets it have it
+            if now >= c.poseUntil {
+                if c.step % 2 == 0 { hold("stare", 4) } else { hold("bat", 0.7) }
+                c.step += 1
+            }
+            if f < 0.7 || !near { return .neutral }
+        case .hugger:
+            if f < 0.3 { if near { c.dir = dk > 0 ? 1 : -1; c.anim = "hiss" } else { c.anim = "sit" }; return .bluster }
+            if f >= 0.7, w.kiciOnFloor {
+                if walk(to: w.kici.x + (c.x < w.kici.x ? -40 : 40), speed: 160) { c.dir = dk > 0 ? 1 : -1; c.anim = "headbump" }
+                return .neutral
+            }
+        case .reformed:
+            // until she knows him, he comes for her
+            if f < 0.3 {
+                if w.kiciOnFloor { _ = walk(to: w.kici.x, speed: 170) } else { c.dir = dk > 0 ? 1 : -1; c.anim = "glare" }
+                return .bully
+            }
+        case .queen:
+            if f < 0.7 {
+                if near && abs(dk) < 190 { c.dir = dk > 0 ? 1 : -1; c.anim = "hiss" } else if now >= c.poseUntil { hold("wrapsit", 3) }
+                return .hostile
+            }
+        case .waiter:
+            if c.step == 0 { c.dir = screen.midX > c.x ? 1 : -1; c.anim = "sit"; return .aloof }      // waiting to be let in
+        case .feral:
+            if now >= c.poseUntil { hold(random(0...1) < 0.5 ? "lookaround" : "crouch", 2) }
+            return .aloof
+        default: break
+        }
+
+        // the usual: what it does while it hangs about depends on how well they know each other
+        let close = near && abs(dk) < 70
+        if close && f >= 0.7 && w.kiciAnim == "headbump" && c.anim != "headbump" { c.poseUntil = now }
+        // a quarrel fizzling out: she looked away, so does it
+        if near && f < 0.3 && w.kiciAnim == "lookaway" && c.anim != "lookaway" { hold("lookaway", 2.4); return .neutral }
+        if now >= c.poseUntil {
+            if close && f >= 0.7 && w.kiciAnim == "headbump" { hold("headbump", 2.0) }
+            else if close && f >= 0.7 { hold("groom", 3.0) }
+            else if near && f >= 0.3 && abs(dk) < 200 { hold(random(0...1) < 0.5 ? "slowblink" : "sit", 2.0) }
+            else if near && f < 0.3 { hold("sit", 1.0) }                         // wary
+            else {
+                let r = random(0...1)
+                hold(r < 0.45 ? "groom" : r < 0.8 ? "sit" : "rest", random(2.5...5))
+            }
+        }
+        return .neutral
     }
 
     private func step(_ c: inout Cat, to x: CGFloat, speed: CGFloat, dt: CGFloat) {

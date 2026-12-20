@@ -1,4 +1,5 @@
 import AppKit
+import simd
 import QuartzCore
 
 /// Borderless, transparent, non-activating floating panel. It never takes focus; clicks reach it only
@@ -22,6 +23,11 @@ final class OverlayPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+    /// While everything is hidden, nothing of hers takes a click.
+    override var ignoresMouseEvents: Bool {
+        get { super.ignoresMouseEvents }
+        set { super.ignoresMouseEvents = newValue || Appearance.shared.hidden }
+    }
 }
 
 /// Layer-hosting view: anchorLayer sits at the pet's anchor point (squash/shake pivot there);
@@ -101,4 +107,54 @@ final class PetView: NSView {
         onDragEnd?(v)
     }
     override func rightMouseDown(with event: NSEvent) {}
+}
+
+/// How everything kici puts on the screen looks: so the art never gets in the way of your work.
+/// (Saved in the app's settings; the menu's Appearance section edits it.)
+final class Appearance {
+    static let shared = Appearance()
+    /// 0.15...1: how opaque her, the guests, the props and the kiosk are.
+    var opacity: Double = 1
+    /// 0...1: how strong the ink outlines are (1 = as drawn; lower fades them out).
+    var outline: Double = 1
+    /// Inverted colours.
+    var inverted = false
+    /// Fade anything of hers right down while the pointer is near it.
+    var fadeNearPointer = false
+    /// Everything hidden and click-through (she carries on, unseen).
+    var hidden = false
+
+    /// The pixel adjustments the sprites need right now (nil: none).
+    var pixelFilter: ((UnsafeMutablePointer<UInt8>, Int) -> Void)? {
+        let k = Float(1 - max(0, min(1, outline)))
+        let inv = inverted
+        guard k > 0.001 || inv else { return nil }
+        return { px, count in
+            let ink = SIMD3<Float>(58, 35, 24), light = SIMD3<Float>(236, 226, 214)
+            for i in 0..<count {
+                let o = i * 4
+                let a = Float(px[o + 3])
+                if a < 4 { continue }
+                var p = SIMD3(Float(px[o]), Float(px[o + 1]), Float(px[o + 2])) * (255 / a)
+                if k > 0 {
+                    // how much of this pixel is ink (the outline, and its antialiased edges)
+                    let w = max(0, 1 - simd_length(p - ink) / 120)
+                    p += (light - ink) * (w * k)
+                }
+                if inv { p = SIMD3(repeating: 255) - p }
+                let q = simd_clamp(p, SIMD3(repeating: 0), SIMD3(repeating: 255)) * (a / 255)
+                px[o] = UInt8(q.x); px[o + 1] = UInt8(q.y); px[o + 2] = UInt8(q.z)
+            }
+        }
+    }
+
+    /// Apply opacity, fading and hiding to every overlay panel. `focus`: panels to treat as "hers" for fading.
+    func apply(mouse: CGPoint) {
+        for case let p as OverlayPanel in NSApp.windows where p.isVisible {
+            var a = hidden ? 0 : opacity
+            if fadeNearPointer && !hidden && p.frame.insetBy(dx: -40, dy: -40).contains(mouse) { a *= 0.22 }
+            if abs(p.alphaValue - a) > 0.01 { p.alphaValue = a }
+            if hidden && !p.ignoresMouseEvents { p.ignoresMouseEvents = true }
+        }
+    }
 }

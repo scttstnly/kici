@@ -17,6 +17,18 @@ public struct SpriteManifest: Codable, Sendable {
         /// Props that she sits in (the box): height of the front rim above the ground, in points.
         public var rimPt: Double?
     }
+    /// The shop kiosk: separate piece images that share one frame, listed back to front ("keeper" marks
+    /// where the shopkeeper goes), and where the counter top is.
+    public struct Kiosk: Codable, Sendable {
+        public var frameSize: Int
+        public var anchor: [Double]
+        public var layers: [String]
+        public var counterTopPt: Double
+        public var widthPt: Double
+        public var heightPt: Double
+        public var keeperXPt: Double
+    }
+    public var kiosk: Kiosk?
     public var frameSize: Int      // px
     public var scale: Double       // px per pt
     public var fps: Double

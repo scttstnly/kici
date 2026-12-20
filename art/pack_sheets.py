@@ -3,10 +3,15 @@
 
 usage: art/pack_sheets.py [RENDERS_DIR] [OUT_DIR]
 defaults: $KICI_RENDERS (or build/renders)  ->  Resources/Sprites
-Anchors are derived from the render camera in kici_render.py (ground line) and measured for climb
-(wall line = right-most opaque column across the strip). Strip names are <anim>_<variant> (variants
-include "visitor", the stray cat); mouse_/bird_/vacuum_ strips use the small-critter camera.
-Props: poop, toy, pen, mug, box (box carries frameSize, anchor and rimPt from props/box.json).
+Anchors are derived from the render camera in kici_render.py (ground line) and measured for climb and
+climbdown (wall line = right-most opaque column across the strip). Strip names are <anim>_<variant>
+(variants include "visitor", the stray cat); mouse_/bird_/vacuum_ strips use the small-critter camera.
+keeper_ strips (the shopkeeper, shop_render.py) rest on the frame's bottom edge: anchor [0.5, 0].
+Props: every PNG in RENDERS/props is packed. A prop with props/<name>.json gets those fields merged into
+its manifest entry (box: frameSize, anchor, rimPt; bag: frameSize, anchor, mouthPt, heightPt, lengthPt;
+bowl/bowlfull: widthPt, eatOffsetPt; litter/litterused: widthPt, heightPt; kiosk pieces: frameSize,
+anchor; ...). A props/<name>.json with no PNG of its own (kiosk.json: the kiosk set's layer order and
+measurements) is copied into the manifest as a top-level key of that name.
 """
 import json, os, re, shutil, sys
 from PIL import Image
@@ -44,11 +49,11 @@ for name in sorted(os.listdir(SRC)):
         strip.paste(im, (i * fs, 0))
     anim = name.split("_")[0]
     extra = {} if fs == RES else {"frameSize": fs}
-    if anim in ("bigmeow", "bigidle"):
-        anchor = [0.5, 0.0]                      # big_render.py: paws on the frame's bottom edge
+    if anim in ("bigmeow", "bigidle", "keeper"):
+        anchor = [0.5, 0.0]                      # big_render.py / shop_render.py: paws on the frame's bottom edge
     elif anim in ("mouse", "bird", "vacuum"):
         anchor = [0.5, round((0 - (0.30 - 0.8 / 2)) / 0.8, 4)]   # mouse camera: ortho 0.8 centred at z 0.30
-    elif anim == "climb":
+    elif anim in ("climb", "climbdown"):
         right = 0
         for im in ims:
             bbox = im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
@@ -79,18 +84,23 @@ for name in sorted(os.listdir(SRC)):
 # a prop with its own camera (box, ball, post) writes props/<name>.json with frameSize/anchor and extras
 # (rimPt; radiusPt; heightPt, columnRadiusPt).
 PROP_ANCHOR_X = {"toy": 0.5 + 0.06 / 0.8}                # toy camera is offset 0.06 left
-for prop in ("poop", "toy", "pen", "mug", "box", "ball", "post"):
-    src = os.path.join(SRC, "props", f"{prop}.png")
-    if not os.path.exists(src):
-        continue
-    Image.open(src).save(os.path.join(OUT, f"{prop}.png"), optimize=True)
+PROP_DIR = os.path.join(SRC, "props")
+names = sorted(os.listdir(PROP_DIR)) if os.path.isdir(PROP_DIR) else []
+pngs = {f[:-4] for f in names if f.endswith(".png")}
+for prop in sorted(pngs):
+    Image.open(os.path.join(PROP_DIR, f"{prop}.png")).save(os.path.join(OUT, f"{prop}.png"), optimize=True)
     entry = {"file": f"{prop}.png", "frames": 1, "cols": 1, "loop": False,
              "anchor": [round(PROP_ANCHOR_X.get(prop, 0.5), 4), round(PROP_GROUND_V, 4)]}
-    meta = os.path.join(SRC, "props", f"{prop}.json")
+    meta = os.path.join(PROP_DIR, f"{prop}.json")
     if os.path.exists(meta):
         entry.update(json.load(open(meta)))
     manifest["props"][prop] = entry
     print(f"prop {prop}: {entry}")
+# a json with no picture of its own describes a set of props (kiosk.json)
+for f in names:
+    if f.endswith(".json") and f[:-5] not in pngs:
+        manifest[f[:-5]] = json.load(open(os.path.join(PROP_DIR, f)))
+        print(f"set {f[:-5]}: {manifest[f[:-5]]}")
 
 json.dump(manifest, open(os.path.join(OUT, "sprites.json"), "w"), indent=1, sort_keys=True)
 shutil.copy(os.path.join(HERE, "palette.json"), os.path.join(OUT, "palette.json"))

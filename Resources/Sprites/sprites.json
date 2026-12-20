@@ -10,6 +10,16 @@
    "frames": 12,
    "loop": true
   },
+  "bat_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_kitten.png",
+   "frames": 12,
+   "loop": true
+  },
   "bat_normal": {
    "anchor": [
     0.5,
@@ -30,6 +40,136 @@
    "frames": 12,
    "loop": true
   },
+  "bat_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bat_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bat_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
   "beg_frail": {
    "anchor": [
     0.5,
@@ -37,6 +177,16 @@
    ],
    "cols": 24,
    "file": "beg_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -57,6 +207,136 @@
    ],
    "cols": 24,
    "file": "beg_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_visitorold.png",
    "frames": 24,
    "loop": true
   },
@@ -178,6 +458,296 @@
    "frames": 12,
    "loop": true
   },
+  "bunnykick_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bury_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "bury_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "bury_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "carry_frail": {
    "anchor": [
     0.5,
@@ -185,6 +755,16 @@
    ],
    "cols": 12,
    "file": "carry_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -205,6 +785,136 @@
    ],
    "cols": 12,
    "file": "carry_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "carry_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "carry_visitorold.png",
    "frames": 12,
    "loop": true
   },
@@ -238,6 +948,126 @@
    "frames": 24,
    "loop": true
   },
+  "chatter_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "climb_frail": {
    "anchor": [
     0.73,
@@ -245,6 +1075,16 @@
    ],
    "cols": 12,
    "file": "climb_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_kitten": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -268,6 +1108,46 @@
    "frames": 12,
    "loop": true
   },
+  "climb_points": {
+   "anchor": [
+    0.7417,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_pointskit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_pointsold": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_senior": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_senior.png",
+   "frames": 12,
+   "loop": true
+  },
   "climb_sick": {
    "anchor": [
     0.7417,
@@ -275,6 +1155,266 @@
    ],
    "cols": 12,
    "file": "climb_sick.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_tabby": {
+   "anchor": [
+    0.7417,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_tabbykit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_tabbyold": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_tux": {
+   "anchor": [
+    0.7417,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_tuxkit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_tuxold": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_visitor": {
+   "anchor": [
+    0.7417,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_visitorkit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_visitorold": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_frail": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_kitten": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_kitten.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_normal": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_overweight": {
+   "anchor": [
+    0.7495,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_points": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_pointskit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_pointsold": {
+   "anchor": [
+    0.7339,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_senior": {
+   "anchor": [
+    0.7339,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_tabby": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_tabbykit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_tabbyold": {
+   "anchor": [
+    0.7339,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_tux": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_tuxkit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_tuxold": {
+   "anchor": [
+    0.7339,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_visitor": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_visitorkit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_visitorold": {
+   "anchor": [
+    0.7339,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_visitorold.png",
    "frames": 12,
    "loop": true
   },
@@ -308,6 +1448,126 @@
    "frames": 12,
    "loop": true
   },
+  "cling_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
   "crouch_frail": {
    "anchor": [
     0.5,
@@ -315,6 +1575,16 @@
    ],
    "cols": 24,
    "file": "crouch_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -338,6 +1608,136 @@
    "frames": 24,
    "loop": true
   },
+  "crouch_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "crouch_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "crouch_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "dangle_frail": {
    "anchor": [
     0.3867,
@@ -346,6 +1746,17 @@
    "cols": 24,
    "dropPt": 70.8,
    "file": "dangle_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_kitten": {
+   "anchor": [
+    0.4531,
+    0.7344
+   ],
+   "cols": 24,
+   "dropPt": 58.8,
+   "file": "dangle_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -371,6 +1782,50 @@
    "frames": 24,
    "loop": true
   },
+  "dangle_points": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_pointskit": {
+   "anchor": [
+    0.4531,
+    0.7344
+   ],
+   "cols": 24,
+   "dropPt": 58.8,
+   "file": "dangle_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_pointsold": {
+   "anchor": [
+    0.3887,
+    0.832
+   ],
+   "cols": 24,
+   "dropPt": 71.3,
+   "file": "dangle_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_senior": {
+   "anchor": [
+    0.3887,
+    0.832
+   ],
+   "cols": 24,
+   "dropPt": 71.3,
+   "file": "dangle_senior.png",
+   "frames": 24,
+   "loop": true
+  },
   "dangle_sick": {
    "anchor": [
     0.3867,
@@ -382,6 +1837,275 @@
    "frames": 24,
    "loop": true
   },
+  "dangle_tabby": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_tabbykit": {
+   "anchor": [
+    0.4531,
+    0.7344
+   ],
+   "cols": 24,
+   "dropPt": 58.8,
+   "file": "dangle_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_tabbyold": {
+   "anchor": [
+    0.3887,
+    0.832
+   ],
+   "cols": 24,
+   "dropPt": 71.3,
+   "file": "dangle_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_tux": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_tuxkit": {
+   "anchor": [
+    0.4531,
+    0.7344
+   ],
+   "cols": 24,
+   "dropPt": 58.8,
+   "file": "dangle_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_tuxold": {
+   "anchor": [
+    0.3887,
+    0.832
+   ],
+   "cols": 24,
+   "dropPt": 71.3,
+   "file": "dangle_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_visitor": {
+   "anchor": [
+    0.3867,
+    0.8281
+   ],
+   "cols": 24,
+   "dropPt": 70.8,
+   "file": "dangle_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_visitorkit": {
+   "anchor": [
+    0.4531,
+    0.7344
+   ],
+   "cols": 24,
+   "dropPt": 58.8,
+   "file": "dangle_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_visitorold": {
+   "anchor": [
+    0.3887,
+    0.832
+   ],
+   "cols": 24,
+   "dropPt": 71.3,
+   "file": "dangle_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dragtail_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_kitten.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_normal.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "dragtail_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "dragtail_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
   "dream_frail": {
    "anchor": [
     0.5,
@@ -389,6 +2113,16 @@
    ],
    "cols": 48,
    "file": "dream_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_kitten.png",
    "frames": 48,
    "loop": true
   },
@@ -412,6 +2146,136 @@
    "frames": 48,
    "loop": true
   },
+  "dream_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "dream_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "dream_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "eat_frail": {
    "anchor": [
     0.5,
@@ -419,6 +2283,16 @@
    ],
    "cols": 16,
    "file": "eat_frail.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_kitten.png",
    "frames": 16,
    "loop": true
   },
@@ -442,6 +2316,136 @@
    "frames": 16,
    "loop": true
   },
+  "eat_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_points.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_pointskit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_pointsold.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_senior.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_tabby.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_tabbykit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_tabbyold.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_tux.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_tuxkit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_tuxold.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_visitor.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_visitorkit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_visitorold.png",
+   "frames": 16,
+   "loop": true
+  },
   "fall_frail": {
    "anchor": [
     0.5,
@@ -449,6 +2453,16 @@
    ],
    "cols": 8,
    "file": "fall_frail.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_kitten.png",
    "frames": 8,
    "loop": true
   },
@@ -472,6 +2486,46 @@
    "frames": 8,
    "loop": true
   },
+  "fall_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_points.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_pointskit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_pointsold.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_senior.png",
+   "frames": 8,
+   "loop": true
+  },
   "fall_sick": {
    "anchor": [
     0.5,
@@ -482,6 +2536,266 @@
    "frames": 8,
    "loop": true
   },
+  "fall_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_tabby.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_tabbykit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_tabbyold.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_tux.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_tuxkit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_tuxold.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_visitor.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_visitorkit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_visitorold.png",
+   "frames": 8,
+   "loop": true
+  },
+  "flehmen_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "flehmen_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "flehmen_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "glare_frail": {
    "anchor": [
     0.5,
@@ -489,6 +2803,16 @@
    ],
    "cols": 24,
    "file": "glare_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -512,6 +2836,136 @@
    "frames": 24,
    "loop": true
   },
+  "glare_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "glare_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "glare_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "greet_frail": {
    "anchor": [
     0.5,
@@ -519,6 +2973,16 @@
    ],
    "cols": 24,
    "file": "greet_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -542,6 +3006,136 @@
    "frames": 24,
    "loop": true
   },
+  "greet_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "greet_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "greet_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "groom_frail": {
    "anchor": [
     0.5,
@@ -549,6 +3143,16 @@
    ],
    "cols": 24,
    "file": "groom_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -572,6 +3176,106 @@
    "frames": 24,
    "loop": true
   },
+  "groom_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
   "groom_visitor": {
    "anchor": [
     0.5,
@@ -582,6 +3286,26 @@
    "frames": 24,
    "loop": true
   },
+  "groom_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "groom_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "groom_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "happy_frail": {
    "anchor": [
     0.5,
@@ -589,6 +3313,16 @@
    ],
    "cols": 12,
    "file": "happy_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -612,6 +3346,136 @@
    "frames": 12,
    "loop": true
   },
+  "happy_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "happy_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "happy_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
   "headbump_frail": {
    "anchor": [
     0.5,
@@ -619,6 +3483,16 @@
    ],
    "cols": 24,
    "file": "headbump_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -642,6 +3516,106 @@
    "frames": 24,
    "loop": true
   },
+  "headbump_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
   "headbump_visitor": {
    "anchor": [
     0.5,
@@ -652,6 +3626,26 @@
    "frames": 24,
    "loop": true
   },
+  "headbump_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headbump_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headbump_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "hiss_frail": {
    "anchor": [
     0.5,
@@ -659,6 +3653,16 @@
    ],
    "cols": 12,
    "file": "hiss_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -682,6 +3686,106 @@
    "frames": 12,
    "loop": true
   },
+  "hiss_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
   "hiss_visitor": {
    "anchor": [
     0.5,
@@ -692,6 +3796,56 @@
    "frames": 12,
    "loop": true
   },
+  "hiss_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "hiss_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "hiss_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "keeper_idle": {
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "cols": 24,
+   "file": "keeper_idle.png",
+   "frames": 24,
+   "loop": true
+  },
+  "keeper_sell": {
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "cols": 12,
+   "file": "keeper_sell.png",
+   "frames": 12,
+   "loop": true
+  },
+  "keeper_wave": {
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "cols": 12,
+   "file": "keeper_wave.png",
+   "frames": 12,
+   "loop": true
+  },
   "knead_frail": {
    "anchor": [
     0.5,
@@ -699,6 +3853,16 @@
    ],
    "cols": 24,
    "file": "knead_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -722,6 +3886,136 @@
    "frames": 24,
    "loop": true
   },
+  "knead_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "knead_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "knead_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "leap_frail": {
    "anchor": [
     0.5,
@@ -729,6 +4023,16 @@
    ],
    "cols": 8,
    "file": "leap_frail.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_kitten.png",
    "frames": 8,
    "loop": true
   },
@@ -752,6 +4056,46 @@
    "frames": 8,
    "loop": true
   },
+  "leap_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_points.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_pointskit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_pointsold.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_senior.png",
+   "frames": 8,
+   "loop": true
+  },
   "leap_sick": {
    "anchor": [
     0.5,
@@ -762,6 +4106,96 @@
    "frames": 8,
    "loop": true
   },
+  "leap_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_tabby.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_tabbykit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_tabbyold.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_tux.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_tuxkit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_tuxold.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_visitor.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_visitorkit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_visitorold.png",
+   "frames": 8,
+   "loop": true
+  },
   "lookaround_frail": {
    "anchor": [
     0.5,
@@ -769,6 +4203,16 @@
    ],
    "cols": 72,
    "file": "lookaround_frail.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_kitten.png",
    "frames": 72,
    "loop": true
   },
@@ -792,6 +4236,506 @@
    "frames": 72,
    "loop": true
   },
+  "lookaround_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_points.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_pointskit.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_pointsold.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_senior.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_tabby.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_tabbykit.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_tabbyold.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_tux.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_tuxkit.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_tuxold.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_visitor.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_visitorkit.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaround_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 72,
+   "file": "lookaround_visitorold.png",
+   "frames": 72,
+   "loop": true
+  },
+  "lookaway_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookaway_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "lookaway_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "lookback_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "lookback_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "lookback_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
   "mope_sick": {
    "anchor": [
     0.5,
@@ -799,6 +4743,96 @@
    ],
    "cols": 24,
    "file": "mope_sick.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_visitorold.png",
    "frames": 24,
    "loop": true
   },
@@ -911,6 +4945,16 @@
    "frames": 48,
    "loop": true
   },
+  "nap_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
   "nap_normal": {
    "anchor": [
     0.5,
@@ -931,6 +4975,476 @@
    "frames": 48,
    "loop": true
   },
+  "nap_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "oneeye_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "oneeye_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "pawlift_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawlift_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawlift_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "pushpaw_frail": {
    "anchor": [
     0.5,
@@ -938,6 +5452,16 @@
    ],
    "cols": 24,
    "file": "pushpaw_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -961,6 +5485,136 @@
    "frames": 24,
    "loop": true
   },
+  "pushpaw_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pushpaw_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pushpaw_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "rest_frail": {
    "anchor": [
     0.5,
@@ -968,6 +5622,16 @@
    ],
    "cols": 48,
    "file": "rest_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_kitten.png",
    "frames": 48,
    "loop": true
   },
@@ -991,6 +5655,106 @@
    "frames": 48,
    "loop": true
   },
+  "rest_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
   "rest_visitor": {
    "anchor": [
     0.5,
@@ -1001,6 +5765,26 @@
    "frames": 48,
    "loop": true
   },
+  "rest_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "roll_frail": {
    "anchor": [
     0.5,
@@ -1008,6 +5792,16 @@
    ],
    "cols": 36,
    "file": "roll_frail.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_kitten.png",
    "frames": 36,
    "loop": true
   },
@@ -1031,6 +5825,136 @@
    "frames": 36,
    "loop": true
   },
+  "roll_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_points.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_pointskit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_pointsold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_senior.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_tabby.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_tabbykit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_tabbyold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_tux.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_tuxkit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_tuxold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_visitor.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_visitorkit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "roll_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "roll_visitorold.png",
+   "frames": 36,
+   "loop": true
+  },
   "run_frail": {
    "anchor": [
     0.5,
@@ -1038,6 +5962,16 @@
    ],
    "cols": 12,
    "file": "run_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -1061,6 +5995,106 @@
    "frames": 12,
    "loop": true
   },
+  "run_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
   "run_visitor": {
    "anchor": [
     0.5,
@@ -1071,6 +6105,26 @@
    "frames": 12,
    "loop": true
   },
+  "run_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
   "sad_frail": {
    "anchor": [
     0.5,
@@ -1078,6 +6132,16 @@
    ],
    "cols": 24,
    "file": "sad_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -1101,6 +6165,136 @@
    "frames": 24,
    "loop": true
   },
+  "sad_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sad_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sad_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "scramble_frail": {
    "anchor": [
     0.6875,
@@ -1108,6 +6302,16 @@
    ],
    "cols": 12,
    "file": "scramble_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_kitten": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -1128,6 +6332,136 @@
    ],
    "cols": 12,
    "file": "scramble_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_points": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_pointskit": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_pointsold": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_senior": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_tabby": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_tabbykit": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_tabbyold": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_tux": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_tuxkit": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_tuxold": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_visitor": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_visitorkit": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "scramble_visitorold": {
+   "anchor": [
+    0.6875,
+    0.5
+   ],
+   "cols": 12,
+   "file": "scramble_visitorold.png",
    "frames": 12,
    "loop": true
   },
@@ -1161,6 +6495,126 @@
    "frames": 24,
    "loop": true
   },
+  "scratch_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "scratchpost_frail": {
    "anchor": [
     0.5,
@@ -1168,6 +6622,16 @@
    ],
    "cols": 24,
    "file": "scratchpost_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_kitten.png",
    "frames": 24,
    "loop": true
   },
@@ -1188,6 +6652,136 @@
    ],
    "cols": 24,
    "file": "scratchpost_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratchpost_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratchpost_visitorold.png",
    "frames": 24,
    "loop": true
   },
@@ -1221,6 +6815,156 @@
    "frames": 24,
    "loop": true
   },
+  "shake_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
   "sick_sick": {
    "anchor": [
     0.5,
@@ -1231,6 +6975,96 @@
    "frames": 24,
    "loop": true
   },
+  "sick_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "sit_frail": {
    "anchor": [
     0.5,
@@ -1238,6 +7072,16 @@
    ],
    "cols": 48,
    "file": "sit_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_kitten.png",
    "frames": 48,
    "loop": true
   },
@@ -1261,6 +7105,106 @@
    "frames": 48,
    "loop": true
   },
+  "sit_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
   "sit_visitor": {
    "anchor": [
     0.5,
@@ -1271,6 +7215,196 @@
    "frames": 48,
    "loop": true
   },
+  "sit_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sitback_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sitback_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "slowblink_frail": {
    "anchor": [
     0.5,
@@ -1278,6 +7412,16 @@
    ],
    "cols": 48,
    "file": "slowblink_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_kitten.png",
    "frames": 48,
    "loop": true
   },
@@ -1301,6 +7445,106 @@
    "frames": 48,
    "loop": true
   },
+  "slowblink_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
   "slowblink_visitor": {
    "anchor": [
     0.5,
@@ -1308,6 +7552,26 @@
    ],
    "cols": 48,
    "file": "slowblink_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "slowblink_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "slowblink_visitorold.png",
    "frames": 48,
    "loop": true
   },
@@ -1341,6 +7605,126 @@
    "frames": 30,
    "loop": true
   },
+  "sneeze_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_points.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_pointskit.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_pointsold.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_tabby.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_tabbykit.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_tabbyold.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_tux.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_tuxkit.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_tuxold.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_visitor.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_visitorkit.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_visitorold.png",
+   "frames": 30,
+   "loop": true
+  },
   "spin_frail": {
    "anchor": [
     0.5,
@@ -1348,6 +7732,16 @@
    ],
    "cols": 12,
    "file": "spin_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -1368,6 +7762,136 @@
    ],
    "cols": 12,
    "file": "spin_overweight.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "spin_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "spin_visitorold.png",
    "frames": 12,
    "loop": true
   },
@@ -1401,6 +7925,296 @@
    "frames": 48,
    "loop": true
   },
+  "sploot_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sprawl_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sprawl_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "stalk_frail": {
    "anchor": [
     0.5,
@@ -1408,6 +8222,16 @@
    ],
    "cols": 16,
    "file": "stalk_frail.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_kitten.png",
    "frames": 16,
    "loop": true
   },
@@ -1431,6 +8255,136 @@
    "frames": 16,
    "loop": true
   },
+  "stalk_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_points.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_pointskit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_pointsold.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_senior.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_tabby.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_tabbykit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_tabbyold.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_tux.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_tuxkit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_tuxold.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_visitor.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_visitorkit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "stalk_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "stalk_visitorold.png",
+   "frames": 16,
+   "loop": true
+  },
   "stare_frail": {
    "anchor": [
     0.5,
@@ -1438,6 +8392,16 @@
    ],
    "cols": 48,
    "file": "stare_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_kitten.png",
    "frames": 48,
    "loop": true
   },
@@ -1461,6 +8425,136 @@
    "frames": 48,
    "loop": true
   },
+  "stare_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stare_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stare_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "stretch_frail": {
    "anchor": [
     0.5,
@@ -1468,6 +8562,16 @@
    ],
    "cols": 48,
    "file": "stretch_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_kitten.png",
    "frames": 48,
    "loop": true
   },
@@ -1491,6 +8595,136 @@
    "frames": 48,
    "loop": true
   },
+  "stretch_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "stretch_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "stretch_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "sunbathe_frail": {
    "anchor": [
     0.5,
@@ -1498,6 +8732,16 @@
    ],
    "cols": 48,
    "file": "sunbathe_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_kitten.png",
    "frames": 48,
    "loop": true
   },
@@ -1521,6 +8765,136 @@
    "frames": 48,
    "loop": true
   },
+  "sunbathe_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sunbathe_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sunbathe_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "swat_frail": {
    "anchor": [
     0.5,
@@ -1528,6 +8902,16 @@
    ],
    "cols": 12,
    "file": "swat_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -1551,6 +8935,306 @@
    "frames": 12,
    "loop": true
   },
+  "swat_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "swat_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "swat_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "tailup_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_points.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_pointskit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_tabby.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_tabbykit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_tabbyold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_tux.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_tuxkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_tuxold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_visitor.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_visitorkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailup_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailup_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
   "vacuum_drive": {
    "anchor": [
     0.5,
@@ -1560,6 +9244,36 @@
    "file": "vacuum_drive.png",
    "frameSize": 128,
    "frames": 8,
+   "loop": true
+  },
+  "vomit_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_points.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_pointskit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_pointsold.png",
+   "frames": 36,
    "loop": true
   },
   "vomit_sick": {
@@ -1572,6 +9286,96 @@
    "frames": 36,
    "loop": true
   },
+  "vomit_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_tabby.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_tabbykit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_tabbyold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_tux.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_tuxkit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_tuxold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_visitor.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_visitorkit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_visitorold.png",
+   "frames": 36,
+   "loop": true
+  },
   "wiggle_frail": {
    "anchor": [
     0.5,
@@ -1579,6 +9383,16 @@
    ],
    "cols": 12,
    "file": "wiggle_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -1602,6 +9416,306 @@
    "frames": 12,
    "loop": true
   },
+  "wiggle_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wiggle_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "wiggle_visitorold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "wrapsit_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_points.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_pointskit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_tabby.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_tabbykit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_tabbyold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_tux.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_tuxkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_tuxold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_visitor.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_visitorkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "wrapsit_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "wrapsit_visitorold.png",
+   "frames": 48,
+   "loop": true
+  },
   "yawn_frail": {
    "anchor": [
     0.5,
@@ -1609,6 +9723,16 @@
    ],
    "cols": 36,
    "file": "yawn_frail.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_kitten.png",
    "frames": 36,
    "loop": true
   },
@@ -1632,6 +9756,136 @@
    "frames": 36,
    "loop": true
   },
+  "yawn_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_points.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_pointskit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_pointsold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_senior.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_tabby.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_tabbykit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_tabbyold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_tux.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_tuxkit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_tuxold.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_visitor.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_visitorkit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "yawn_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "yawn_visitorold.png",
+   "frames": 36,
+   "loop": true
+  },
   "zoom_frail": {
    "anchor": [
     0.5,
@@ -1639,6 +9893,16 @@
    ],
    "cols": 12,
    "file": "zoom_frail.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_kitten.png",
    "frames": 12,
    "loop": true
   },
@@ -1661,11 +9925,176 @@
    "file": "zoom_overweight.png",
    "frames": 12,
    "loop": true
+  },
+  "zoom_points": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_points.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_pointskit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_pointskit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_pointsold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_tabby": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_tabby.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_tabbykit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_tabbykit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_tabbyold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_tabbyold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_tux": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_tux.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_tuxkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_tuxkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_tuxold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_tuxold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_visitor": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_visitor.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_visitorkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_visitorkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "zoom_visitorold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "zoom_visitorold.png",
+   "frames": 12,
+   "loop": true
   }
  },
  "fps": 24.0,
  "frameSize": 256,
+ "kiosk": {
+  "anchor": [
+   0.5,
+   0.09
+  ],
+  "counterTopPt": 73.6,
+  "frameSize": 512,
+  "heightPt": 228.0,
+  "keeperXPt": 0.0,
+  "layers": [
+   "kioskback",
+   "kioskpostl",
+   "kioskpostr",
+   "keeper",
+   "kioskcounter",
+   "kioskawning",
+   "kiosksign",
+   "kiosklantern"
+  ],
+  "widthPt": 222.4
+ },
  "props": {
+  "bag": {
+   "anchor": [
+    0.5,
+    0.0917
+   ],
+   "cols": 1,
+   "file": "bag.png",
+   "frameSize": 384,
+   "frames": 1,
+   "heightPt": 57.6,
+   "lengthPt": 87.0,
+   "loop": false,
+   "mouthPt": 30.6
+  },
   "ball": {
    "anchor": [
     0.5,
@@ -1677,6 +10106,30 @@
    "frames": 1,
    "loop": false,
    "radiusPt": 9.0
+  },
+  "bowl": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "eatOffsetPt": 37.6,
+   "file": "bowl.png",
+   "frames": 1,
+   "loop": false,
+   "widthPt": 37.8
+  },
+  "bowlfull": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "eatOffsetPt": 37.6,
+   "file": "bowlfull.png",
+   "frames": 1,
+   "loop": false,
+   "widthPt": 37.8
   },
   "box": {
    "anchor": [
@@ -1690,6 +10143,138 @@
    "loop": false,
    "rimPt": 66.0,
    "widthPt": 120.0
+  },
+  "catnip": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "catnip.png",
+   "frames": 1,
+   "loop": false
+  },
+  "fish": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "fish.png",
+   "frames": 1,
+   "loop": false
+  },
+  "fishbig": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "fishbig.png",
+   "frameSize": 256,
+   "frames": 1,
+   "loop": false
+  },
+  "kioskawning": {
+   "anchor": [
+    0.5,
+    0.09
+   ],
+   "cols": 1,
+   "file": "kioskawning.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false
+  },
+  "kioskback": {
+   "anchor": [
+    0.5,
+    0.09
+   ],
+   "cols": 1,
+   "file": "kioskback.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false
+  },
+  "kioskcounter": {
+   "anchor": [
+    0.5,
+    0.09
+   ],
+   "cols": 1,
+   "file": "kioskcounter.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false
+  },
+  "kiosklantern": {
+   "anchor": [
+    0.5,
+    0.09
+   ],
+   "cols": 1,
+   "file": "kiosklantern.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false
+  },
+  "kioskpostl": {
+   "anchor": [
+    0.5,
+    0.09
+   ],
+   "cols": 1,
+   "file": "kioskpostl.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false
+  },
+  "kioskpostr": {
+   "anchor": [
+    0.5,
+    0.09
+   ],
+   "cols": 1,
+   "file": "kioskpostr.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false
+  },
+  "kiosksign": {
+   "anchor": [
+    0.5,
+    0.09
+   ],
+   "cols": 1,
+   "file": "kiosksign.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false
+  },
+  "litter": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "litter.png",
+   "frames": 1,
+   "heightPt": 20.5,
+   "loop": false,
+   "widthPt": 44.0
+  },
+  "litterused": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "litterused.png",
+   "frames": 1,
+   "heightPt": 20.5,
+   "loop": false,
+   "widthPt": 44.0
   },
   "mug": {
    "anchor": [
@@ -1732,6 +10317,16 @@
    "frameSize": 384,
    "frames": 1,
    "heightPt": 110.4,
+   "loop": false
+  },
+  "puddle": {
+   "anchor": [
+    0.5,
+    0.1
+   ],
+   "cols": 1,
+   "file": "puddle.png",
+   "frames": 1,
    "loop": false
   },
   "toy": {

@@ -41,6 +41,14 @@ public struct BallOutput: Equatable, Sendable {
     public var moving: Bool
 }
 
+/// One meeting with a stranger: does it fizzle out, and has it run its course?
+struct Encounter {
+    var id: Int
+    var startedAt: Date
+    var defuses: Bool
+    var done = false
+}
+
 struct Away {
     var side: CGFloat          // -1 left, +1 right
     var gone = false           // she's off the screen
@@ -66,7 +74,15 @@ struct Life {
     var sunbeam: ClosedRange<CGFloat>?
     var favouriteWindowID: Int?
     var engagement = 0.5
+    var hunger = 0.8
     var sad = false
+    var night: Bool?
+    var weather: WorldClock.Weather?
+    // dinner and the litter tray
+    var mealAnnounced = false
+    var mealGiveUpAt: Date?
+    var mealRetryAt: Date?
+    var litter: LitterTrip?
     // zoomies
     var nextZoomAt: Date?
     var zoomUntil: Date?
@@ -98,6 +114,9 @@ struct Life {
     // the visitor
     var visitorGreetedAt: Date?
     var visitorEngaged = false
+    var encounter: Encounter?
+    var m = Manners()
+    var hot = false
     // the ball
     var ball: Ball?
     var ballPlayUntil: Date?
@@ -160,6 +179,12 @@ public extension PetBrain {
         if state != .sick { oneShot = ("happy", now.addingTimeInterval(1.2)) }
     }
 
+    /// A guest left her a present: the toy mouse, on the floor where he put it.
+    func placeToy(at p: CGPoint, now: Date) {
+        guard toy == nil else { return }
+        toy = Toy(windowID: 0, offset: p.x, air: nil, pos: p, offeredAt: now)
+    }
+
     /// You're dragging the toy.
     func holdToy(at p: CGPoint, now: Date) {
         guard toy != nil else { return }
@@ -184,7 +209,7 @@ public extension PetBrain {
     func breakfast(at p: CGPoint, now: Date) {
         guard state != .sick else { return }
         if state == .napping { wake(now: now) }
-        callTarget = (p, now.addingTimeInterval(30), true)
+        callTarget = (p, now.addingTimeInterval(30), true); callStartsAt = nil
         life.begAfterCall = true
     }
 
@@ -198,26 +223,26 @@ public extension PetBrain {
 extension PetBrain {
     // MARK: - every frame
 
-    /// Daily rhythm: dawn and dusk are lively, late night and early afternoon sleepy.
+    /// How lively she is: the world (night and bad weather are for sleeping), her age, and her nature.
     func activity() -> Double {
-        guard let h = life.hour else { return 1 }
-        switch h {
-        case 5..<8, 17..<21: return 1.6
-        case 12..<15: return 0.7
-        case 23..<24, 0..<5: return 0.5
-        default: return 1
+        var a = 1.0
+        if life.night == true { a *= 0.65 }
+        switch life.weather {
+        case .rain?: a *= 0.7
+        case .storm?: a *= 0.6
+        case .snow?: a *= 0.75
+        case .heat?: a *= 0.7
+        default: break
         }
+        switch mind.stage { case .kitten: a *= 1.4; case .senior: a *= 0.7; case .adult: break }
+        return a * (0.6 + 0.8 * mind.trait("playfulness"))
     }
 
-    /// Zoomies are an evening thing.
+    /// Zoomies are a night thing, and a young cat's thing.
     func zoomRate() -> Double {
-        guard let h = life.hour else { return 1 }
-        switch h {
-        case 18..<23: return 2.5
-        case 5..<8: return 1.6
-        case 0..<5: return 0.5
-        default: return 1
-        }
+        var r = (life.night == true ? 2.2 : 1.0) * (0.5 + mind.trait("playfulness"))
+        switch mind.stage { case .kitten: r *= 1.5; case .senior: r *= 0.5; case .adult: break }
+        return r
     }
 
     func remember(_ thing: String) {
@@ -289,7 +314,8 @@ extension PetBrain {
     var lifeEngaged: Bool {
         if case .cardboard = place { return true }
         return life.zoomUntil != nil || life.fetch != nil || life.begUntil != nil || life.visitorEngaged
-            || knickPushing || life.scratchUntil != nil || life.ballPlayUntil.map { $0 > (life.lastNow ?? .distantPast) } == true
+            || knickPushing || life.litter != nil || life.scratchUntil != nil || life.m.catnipUntil != nil
+            || life.m.tv != nil || life.m.inBag || life.m.lead != nil || life.m.inspect != nil || life.ballPlayUntil.map { $0 > (life.lastNow ?? .distantPast) } == true
     }
 
     // MARK: - toys you're playing with (before prey)
@@ -393,12 +419,18 @@ extension PetBrain {
                 return false
             }
         }
+        if let m = mannersStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = visitorStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = zoomStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         if let m = postStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = boxStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = napSpotStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         if let m = knickStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        mannersIdle(id: id, map: map, world: world, now: now)
+        // the wall stare she learned from Sidney: fix on a spot, then let it have it
+        if mind.knows("habit_Sidney"), mind.isOn("wallstare"), state == .resting, hunt == nil, oneShot == nil, random(0...1) < 0.0012 {
+            oneShot = ("stare", now.addingTimeInterval(3.5)); oneShotQueue = [("bat", 0.6)]
+        }
         // wishes: a bit bored, she thinks about her favourite toy
         if let fav = world.favouriteToy, life.engagement < 0.5, state == .resting || state == .roaming, hunt == nil {
             if life.nextWishAt == nil { life.nextWishAt = now.addingTimeInterval(random(600...1200)) }
@@ -582,12 +614,67 @@ extension PetBrain {
         life.visitorEngaged = false
         guard let v = world.visitor, !v.leaving, v.x > map.screen.minX - 10, v.x < map.screen.maxX + 10 else {
             life.visitorGreetedAt = nil
+            if world.visitor == nil { life.encounter = nil }
             return nil
         }
         let f = world.friendship
+        let dx = v.x - position.x
+        func approach(_ keep: CGFloat, speed: CGFloat) -> Bool? {
+            goTo(0, x: v.x - (dx >= 0 ? 1 : -1) * keep, id: id, map: map, now: now, dt: dt, speedK: speedK,
+                 speed: speed * speedK)
+        }
+        switch v.demeanour {
+        case .aloof:
+            return nil                                              // it isn't here for her
+        case .bully:
+            // he's coming for her: get up high and glare down
+            life.visitorEngaged = true
+            hunt = nil; rubTarget = nil
+            if id == 0 {
+                rushUntil = now.addingTimeInterval(0.3); rushing = true
+                if let high = map.surfaces.filter({ !$0.isFloor }).max(by: { $0.y < $1.y }) {
+                    return goTo(high.windowID, x: nil, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false
+                }
+                // nowhere to climb: keep running from him
+                let away = position.x + (dx >= 0 ? -1 : 1) * 300
+                return goTo(0, x: away, id: id, map: map, now: now, dt: dt, speedK: speedK,
+                            speed: tuning.sprintSpeed * 0.8 * speedK) ?? false
+            }
+            facingRight = dx >= 0; life.anim = "glare"
+            return false
+        case .hostile:
+            // she holds her ground and hisses: kici keeps her distance
+            guard id == 0, abs(dx) < 200 else { return nil }
+            life.visitorEngaged = true
+            hunt = nil
+            life.runAnim = "dragtail"
+            return goTo(0, x: position.x + (dx >= 0 ? -1 : 1) * 160, id: id, map: map, now: now, dt: dt, speedK: speedK,
+                        speed: tuning.walkSpeed * speedK) ?? false
+        case .staring:
+            // the sultan's stare. A bold cat stares back; anyone else gives up her spot.
+            life.visitorEngaged = true
+            hunt = nil
+            if mind.trait("boldness") >= 0.7 { facingRight = dx >= 0; life.anim = "stare"; return false }
+            life.runAnim = "dragtail"
+            if id == 0 {
+                return goTo(0, x: position.x + (dx >= 0 ? -1 : 1) * 260, id: id, map: map, now: now, dt: dt,
+                            speedK: speedK, speed: tuning.walkSpeed * 1.2 * speedK) ?? false
+            }
+            facingRight = dx >= 0; life.anim = "lookaway"         // up on her window: pretends not to notice
+            return false
+        case .bluster:
+            // all noise: she watches from where she is, unimpressed
+            guard id == 0, abs(dx) < 320 else { return nil }
+            life.visitorEngaged = true
+            facingRight = dx >= 0; life.anim = "sit"
+            return false
+        case .neutral:
+            break
+        }
+        // a stranger she has already had it out with this visit: she leaves it alone
+        if f < 0.3, let e = life.encounter, e.id == v.id, e.done { return nil }
         life.visitorEngaged = true
         hunt = nil; rubTarget = nil
-        let dx = v.x - position.x
         if id != 0 {
             // a stranger: glare down at it from up here. Anyone she knows: get down there.
             if f < 0.3 { facingRight = dx >= 0; life.anim = "glare"; return false }
@@ -601,12 +688,24 @@ extension PetBrain {
             return false
         }
         if abs(dx) > keep + 12 {
-            let speed = f < 0.3 ? tuning.stalkSpeed * 1.6 : tuning.trotSpeed
-            return goTo(0, x: v.x - (dx >= 0 ? 1 : -1) * keep, id: id, map: map, now: now, dt: dt, speedK: speedK,
-                        speed: speed * speedK) ?? false
+            if let m = approach(keep, speed: f < 0.3 ? tuning.stalkSpeed * 1.6 : tuning.trotSpeed) { return m }
         }
         facingRight = dx >= 0
-        if f < 0.3 { life.anim = "hiss"; return false }                         // puffed up, standing her ground
+        if f < 0.3 && !v.settled { life.anim = "sit"; return false }      // watching it come in
+        if f < 0.3 {
+            // a stranger. Most quarrels fizzle out: a stare, a pointed look away, a wash, and each goes
+            // its own way. Now and then it's the puffed-up hiss.
+            var e = life.encounter?.id == v.id ? life.encounter! : Encounter(id: v.id, startedAt: now,
+                defuses: mind.isOn("defuse") && random(0...1) < 0.75 + 0.3 * mind.trait("sociability"))
+            defer { life.encounter = e }
+            if !e.defuses { life.anim = "hiss"; return false }
+            let t = now.timeIntervalSince(e.startedAt)
+            if t < 1.3 { life.anim = "sit" }
+            else if t < 3.9 { life.anim = "lookaway" }
+            else if t < 6.0 { life.anim = "groom" }
+            else { e.done = true; return nil }
+            return false
+        }
         if f < 0.7 {
             life.anim = Int(now.timeIntervalSinceReferenceDate / 2) % 3 == 0 ? "slowblink" : "sit"
             return false

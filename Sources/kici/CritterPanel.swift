@@ -26,7 +26,7 @@ final class CritterPanel {
         anchor = CGPoint(x: panelSize.width / 2, y: spritePt * 0.4)
         panel = OverlayPanel(size: panelSize)
         panel.ignoresMouseEvents = true
-        let view = NSView(frame: CGRect(origin: .zero, size: panelSize))
+        let view = CritterView(frame: CGRect(origin: .zero, size: panelSize))
         view.wantsLayer = true
         let root = CALayer()
         view.layer = root
@@ -55,13 +55,15 @@ final class CritterPanel {
     /// kind: "mouse" or "bird"; anim without the prefix.
     /// With `variant` (the visitor cat), `anim` is one of kici's own strips in that colour variant.
     func update(kind: String, anim: String, position: CGPoint, facingRight: Bool, clipBelow: CGFloat?, dt: Double,
-                variant: String? = nil, rate: Double = 1) {
-        let name = variant.map { "\(anim)_\($0)" } ?? "\(kind)_\(anim)"
+                variant: String? = nil, rate: Double = 1, guest: GuestCat? = nil) {
+        let name = guest.map { "\(anim)#\($0.name)" } ?? (variant.map { "\(anim)_\($0)" } ?? "\(kind)_\(anim)")
         if name != animName {
             animName = name
-            sheet = variant.map { library.sheet(anim, variant: $0) } ?? library.sheet(name, variant: "")
+            if let g = guest { sheet = library.guestSheet(anim, guest: g, age: .adult) }
+            else { sheet = variant.map { library.sheet(anim, variant: $0) } ?? library.sheet("\(kind)_\(anim)", variant: "") }
             t = 0; frame = -1
         }
+        lastFacingRight = facingRight
         t += dt * rate
         let origin = CGPoint(x: (position.x - anchor.x).rounded(), y: (position.y - anchor.y).rounded())
         panel.setFrameOrigin(origin)
@@ -88,6 +90,28 @@ final class CritterPanel {
 
     /// Point above the critter's head, in panel coordinates.
     var headPoint: CGPoint { CGPoint(x: anchor.x, y: anchor.y + size * 0.62) }
+
+    /// The appearance changed: fetch this strip again next frame.
+    func forceReload() { animName = ""; frame = -1 }
+
+    // clicks (the guest cats): taken only over the critter's own pixels
+    var onClick: (() -> Void)? { didSet { (panel.contentView as? CritterView)?.onDown = onClick } }
+    private var lastFacingRight = true
+
+    func updateHit(mouse: CGPoint) {
+        guard onClick != nil, let sheet else { return }
+        let px = mouse.x - (panel.frame.minX + anchor.x), py = mouse.y - (panel.frame.minY + anchor.y)
+        let u = Double(px / size) * (lastFacingRight ? 1 : -1) + Double(sheet.anchor.x)
+        let v = Double(py / size) + Double(sheet.anchor.y)
+        let over = sheet.alpha(frame: max(frame, 0), u: u, v: v) > 40
+        if panel.ignoresMouseEvents == over { panel.ignoresMouseEvents = !over }
+    }
+
+    final class CritterView: NSView {
+        var onDown: (() -> Void)?
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) { onDown?() }
+    }
 }
 
 /// A small click-through panel that follows the cursor: the laser dot or the grooming brush.

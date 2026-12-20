@@ -49,6 +49,18 @@ public struct WorldSnapshot: Sendable {
     public var favouriteWindowID: Int?
     /// The scratching post on the floor (its centre x), if it's out.
     public var post: CGFloat?
+    /// Her bowl (where you put it) and whether there's a meal in it; her litter tray.
+    public var bowl: CGPoint?
+    public var bowlFull = false
+    public var litter: CGPoint?
+    /// The game world's time of day and weather (random, changes every two hours).
+    public var night: Bool?
+    public var weather: WorldClock.Weather?
+    /// It's hot (the weather, or the Mac itself is running hot): she sleeps sprawled out.
+    public var hot = false
+    /// The paper bag on the floor, and the little window she watches the weather through (centre x).
+    public var bag: CGFloat?
+    public var skyWindow: CGFloat?
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -95,6 +107,20 @@ public enum BrainEvent: Equatable, Sendable {
     case ballBatted                    // whack
     case ballLost                      // it rolled off the screen
     case scratched                     // a good scratch on the post
+    case mealEaten                     // she got to the bowl and started on it
+    case bowlRefused                   // she won't eat with the bowl there
+    case usedLitter(protest: Bool, at: CGPoint)
+    case embarrassed                   // a miss or a tumble: she washes as if nothing happened
+    case startled                      // a window jumped
+    case caughtRedHanded               // you came back while she was up to something
+    case forgave                       // the grudge is over
+    case askedForFood
+    case watchedTV
+    case bagPounce
+    case markedWindow(Int)             // cheek-rubbed a window: it's hers now
+    case arrivedAtShop
+    case wantsWindow                   // she'd like to look out at the weather: show her the window
+    case unstuck(String)               // the safety net fired: she was turning round on the spot (what she was doing)
 }
 
 public struct BrainOutput: Equatable, Sendable {
@@ -126,6 +152,8 @@ public struct BrainOutput: Equatable, Sendable {
     public var knick: PropOutput?
     /// The ball: where it is (bottom of the ball) and how far it has rolled round (radians).
     public var ball: BallOutput?
+    /// Out of sight (inside the paper bag).
+    public var hidden = false
 }
 
 public final class PetBrain {
@@ -320,6 +348,7 @@ public final class PetBrain {
     var birdFirstSeen: [Int: (seen: Date, delay: Double)] = [:]
     var mousePounceAt: Date?
     var callTarget: (point: CGPoint, until: Date, eager: Bool)?
+    var callStartsAt: Date?         // she heard you; she'll come in her own time
     struct Laser {
         enum Mode { case chase, crouch, windup, search, stare }
         var mode: Mode = .chase
@@ -343,6 +372,8 @@ public final class PetBrain {
     var rushing = false
     var laserAnim: String?
     var life = Life()
+    /// Her traits, what she's learned, her age (set by the app; see Mind).
+    public var mind = Mind()
     static let vacuumID = -2           // windowID tag for a jump aimed at the vacuum's lid
     var spinUntil: Date?
     var vacuumWasTurning = false
@@ -407,6 +438,8 @@ public final class PetBrain {
     /// Carry her: call every frame with the scruff point under the cursor.
     public func hold(at p: CGPoint, now: Date) {
         if place != .held {
+            // picked up from where she'd settled to sleep: she'll go straight back
+            if state == .napping, mind.isOn("returnspot"), case .surface(let sid, _) = place { life.m.returnTo = (sid, position.x) }
             place = .held
             hunt = nil; plan = nil; oneShot = nil; rubTarget = nil; riding = false
             if state == .napping { napUntil = nil }
@@ -430,7 +463,7 @@ public final class PetBrain {
 
     /// The user is back after a long time away.
     public func welcomeBack(hungry: Bool, now: Date) {
-        pendingGreet = (hungry ? "glare" : "greet", hungry, now.addingTimeInterval(30))
+        pendingGreet = (hungry ? "glare" : "tailup", hungry, now.addingTimeInterval(30))       // tail up, tip fluttering
         if state == .napping { wake(now: now) }
     }
 
@@ -451,12 +484,19 @@ public final class PetBrain {
         if oneShot != nil { oneShotQueue = Array(seq.dropFirst()) }
     }
 
+    /// Queue another full-body animation after the one that's playing (e.g. the burying scratch after a meal).
+    public func afterThis(_ anim: String, _ seconds: Double) {
+        guard oneShot != nil else { return }
+        oneShotQueue.append((anim, seconds))
+    }
+
     /// "kici!": come to the surface under this point. With low engagement she may just look.
-    public func call(to p: CGPoint, ignore: Bool, eager: Bool = false, now: Date) {
+    public func call(to p: CGPoint, ignore: Bool, eager: Bool = false, delay: Double = 0, now: Date) {
         if state == .napping { wake(now: now) }
         events.append(.called(ignored: ignore))
         if ignore { oneShot = ("lookaround", now.addingTimeInterval(2.0)); return }
-        callTarget = (p, now.addingTimeInterval(20), eager)
+        callTarget = (p, now.addingTimeInterval(20 + delay), eager)
+        callStartsAt = delay > 0.05 ? now.addingTimeInterval(delay) : nil
         hunt = nil; rubTarget = nil
     }
 
@@ -524,11 +564,14 @@ public final class PetBrain {
 
     public func update(dt rawDT: Double, now: Date, world: WorldSnapshot, metrics: PetMetrics) -> BrainOutput {
         let dt = CGFloat(min(max(rawDT, 0), 0.1))
-        events = []
+        // (events are cleared after each frame's output, not before it: anything raised between frames by a
+        // click or a menu action is reported with the next frame instead of being lost)
+        defer { events = [] }
         laserAnim = nil
         life.anim = nil; life.runAnim = nil
         life.hour = world.hour; life.sunbeam = world.sunbeam; life.favouriteWindowID = world.favouriteWindowID
-        life.engagement = metrics.engagement; life.sad = metrics.isSad
+        life.engagement = metrics.engagement; life.sad = metrics.isSad; life.hunger = metrics.hunger
+        life.night = world.night; life.weather = world.weather; life.hot = world.hot
         stepped = false
         rushing = now < rushUntil
         if let c = world.cursor {
@@ -542,7 +585,8 @@ public final class PetBrain {
         }
         let screen = world.screen
         let sick = metrics.weightStatus == .sick
-        let speedK: CGFloat = metrics.weightStatus == .overweight ? 0.5 : 1.0
+        // overweight cats are slow; an old cat takes her time
+        let speedK: CGFloat = (metrics.weightStatus == .overweight ? 0.5 : 1.0) * (mind.stage == .senior ? 0.85 : 1.0)
         var moving = false
         var rodeThisFrame = false
 
@@ -789,6 +833,7 @@ public final class PetBrain {
             }
         }()
         lifeTick(world: world, map: map, now: now, dt: dt)
+        mannersTick(world: world, map: map, now: now)
         if !stepped { groundSpeed = 0 }
         let anim = animName(now: now, metrics: metrics, moving: moving)
         var animRate = 1.0
@@ -811,7 +856,8 @@ public final class PetBrain {
                                || { if case .vacuum = place { return true }; return false }() || lifeEngaged,
                            knick: life.knick.map { PropOutput(kind: $0.kind, position: $0.pos) },
                            ball: life.ball.map { BallOutput(position: $0.pos, angle: $0.angle,
-                                                             moving: $0.held || $0.surface == nil || $0.vel.dx != 0) })
+                                                             moving: $0.held || $0.surface == nil || $0.vel.dx != 0) },
+                           hidden: life.m.inBag)
     }
 
     // MARK: - on a surface
@@ -953,7 +999,7 @@ public final class PetBrain {
         let dy = to.y - position.y
         var nearMiss = false
         if allowNearMiss, let _ = cornerX, d >= tuning.nearMissMinDist, dy > -30,
-           (tuning.nearMissChance >= 1 || random(0...1) < tuning.nearMissChance) { nearMiss = true }
+           (tuning.nearMissChance >= 1 || random(0...1) < tuning.nearMissChance * (mind.stage == .senior ? 1.8 : 1)) { nearMiss = true }
         var dest = to
         if nearMiss, let c = cornerX { dest = CGPoint(x: c, y: to.y - 18) }
         let dur = (0.32 + Double(d) / 1100 + Double(max(0, dy)) / 1400) * (rushing ? 0.7 : 1)
@@ -1048,6 +1094,13 @@ public final class PetBrain {
                                   speedK: CGFloat) -> Bool? {
         // 0. pomodoro: off the side of the screen to fetch you (and back)
         if let m = awayStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+        // 0b. dinner in her bowl, then her litter tray: both come before play
+        if let m = mealStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = litterStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        // 0c. sulking (a grudge, or caught in the act): nothing else gets through to her
+        if life.m.shopX != nil || life.m.grudgeUntil != nil || life.m.caughtUntil != nil || life.m.catnipUntil != nil {
+            if let m = mannersStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        }
         // 1. hide and seek
         if var h = hide {
             if now.timeIntervalSince(h.since) > tuning.hideMax { hide = nil; return nil }
@@ -1124,7 +1177,9 @@ public final class PetBrain {
         let noticed = world.birds.filter { b in
             b.visible && birdFirstSeen[b.id].map { now.timeIntervalSince($0.seen) >= $0.delay } == true
         }
-        if state != .napping, let mouse = (world.mice.filter(\.visible) + noticed)
+        // (two misses running and she pretends that game doesn't exist for a while)
+        let stillTrying = life.m.ignorePreyUntil.map { now >= $0 } ?? true
+        if state != .napping, stillTrying, let mouse = (world.mice.filter(\.visible) + noticed)
             .min(by: { hypot($0.position.x - position.x, $0.position.y - position.y) <
                        hypot($1.position.x - position.x, $1.position.y - position.y) }) {
             let isBird = mouse.id >= 1000
@@ -1141,7 +1196,12 @@ public final class PetBrain {
                 return goTo(id, x: mouse.position.x, id: id, map: map, now: now, dt: dt, speedK: speedK,
                             speed: tuning.sprintSpeed * speedK) ?? false
             }
-            return goTo(mouse.windowID, x: mouse.position.x, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false
+            if let m = goTo(mouse.windowID, x: mouse.position.x, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+            if isBird, mind.isOn("windowswim") {                    // out of reach: up on her hind legs, paddling at it
+                facingRight = mouse.position.x >= position.x
+                life.anim = "swat"
+            }
+            return false
         } else if chasingMouse || chasingBird {
             plan = nil
             if chasingBird {
@@ -1185,6 +1245,11 @@ public final class PetBrain {
         if let c = callTarget {
             if now >= c.until { callTarget = nil; return nil }
             guard let s = surfaceUnder(c.point, map: map) else { callTarget = nil; return nil }
+            if let st = callStartsAt {
+                // she looks at you first, and comes when she's ready
+                if now < st { facingRight = c.point.x >= position.x; life.anim = "sit"; return false }
+                callStartsAt = nil
+            }
             if c.eager { rushUntil = now.addingTimeInterval(0.3); rushing = true }   // she loves you: she bolts over
             if let m = goTo(s.windowID, x: c.point.x, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
             callTarget = nil
@@ -1192,6 +1257,11 @@ public final class PetBrain {
             if life.begAfterCall {                                   // breakfast: sit and beg until fed
                 life.begAfterCall = false
                 life.begUntil = now.addingTimeInterval(60)
+                return false
+            }
+            if life.m.grumpyArrival {                                 // woken for this? no greeting
+                life.m.grumpyArrival = false
+                oneShot = ("glare", now.addingTimeInterval(1.6))
                 return false
             }
             oneShot = ("greet", now.addingTimeInterval(1.6))
@@ -1703,7 +1773,8 @@ public final class PetBrain {
         case .air(_, let vy): return vy > 0 ? "leap" : "fall"
         case .jump(_, _, let t, _, _, _, _, _): return t < 0.75 ? "leap" : "fall"
         case .wallLeap: return "leap"
-        case .wall, .descend: return "climb"
+        case .wall: return "climb"
+        case .descend: return "climbdown"                                   // backwards, looking over her shoulder
         case .hang: return "scramble"
         case .surface: break
         }
@@ -1728,17 +1799,27 @@ public final class PetBrain {
         if let a = life.anim { return a }
         if let h = hunt { return h.anim }
         switch state {
-        case .napping: return life.sunbathing ? "sunbathe" : life.dreamUntil != nil ? "dream" : "nap"
+        case .napping:
+            if life.m.oneEyeUntil != nil { return "oneeye" }                    // called while asleep: one eye
+            return life.sunbathing ? "sunbathe" : life.dreamUntil != nil ? "dream"
+                : life.hot && mind.isOn("sprawl") ? "sprawl" : "nap"
         case .idleAction: return idleAnim ?? "groom"
         case .climbing: return "climb"
         default: break
         }
-        if moving { return life.runAnim ?? "run" }
+        if moving {                                                       // (a tumble takes the wind out of her for a bit)
+            let deflated = life.m.deflatedUntil.map { now < $0 } ?? false
+            return life.runAnim ?? (deflated && !rushing ? "dragtail" : "run")
+        }
         if metrics.isSad { return "sad" }
         return isPerched ? "rest" : "sit"
     }
 
     func variantName(_ m: PetMetrics) -> String {
+        // her age shows first (kitten and senior have one look each for now); sickness always shows
+        if m.weightStatus != .sick {
+            switch mind.stage { case .kitten: return "kitten"; case .senior: return "senior"; case .adult: break }
+        }
         switch m.weightStatus {
         case .frail: return "frail"
         case .overweight: return "overweight"

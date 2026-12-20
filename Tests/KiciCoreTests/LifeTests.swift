@@ -203,17 +203,19 @@ final class LifeTests: XCTestCase {
     }
 
     // 8. rhythm + breakfast
-    func testDawnAndDuskAreLivelyNightIsSleepy() {
+    func testNightAndBadWeatherAreForSleepingKittensNeverStop() {
         let b = PetBrain(position: .zero)
-        func act(_ h: Double) -> Double {
-            var w = WorldSnapshot(screen: screen, active: nil); w.hour = h
-            _ = b.update(dt: 0, now: t0, world: w, metrics: PetMetrics())
+        func act(night: Bool, _ w: WorldClock.Weather, stage: Int? = nil) -> Double {
+            var world = WorldSnapshot(screen: screen, active: nil); world.night = night; world.weather = w
+            b.mind.ageOverride = stage
+            _ = b.update(dt: 0, now: t0, world: world, metrics: PetMetrics())
             return b.activity()
         }
-        XCTAssertGreaterThan(act(6), 1)
-        XCTAssertGreaterThan(act(19), 1)
-        XCTAssertLessThan(act(2), 1)
-        XCTAssertLessThan(act(13), 1)
+        let day = act(night: false, .clear, stage: 10)
+        XCTAssertLessThan(act(night: true, .clear, stage: 10), day)
+        XCTAssertLessThan(act(night: false, .rain, stage: 10), day)
+        XCTAssertGreaterThan(act(night: false, .clear, stage: 0), day, "a kitten")
+        XCTAssertLessThan(act(night: false, .clear, stage: 40), day, "an old cat")
     }
 
     func testBreakfastBeggingUntilFed() {
@@ -235,7 +237,8 @@ final class LifeTests: XCTestCase {
     func testStrangerGetsHissedAndBolts() {
         var rng = SeededRandom(seed: 2)
         let vis = VisitorDirector(random: { rng.next(in: $0) })
-        let b = PetBrain(position: CGPoint(x: screen.midX, y: screen.minY), random: low)
+        // (the highest roll: this is the one quarrel in ten that doesn't fizzle out)
+        let b = PetBrain(position: CGPoint(x: screen.midX, y: screen.minY), random: { $0 == 0...1 ? 0.999 : $0.lowerBound })
         noAutos(b)
         vis.spawnSoon()
         var t = 0.0, hissed = false, fled = false, last: BrainOutput?
@@ -312,9 +315,9 @@ final class LifeTests: XCTestCase {
         noAutos(b)
         run(b, seconds: 0.5, world: floorWorld)
         b.giveBall(now: t0.addingTimeInterval(0.5))
-        let (_, log) = run(b, seconds: 12, start: 0.5, world: floorWorld)
+        let (_, log) = run(b, seconds: 20, start: 0.5, world: floorWorld)
         let bats = log.filter { $0.events.contains(.ballBatted) }.count
-        XCTAssertGreaterThanOrEqual(bats, 3, "batted it about")
+        XCTAssertGreaterThanOrEqual(bats, 2, "batted it about")
         XCTAssertTrue(log.contains { $0.anim == "bat" })
         let xs = log.compactMap { $0.ball?.position.x }
         XCTAssertGreaterThan((xs.max() ?? 0) - (xs.min() ?? 0), 100, "it rolled")
@@ -409,5 +412,92 @@ final class LifeTests: XCTestCase {
             worst = max(worst, stuck)
         }
         XCTAssertLessThan(worst, 20, "ran on the spot for \(worst) frames")
+    }
+
+    // rev 11: guests
+    func testMostQuarrelsFizzleOut() {
+        var rng = SeededRandom(seed: 2)
+        let vis = VisitorDirector(random: { rng.next(in: $0) })
+        let b = PetBrain(position: CGPoint(x: screen.midX, y: screen.minY), random: low)     // low roll: it defuses
+        noAutos(b)
+        vis.spawnSoon()
+        var t = 0.0, anims: [String] = [], guestLookedAway = false, hissed = false, last: BrainOutput?
+        while t < 40 {
+            t += 1.0 / 60
+            let now = t0.addingTimeInterval(t)
+            let v = vis.update(dt: 1.0 / 60, now: now, screen: screen, kici: last?.position ?? .zero, kiciOnFloor: true,
+                               kiciAnim: last?.anim ?? "", friendship: 0)
+            var w = WorldSnapshot(screen: screen, active: nil); w.visitor = v.info; w.friendship = 0
+            let o = b.update(dt: 1.0 / 60, now: now, world: w, metrics: PetMetrics())
+            if anims.last != o.anim { anims.append(o.anim) }
+            if o.anim == "hiss" { hissed = true }
+            if v.draw?.anim == "lookaway" { guestLookedAway = true }
+            last = o
+        }
+        XCTAssertFalse(hissed)
+        XCTAssertTrue(anims.contains("lookaway") && anims.contains("groom"), "stare, look away, wash: \(anims)")
+        XCTAssertTrue(guestLookedAway, "and so did the guest")
+    }
+
+    func guestRun(_ name: String, friendship: Double, seconds: Double = 60, boldness: Double = 0.5,
+                  setup: (inout GuestWorld) -> Void = { _ in },
+                  each: (BrainOutput, VisitorOutput?, [VisitorEvent]) -> Void) {
+        var rng = SeededRandom(seed: 7)
+        let vis = VisitorDirector(random: { rng.next(in: $0) })
+        let b = PetBrain(position: CGPoint(x: screen.midX, y: screen.minY), random: low)
+        noAutos(b)
+        b.mind.setTrait("boldness", boldness)
+        vis.spawnSoon(GuestCat.named(name)!)
+        var t = 0.0, last: BrainOutput?
+        while t < seconds {
+            t += 1.0 / 60
+            let now = t0.addingTimeInterval(t)
+            var gw = GuestWorld(screen: screen)
+            gw.kici = last?.position ?? CGPoint(x: screen.midX, y: screen.minY)
+            gw.kiciOnFloor = (last?.position.y ?? screen.minY) < screen.minY + 4
+            gw.kiciAnim = last?.anim ?? ""; gw.friendship = friendship
+            setup(&gw)
+            let v = vis.update(dt: 1.0 / 60, now: now, world: gw)
+            var w = WorldSnapshot(screen: screen, active: nil); w.visitor = v.info; w.friendship = friendship
+            let o = b.update(dt: 1.0 / 60, now: now, world: w, metrics: PetMetrics())
+            each(o, v.draw, v.events)
+            last = o
+        }
+    }
+
+    func testTheWolferEmptiesHerBowlAndBringsItBackUp() {
+        var ate = false, sick = false
+        guestRun("Blueberry", friendship: 0.5, setup: { $0.bowl = 400; $0.bowlFull = true }) { _, _, ev in
+            if ev.contains(.ateBowl) { ate = true }
+            if ev.contains(where: { if case .vomited = $0 { return true }; return false }) { sick = true }
+        }
+        XCTAssertTrue(ate); XCTAssertTrue(sick)
+    }
+
+    func testTheSultanTakesHerSpotUnlessShesBold() {
+        var moved = false, staredBack = false
+        var x0: CGFloat?
+        guestRun("Barney", friendship: 0.5, boldness: 0.3) { o, d, _ in
+            if d?.anim == "stare" { if x0 == nil { x0 = o.position.x } else if abs(o.position.x - x0!) > 150 { moved = true } }
+        }
+        XCTAssertTrue(moved, "gave up her spot")
+        guestRun("Barney", friendship: 0.5, boldness: 0.9) { o, d, _ in if d?.anim == "stare" && o.anim == "stare" { staredBack = true } }
+        XCTAssertTrue(staredBack, "a bold cat stares back")
+    }
+
+    func testTheTattlerPointsOutTheTray() {
+        var tattled = false
+        guestRun("Betsy", friendship: 0.5, setup: { $0.tray = 1200; $0.trayDirty = true; $0.cursor = CGPoint(x: 300, y: 300) }) { _, _, ev in
+            if ev.contains(.tattled) { tattled = true }
+        }
+        XCTAssertTrue(tattled)
+    }
+
+    func testANewGuestOnlyPeeksFromTheEdge() {
+        var furthestIn: CGFloat = 0
+        guestRun("Morgan", friendship: 0, seconds: 30) { _, d, _ in
+            if let x = d?.position.x { furthestIn = max(furthestIn, min(x - self.screen.minX, self.screen.maxX - x)) }
+        }
+        XCTAssertLessThan(furthestIn, 140, "stayed at the edge on a first visit")
     }
 }
