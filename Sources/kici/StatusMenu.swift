@@ -50,6 +50,33 @@ struct StatusView: View {
         }
     }
 
+    /// A toy from the shop: usable once bought; until then, locked (with where to get it).
+    @ViewBuilder
+    private func toy(_ title: String, _ id: String, on: Bool?, action: @escaping () -> Void, help: String) -> some View {
+        let owned = pet.owns(id)
+        let price = Economy.item(id)?.price ?? 0
+        if let on {
+            Toggle(isOn: Binding(get: { on }, set: { _ in action() })) { Label(title, systemImage: owned ? "" : "lock.fill").labelStyle(Lockable(locked: !owned)) }
+                .toggleStyle(.button)
+                .disabled(!owned)
+                .help(owned ? help : "In the shop: \(price) fish")
+        } else {
+            Button(action: action) { Label(title, systemImage: owned ? "" : "lock.fill").labelStyle(Lockable(locked: !owned)) }
+                .disabled(!owned)
+                .help(owned ? help : "In the shop: \(price) fish")
+        }
+    }
+
+    private struct Lockable: LabelStyle {
+        let locked: Bool
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 3) {
+                if locked { configuration.icon.font(.system(size: 9)) }
+                configuration.title
+            }
+        }
+    }
+
     var body: some View {
         let m = pet.metrics
         VStack(alignment: .leading, spacing: 14) {
@@ -107,26 +134,21 @@ struct StatusView: View {
                     Spacer()
                 }
                 HStack {
-                    Toggle("Laser", isOn: Binding(get: { pet.laserOn }, set: { _ in pet.toggleLaser() }))
-                        .toggleStyle(.button)
-                        .help("Pick up the pointer: click to switch the dot on and off, right-click to put it away")
-                    Toggle("Brush", isOn: Binding(get: { pet.brushOn }, set: { _ in pet.toggleBrush() }))
-                        .toggleStyle(.button)
-                        .help("Stroke back and forth over her")
-                    Toggle("Feather", isOn: Binding(get: { pet.featherOn }, set: { _ in pet.toggleFeather() }))
-                        .toggleStyle(.button)
-                        .help("A feather on a string: dangle it over her, or hold it still for her to catch")
+                    toy("Laser", "laser", on: pet.laserOn, action: pet.toggleLaser,
+                        help: "Pick up the pointer: click to switch the dot on and off, right-click to put it away")
+                    toy("Brush", "brush", on: pet.brushOn, action: pet.toggleBrush, help: "Stroke back and forth over her")
+                    toy("Feather", "feather", on: pet.featherOn, action: pet.toggleFeather,
+                        help: "A feather on a string: dangle it over her, or hold it still for her to catch")
                     Spacer()
                 }
                 HStack {
                     Toggle("Box", isOn: Binding(get: { pet.boxOn }, set: { _ in pet.toggleBox() }))
                         .toggleStyle(.button)
                         .help("A cardboard box on the floor")
-                    Toggle("Post", isOn: Binding(get: { pet.postOn }, set: { _ in pet.togglePost() }))
-                        .toggleStyle(.button)
-                        .help("A scratching post: drag it to move it, click it to call her over")
-                    Button("Toy") { pet.giveToy() }
-                        .help("A toy mouse: drag it and let go to throw it, and she'll fetch")
+                    toy("Post", "post", on: pet.postOn, action: pet.togglePost,
+                        help: "A scratching post: drag it to move it, click it to call her over")
+                    toy("Toy", "toymouse", on: nil, action: pet.giveToy,
+                        help: "A toy mouse: drag it and let go to throw it, and she'll fetch")
                     Button("Ball") { pet.giveBall() }
                         .help("She bats it about. If it goes off the screen, it's gone")
                     Spacer()

@@ -10,6 +10,7 @@ final class ToyButton {
 
     init(onPutAway: @escaping () -> Void) {
         panel = OverlayPanel(size: size)
+        panel.isChrome = true
         panel.ignoresMouseEvents = false
         panel.level = .statusBar              // above kici, her props and the laser's click catcher
         host = NSHostingView(rootView: Pill(symbol: "smallcircle.filled.circle", action: onPutAway))

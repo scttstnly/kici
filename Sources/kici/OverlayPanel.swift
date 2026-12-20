@@ -23,10 +23,12 @@ final class OverlayPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+    /// Controls (the put-away button, the laser's click catcher): never faded or hidden by Appearance.
+    var isChrome = false
     /// While everything is hidden, nothing of hers takes a click.
     override var ignoresMouseEvents: Bool {
         get { super.ignoresMouseEvents }
-        set { super.ignoresMouseEvents = newValue || Appearance.shared.hidden }
+        set { super.ignoresMouseEvents = newValue || (Appearance.shared.hidden && !isChrome) }
     }
 }
 
@@ -148,9 +150,20 @@ final class Appearance {
         }
     }
 
+    /// A code-drawn picture with the current outline / invert settings applied.
+    func filtered(_ img: CGImage?) -> CGImage? {
+        guard let img, let f = pixelFilter,
+              let ctx = CGContext(data: nil, width: img.width, height: img.height, bitsPerComponent: 8, bytesPerRow: img.width * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return img }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+        if let d = ctx.data { f(d.assumingMemoryBound(to: UInt8.self), img.width * img.height) }
+        return ctx.makeImage() ?? img
+    }
+
     /// Apply opacity, fading and hiding to every overlay panel. `focus`: panels to treat as "hers" for fading.
     func apply(mouse: CGPoint) {
-        for case let p as OverlayPanel in NSApp.windows where p.isVisible {
+        for case let p as OverlayPanel in NSApp.windows where p.isVisible && !p.isChrome {
             var a = hidden ? 0 : opacity
             if fadeNearPointer && !hidden && p.frame.insetBy(dx: -40, dy: -40).contains(mouse) { a *= 0.22 }
             if abs(p.alphaValue - a) > 0.01 { p.alphaValue = a }

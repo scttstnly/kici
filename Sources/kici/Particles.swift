@@ -41,6 +41,8 @@ final class ParticleArt {
     }
 
     func image(_ k: ParticleKind) -> CGImage? { images[k] }
+    /// The appearance changed: draw them all again.
+    func rebuild() { for k in ParticleKind.allCases { images[k] = render(k) } }
 
     private func render(_ k: ParticleKind) -> CGImage? {
         let scale: CGFloat = 2
@@ -137,7 +139,7 @@ final class ParticleArt {
                              cornerWidth: 3.5, cornerHeight: 3.5, transform: nil)
             fillStroke(ctx, bar)
             fillStroke(ctx, CGPath(ellipseIn: CGRect(x: r.midX - 3.5, y: r.minY, width: 7, height: 6), transform: nil))
-            return ctx.makeImage()
+            return Appearance.shared.filtered(ctx.makeImage())
         case .note:
             // eighth note in ink
             ctx.setFillColor(ink)

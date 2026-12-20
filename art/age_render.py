@@ -1,7 +1,8 @@
 """kici at other ages: the same cat as a kitten and as a senior, as sprite variants "kitten" and "senior".
 
-blender -b -P art/age_render.py -- OUT [kitten|senior|all] [anim,anim...] [--frames N]
-  Writes OUT/<anim>_kitten/NNN.png and OUT/<anim>_senior/NNN.png: same 256 px frames, camera, ground line
+blender -b -P art/age_render.py -- OUT [kitten|senior|sickkit|sickold|all|allsick] [anim,anim...] [--frames N]
+  Writes OUT/<anim>_kitten/NNN.png and OUT/<anim>_senior/NNN.png (and _sickkit / _sickold: the sick green
+  fur at kitten / senior proportions, for the anims a sick cat uses): same 256 px frames, camera, ground line
   and frame counts as art/kici_render.py, so art/pack_sheets.py packs them like any other "<anim>_<variant>".
   With no anim list it renders CORE (below) plus any of EXTRA that exist in kici_render.ANIMS.
 
@@ -27,6 +28,10 @@ import kici_render as K
 # ---- in-memory additions (report these to fold into kici_render.py / palette.json later)
 K.VARIANTS["kitten"] = (1.06, 0.90, 0.078, "fur", False, False)
 K.VARIANTS["senior"] = (0.87, 1.00, 0.066, "fur", False, False)
+K.VARIANTS["sickkit"] = K.VARIANTS["kitten"][:3] + ("sickFur",) + K.VARIANTS["kitten"][4:]
+K.VARIANTS["sickold"] = K.VARIANTS["senior"][:3] + ("sickFur",) + K.VARIANTS["senior"][4:]
+STAGE = {"kitten": "kitten", "senior": "senior", "sickkit": "kitten", "sickold": "senior"}
+SICK = ["sick", "mope", "vomit", "climb", "climbdown", "fall", "leap", "dangle", "sit", "rest", "nap", "run", "eat", "beg"]
 K.PAL["seniorMuzzle"] = ["#FBFAF7", "#DEDAD4"]      # whitened, slightly grey in shadow
 K.PAL["seniorFrost"] = "#EFEAE3"                    # frosted brows and chin
 
@@ -57,8 +62,9 @@ def _pivot(anim, P):
 
 
 class AgedCat(K.Cat):
-    def __init__(self, age, cel, ink):
-        super().__init__(age, cel, ink)
+    def __init__(self, variant, cel, ink):
+        super().__init__(variant, cel, ink)
+        age = STAGE.get(variant, variant)                # "sickkit" is a kitten, "sickold" a senior
         self.age = age
         self.anim = ""
         if age == "senior":
@@ -110,6 +116,14 @@ class AgedCat(K.Cat):
             self.headc.scale = (KITTEN_HEAD,) * 3
             for f in self.feat.values():            # (K.Cat.pose resets the eye's scale every frame)
                 f["eye"].scale = tuple(c * KITTEN_EYE for c in f["eye"].scale)
+            # her props shrink with her: the toy in her mouth hangs off the (bigger) head, so undo the head's
+            # extra scale; the bowl isn't parented to her, so scale it about the same pivot as her body
+            self.toy.scale = (0.8 / KITTEN_HEAD,) * 3
+            if P.get("bowl"):
+                bpiv = piv if piv is not None else Vector(r.location)
+                bl = Vector(self.bowl.location)
+                self.bowl.location = bpiv + (bl - bpiv) * KITTEN_S
+                self.bowl.scale = (1.35 * KITTEN_S,) * 3
         else:
             em = P.get("eyes", "open")
             if em in ("open", "wide", "sad"):
@@ -129,9 +143,12 @@ def main():
         max_frames = int(argv[i + 1])
         del argv[i:i + 2]
     out = argv[0] if argv else os.environ.get("KICI_RENDERS", "build/renders")
-    ages = ["kitten", "senior"] if len(argv) < 2 or argv[1] == "all" else argv[1].split(",")
+    sel = argv[1] if len(argv) > 1 else "all"
+    ages = (["kitten", "senior"] if sel == "all" else ["sickkit", "sickold"] if sel == "allsick" else sel.split(","))
     if len(argv) > 2 and argv[2] != "all":
         names = argv[2].split(",")
+    elif all(a.startswith("sick") for a in ages):
+        names = SICK
     else:
         names = CORE + [a for a in EXTRA if a in K.ANIMS]
     missing = [a for a in names if a not in K.ANIMS]

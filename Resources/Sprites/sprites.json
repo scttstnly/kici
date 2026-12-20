@@ -250,6 +250,26 @@
    "frames": 24,
    "loop": true
   },
+  "beg_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_sickkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "beg_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "beg_sickold.png",
+   "frames": 24,
+   "loop": true
+  },
   "beg_tabby": {
    "anchor": [
     0.5,
@@ -438,6 +458,16 @@
    "frames": 12,
    "loop": true
   },
+  "bunnykick_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_kitten.png",
+   "frames": 12,
+   "loop": true
+  },
   "bunnykick_normal": {
    "anchor": [
     0.5,
@@ -485,6 +515,16 @@
    ],
    "cols": 12,
    "file": "bunnykick_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "bunnykick_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "bunnykick_senior.png",
    "frames": 12,
    "loop": true
   },
@@ -928,6 +968,16 @@
    "frames": 24,
    "loop": true
   },
+  "chatter_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
   "chatter_normal": {
    "anchor": [
     0.5,
@@ -975,6 +1025,16 @@
    ],
    "cols": 24,
    "file": "chatter_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "chatter_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "chatter_senior.png",
    "frames": 24,
    "loop": true
   },
@@ -1158,6 +1218,26 @@
    "frames": 12,
    "loop": true
   },
+  "climb_sickkit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_sickkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climb_sickold": {
+   "anchor": [
+    0.7378,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climb_sickold.png",
+   "frames": 12,
+   "loop": true
+  },
   "climb_tabby": {
    "anchor": [
     0.7417,
@@ -1328,6 +1408,26 @@
    "frames": 12,
    "loop": true
   },
+  "climbdown_sickkit": {
+   "anchor": [
+    0.7261,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_sickkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "climbdown_sickold": {
+   "anchor": [
+    0.7339,
+    0.375
+   ],
+   "cols": 12,
+   "file": "climbdown_sickold.png",
+   "frames": 12,
+   "loop": true
+  },
   "climbdown_tabby": {
    "anchor": [
     0.7378,
@@ -1428,6 +1528,16 @@
    "frames": 12,
    "loop": true
   },
+  "cling_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_kitten.png",
+   "frames": 12,
+   "loop": true
+  },
   "cling_normal": {
    "anchor": [
     0.5,
@@ -1475,6 +1585,16 @@
    ],
    "cols": 12,
    "file": "cling_pointsold.png",
+   "frames": 12,
+   "loop": true
+  },
+  "cling_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "cling_senior.png",
    "frames": 12,
    "loop": true
   },
@@ -1834,6 +1954,28 @@
    "cols": 24,
    "dropPt": 70.8,
    "file": "dangle_sick.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_sickkit": {
+   "anchor": [
+    0.4531,
+    0.7344
+   ],
+   "cols": 24,
+   "dropPt": 58.8,
+   "file": "dangle_sickkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "dangle_sickold": {
+   "anchor": [
+    0.3887,
+    0.832
+   ],
+   "cols": 24,
+   "dropPt": 71.3,
+   "file": "dangle_sickold.png",
    "frames": 24,
    "loop": true
   },
@@ -2356,6 +2498,26 @@
    "frames": 16,
    "loop": true
   },
+  "eat_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_sickkit.png",
+   "frames": 16,
+   "loop": true
+  },
+  "eat_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "eat_sickold.png",
+   "frames": 16,
+   "loop": true
+  },
   "eat_tabby": {
    "anchor": [
     0.5,
@@ -2533,6 +2695,26 @@
    ],
    "cols": 8,
    "file": "fall_sick.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_sickkit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "fall_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "fall_sickold.png",
    "frames": 8,
    "loop": true
   },
@@ -4106,6 +4288,26 @@
    "frames": 8,
    "loop": true
   },
+  "leap_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_sickkit.png",
+   "frames": 8,
+   "loop": true
+  },
+  "leap_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 8,
+   "file": "leap_sickold.png",
+   "frames": 8,
+   "loop": true
+  },
   "leap_tabby": {
    "anchor": [
     0.5,
@@ -4746,6 +4948,26 @@
    "frames": 24,
    "loop": true
   },
+  "mope_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_sickkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "mope_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "mope_sickold.png",
+   "frames": 24,
+   "loop": true
+  },
   "mope_tabby": {
    "anchor": [
     0.5,
@@ -5012,6 +5234,26 @@
    ],
    "cols": 48,
    "file": "nap_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_sickkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nap_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nap_sickold.png",
    "frames": 48,
    "loop": true
   },
@@ -5695,6 +5937,26 @@
    "frames": 48,
    "loop": true
   },
+  "rest_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_sickkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "rest_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "rest_sickold.png",
+   "frames": 48,
+   "loop": true
+  },
   "rest_tabby": {
    "anchor": [
     0.5,
@@ -6032,6 +6294,26 @@
    ],
    "cols": 12,
    "file": "run_senior.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_sickkit.png",
+   "frames": 12,
+   "loop": true
+  },
+  "run_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 12,
+   "file": "run_sickold.png",
    "frames": 12,
    "loop": true
   },
@@ -6475,6 +6757,16 @@
    "frames": 24,
    "loop": true
   },
+  "scratch_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
   "scratch_normal": {
    "anchor": [
     0.5,
@@ -6522,6 +6814,16 @@
    ],
    "cols": 24,
    "file": "scratch_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "scratch_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "scratch_senior.png",
    "frames": 24,
    "loop": true
   },
@@ -6795,6 +7097,16 @@
    "frames": 24,
    "loop": true
   },
+  "shake_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
   "shake_normal": {
    "anchor": [
     0.5,
@@ -6842,6 +7154,16 @@
    ],
    "cols": 24,
    "file": "shake_pointsold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "shake_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "shake_senior.png",
    "frames": 24,
    "loop": true
   },
@@ -6972,6 +7294,26 @@
    ],
    "cols": 24,
    "file": "sick_sick.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_sickkit.png",
+   "frames": 24,
+   "loop": true
+  },
+  "sick_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "sick_sickold.png",
    "frames": 24,
    "loop": true
   },
@@ -7142,6 +7484,26 @@
    ],
    "cols": 48,
    "file": "sit_senior.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_sickkit.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sit_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sit_sickold.png",
    "frames": 48,
    "loop": true
   },
@@ -7585,6 +7947,16 @@
    "frames": 30,
    "loop": true
   },
+  "sneeze_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_kitten.png",
+   "frames": 30,
+   "loop": true
+  },
   "sneeze_normal": {
    "anchor": [
     0.5,
@@ -7632,6 +8004,16 @@
    ],
    "cols": 30,
    "file": "sneeze_pointsold.png",
+   "frames": 30,
+   "loop": true
+  },
+  "sneeze_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "sneeze_senior.png",
    "frames": 30,
    "loop": true
   },
@@ -7905,6 +8287,16 @@
    "frames": 48,
    "loop": true
   },
+  "sploot_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
   "sploot_normal": {
    "anchor": [
     0.5,
@@ -7952,6 +8344,16 @@
    ],
    "cols": 48,
    "file": "sploot_pointsold.png",
+   "frames": 48,
+   "loop": true
+  },
+  "sploot_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "sploot_senior.png",
    "frames": 48,
    "loop": true
   },
@@ -9283,6 +9685,26 @@
    ],
    "cols": 36,
    "file": "vomit_sick.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_sickkit": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_sickkit.png",
+   "frames": 36,
+   "loop": true
+  },
+  "vomit_sickold": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 36,
+   "file": "vomit_sickold.png",
    "frames": 36,
    "loop": true
   },

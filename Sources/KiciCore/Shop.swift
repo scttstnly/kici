@@ -4,13 +4,24 @@ import Foundation
 public struct Economy: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, Sendable { case treat, supply, toy, guest }
 
+    /// The shop's tabs.
+    public enum Category: String, CaseIterable, Sendable {
+        case toys = "Toys", treats = "Treats", supplies = "Supplies", friends = "Friends"
+    }
+
     public struct Item: Equatable, Sendable {
         public let id: String, name: String, blurb: String
         public let price: Int
         public let kind: Kind
         /// How many uses one purchase gives (0 = owned for good).
         public let uses: Int
+        public var category: Category {
+            switch kind { case .toy: return .toys; case .treat: return .treats; case .supply: return .supplies; case .guest: return .friends }
+        }
     }
+
+    /// Fish everyone starts with: enough for an obvious first toy.
+    public static let starterFish = 10
 
     /// What earns fish, and how much.
     public enum Earn: String, CaseIterable, Sendable {
@@ -45,6 +56,12 @@ public struct Economy: Codable, Equatable, Sendable {
 
     public static let catalog: [Item] = {
         var items: [Item] = [
+            // toys: cheap, obvious first buys (the ball and the box are free)
+            .init(id: "toymouse", name: "Toy mouse", blurb: "Drag it and let go: she chases it and brings it back.", price: 3, kind: .toy, uses: 0),
+            .init(id: "laser", name: "Laser pointer", blurb: "Click to switch the dot on and off. She can't resist it.", price: 4, kind: .toy, uses: 0),
+            .init(id: "feather", name: "Feather wand", blurb: "Dangle it over her; hold it still and she'll grab it.", price: 4, kind: .toy, uses: 0),
+            .init(id: "brush", name: "Brush", blurb: "Stroke back and forth over her. Not for too long.", price: 5, kind: .toy, uses: 0),
+            .init(id: "post", name: "Scratching post", blurb: "Hers to scratch after a nap. Drag it where you like.", price: 6, kind: .toy, uses: 0),
             .init(id: "treat_tuna", name: "Tuna treats", blurb: "A bag of three. A treat she fancies is worth more to her.", price: 4, kind: .treat, uses: 3),
             .init(id: "treat_chicken", name: "Chicken treats", blurb: "A bag of three.", price: 4, kind: .treat, uses: 3),
             .init(id: "treat_cream", name: "Cream treats", blurb: "A bag of three.", price: 4, kind: .treat, uses: 3),
@@ -76,12 +93,21 @@ public struct Economy: Codable, Equatable, Sendable {
     public var craving = "tuna"
     /// Seconds of play banked toward the next fish.
     public var playSeconds: Double = 0
+    /// The starting purse has been handed over (saves from before it existed get it once on load).
+    public var starterGiven: Bool?
     /// The highest (real) age the growing-up bonus has been paid for: it pays once per point, ever.
     public var paidAge: Int?
     /// Guest cats she is on the very best terms with: they can be played as, starting as kittens.
     public var playable: Set<String>?
 
-    public init() {}
+    public init() { fish = Economy.starterFish; earnedTotal = Economy.starterFish; starterGiven = true }
+
+    /// A save from before the starting purse: hand it over once.
+    public mutating func giveStarterIfNeeded() {
+        guard starterGiven != true else { return }
+        starterGiven = true
+        fish += Economy.starterFish; earnedTotal += Economy.starterFish
+    }
 
     @discardableResult
     public mutating func earn(_ e: Earn, times: Int = 1) -> Int {

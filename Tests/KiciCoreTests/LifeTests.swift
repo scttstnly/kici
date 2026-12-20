@@ -500,4 +500,114 @@ final class LifeTests: XCTestCase {
         }
         XCTAssertLessThan(furthestIn, 140, "stayed at the edge on a first visit")
     }
+
+    // rev 13: the rest of the book list
+    func testAFriendlyMouseAtHerDishIsLeftAlone() {
+        let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: low)
+        noAutos(b)
+        let (_, log) = run(b, seconds: 3, world: { _ in
+            var w = self.floorWorld(0)
+            w.mice = [MouseInfo(id: 1, position: CGPoint(x: 360, y: self.screen.minY), windowID: 0, visible: true, friendly: true)]
+            return w
+        })
+        XCTAssertFalse(log.contains { $0.anim == "leap" || $0.anim == "run" }, "no chase")
+    }
+
+    func testTheDishMouseDoesntRunFromHer() {
+        let d = MouseDirector(random: { $0.lowerBound })
+        d.shareDish(x: 400, now: t0)
+        var t = 0.0, sawStartle = false, visible = false
+        while t < 8 {
+            t += 1.0 / 60
+            let r = d.update(dt: 1.0 / 60, now: t0.addingTimeInterval(t), world: floorWorld(0),
+                             kici: CGPoint(x: 380, y: screen.minY), kiciAirborne: false, enabled: false)
+            if r.events.contains(where: { if case .startled = $0 { return true }; return false }) { sawStartle = true }
+            if r.seen.contains(where: { $0.visible && $0.friendly }) { visible = true }
+        }
+        XCTAssertTrue(visible); XCTAssertFalse(sawStartle)
+    }
+
+    func testNoHuntingFromAWindowsBottomEdge() {
+        let w = TrackedWindow(id: 7, frame: CGRect(x: 300, y: 200, width: 800, height: 720))      // top doesn't fit: home is the ledge
+        let b = PetBrain(position: CGPoint(x: 100, y: screen.minY), random: low)
+        noAutos(b)
+        let (_, log) = run(b, seconds: 70, world: { _ in WorldSnapshot(screen: self.screen, active: w, cursor: CGPoint(x: 700, y: 400)) })
+        XCTAssertFalse(log.contains { $0.hunting }, "the window above isn't sky to pounce into")
+    }
+
+    func testAKittenShowsOffWithAnAudience() {
+        let b = PetBrain(position: CGPoint(x: 400, y: screen.minY), random: low)
+        noAutos(b)
+        b.mind.ageOverride = 0
+        let (_, log) = run(b, seconds: 60, world: { _ in WorldSnapshot(screen: self.screen, active: nil, cursor: CGPoint(x: 300, y: 200)) })
+        XCTAssertTrue(log.contains { $0.events.contains(.showedOff) })
+    }
+
+    func guestDuet(_ friendship: Double, seconds: Double, seed: UInt64 = 3, setup: (inout GuestWorld, PetBrain) -> Void,
+                   world: (inout WorldSnapshot) -> Void = { _ in },
+                   each: (BrainOutput, VisitorOutput?, VisitorInfo?, [VisitorEvent], PetBrain) -> Void) {
+        var rng = SeededRandom(seed: seed)
+        let vis = VisitorDirector(random: { rng.next(in: $0) })
+        let b = PetBrain(position: CGPoint(x: screen.midX, y: screen.minY), random: low)
+        noAutos(b)
+        vis.spawnSoon(GuestCat.named("Caroline")!, friendship: friendship)
+        var t = 0.0, last: BrainOutput?
+        while t < seconds {
+            t += 1.0 / 60
+            let now = t0.addingTimeInterval(t)
+            var gw = GuestWorld(screen: screen)
+            gw.kici = last?.position ?? CGPoint(x: screen.midX, y: screen.minY)
+            gw.kiciOnFloor = true; gw.kiciAnim = last?.anim ?? ""; gw.friendship = friendship
+            setup(&gw, b)
+            let v = vis.update(dt: 1.0 / 60, now: now, world: gw)
+            var w = WorldSnapshot(screen: screen, active: nil); w.visitor = v.info; w.friendship = friendship
+            world(&w)
+            let o = b.update(dt: 1.0 / 60, now: now, world: w, metrics: PetMetrics())
+            each(o, v.draw, v.info, v.events, b)
+            last = o
+        }
+    }
+
+    func testAGuestTakesTheBoxWhenItsFree() {
+        // (whether a guest fancies a spot is a roll: some of several visits should take it)
+        var inBox = 0
+        for seed in UInt64(1)...8 {
+            var took = false
+            guestDuet(0.5, seconds: 40, seed: seed, setup: { gw, _ in gw.box = 300 }) { _, d, i, _, _ in
+                if i?.inBox == true, d?.clipBelow != nil { took = true }
+            }
+            if took { inBox += 1 }
+        }
+        XCTAssertGreaterThan(inBox, 0)
+    }
+
+    func testAFriendAsksBeforeSharingTheSunbeam() {
+        var asked = false, lay = false
+        let b0 = PetBrain(position: .zero)
+        _ = b0
+        guestDuet(0.9, seconds: 40, setup: { gw, _ in
+            gw.sunbeam = 600...800; gw.kiciSunbathing = true; gw.kici = CGPoint(x: 700, y: self.screen.minY)
+            gw.shareAllowed = asked ? true : nil
+        }) { _, d, _, ev, _ in
+            if ev.contains(.askedToShare) { asked = true }
+            if asked && d?.anim == "sprawl" { lay = true }
+        }
+        XCTAssertTrue(asked, "a nose touch first")
+        XCTAssertTrue(lay, "then lies down in the sun next to her")
+    }
+
+    func testTheBagGameWithAFriend() {
+        var hid = false, pounced = false, swapped = false, over = false
+        guestDuet(0.9, seconds: 60, setup: { gw, b in gw.bag = 400; gw.kiciInBag = b.isInBag },
+                  world: { w in w.bag = 400 }) { o, d, _, ev, b in
+            if d?.hidden == true { hid = true }
+            if hid && o.anim == "leap" { pounced = true }
+            if ev.contains(.bagTurn) { swapped = true; b.bagTurn(now: Date.distantPast) }
+            if ev.contains(.bagGameOver) { over = true }
+        }
+        XCTAssertTrue(hid, "the guest hid in the bag")
+        XCTAssertTrue(pounced, "she pounced on it")
+        XCTAssertTrue(swapped, "then it was her turn")
+        XCTAssertTrue(over, "and it ended by mutual consent")
+    }
 }

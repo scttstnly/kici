@@ -63,6 +63,8 @@ final class PetController: ObservableObject {
     private var murmurClock = 0.0
     private var oscCount = 0
     private var lastNight: Bool?
+    private var shareAnswer: Bool?
+    private var eatingAtBowl = false
     private var skyWindowUntil: Date?
     private var hideKey: HotKey?
     private var appearanceClock = 0.0
@@ -301,7 +303,8 @@ final class PetController: ObservableObject {
                             hidden: false)
         pushLook(reloadArt: false)
         if let d = settings.data(forKey: "economy"), let e = try? JSONDecoder().decode(Economy.self, from: d) { economy = e }
-        economyDirty = false
+        economy.giveStarterIfNeeded()
+        economyDirty = true
         lastAge = mind.age
         activeCat = settings.string(forKey: "activeCat") ?? "kici"
         bagPanel = PoopPanel(library: library, prop: "bag")
@@ -326,7 +329,7 @@ final class PetController: ObservableObject {
 
     func start() {
         world = tracker.poll(near: shown)
-        if postOn { movePost(to: postX ?? world.screen.minX + world.screen.width * 0.2) }
+        if postOn && owns("post") { movePost(to: postX ?? world.screen.minX + world.screen.width * 0.2) } else { postOn = false }
         let s0 = world.screen
         bowlX = settings.object(forKey: "bowlX") != nil ? CGFloat(settings.double(forKey: "bowlX")) : s0.minX + s0.width * 0.14
         trayX = settings.object(forKey: "trayX") != nil ? CGFloat(settings.double(forKey: "trayX")) : s0.minX + s0.width * 0.9
@@ -474,7 +477,11 @@ final class PetController: ObservableObject {
         brain.call(to: NSEvent.mouseLocation, ignore: ignore, eager: metrics.engagement >= 0.7, delay: delay, now: Date())
     }
 
+    /// The toys you buy in the shop (the ball and the box are free).
+    func owns(_ id: String) -> Bool { economy.owns(id) }
+
     func toggleLaser() {
+        if !laserOn && !owns("laser") { return }
         lastInteraction = Date()
         laserOn.toggle()
         laserDot = false
@@ -487,6 +494,7 @@ final class PetController: ObservableObject {
     func toggleFeather() {
         lastInteraction = Date()
         if featherOn { featherOff(); refreshToyButton(); return }
+        guard owns("feather") else { return }
         if laserOn { toggleLaser() }
         if brushOn { toggleBrush() }
         featherOn = true
@@ -521,6 +529,7 @@ final class PetController: ObservableObject {
 
     /// The scratching post: out on the floor (where it was last), or put away. Drag it to move it.
     func togglePost() {
+        if !postOn && !owns("post") { return }
         lastInteraction = Date()
         postOn.toggle()
         settings.set(postOn, forKey: "postOn")
@@ -545,7 +554,7 @@ final class PetController: ObservableObject {
     }
 
     /// A toy mouse at her feet, to throw for her (drag it and let go).
-    func giveToy() { lastInteraction = Date(); brain.giveToy(now: Date()) }
+    func giveToy() { guard owns("toymouse") else { return }; lastInteraction = Date(); brain.giveToy(now: Date()) }
 
     // MARK: - "now" buttons for the things that happen on their own
 
@@ -582,6 +591,7 @@ final class PetController: ObservableObject {
     }
 
     func toggleBrush() {
+        if !brushOn && !owns("brush") { return }
         lastInteraction = Date()
         brushOn.toggle()
         if brushOn { laserOn = false; laserDot = false; laserToy?.hide(); clickCatcher?.hide(); featherOff(); brushToy?.show(); brushSessionStart = nil } else { brushToy?.hide() }
@@ -621,7 +631,8 @@ final class PetController: ObservableObject {
             let full = pendingMeal != nil
             let (on, off) = full ? (bowlFullPanel, bowlPanel) : (bowlPanel, bowlFullPanel)
             off?.hide()
-            showBehindHer(on, at: CGPoint(x: bowlX, y: floor))
+            // while she's eating at it, her eating pose has the bowl in it (sized for her): hide the prop
+            if eatingAtBowl { on?.hide() } else { showBehindHer(on, at: CGPoint(x: bowlX, y: floor)) }
         }
         if hasTray {
             let used = metrics.litterCount > 0
@@ -695,6 +706,11 @@ final class PetController: ObservableObject {
                   bagPanel, catnipPanel, puddlePanel] + Array(knickPanels.values) { p?.reloadImage() }
         for p in critterPanels.values { p.forceReload() }
         visitorPanel?.forceReload()
+        // and the code-drawn ones
+        laserToy?.setImage(CursorToy.laserImage())
+        brushToy?.setImage(CursorToy.brushImage(ink: library.palette.line))
+        featherToy?.refresh(); bubble?.refresh(); skyPanel?.refresh(); kiosk?.reloadImages()
+        art.rebuild()
     }
 
     // MARK: - test mode, and which cat you're playing
@@ -792,6 +808,7 @@ final class PetController: ObservableObject {
         // a calling card: its cat comes round to say hello
         if id.hasPrefix("card_"), !visitorCat.isOut { summon(String(id.dropFirst(5))) }
         if id == "bag" && !bagOn { toggleBag() }
+        if id == "post" && !postOn { togglePost() }
     }
 
     // MARK: - guest cats
@@ -857,6 +874,18 @@ final class PetController: ObservableObject {
                 if guestFriendship(name) >= 0.3 {
                     visitorPanel?.particles.emit(.heart, at: visitorPanel?.headPoint ?? .zero, rise: 30, duration: 1.0)
                 }
+            case .askedToShare:
+                // a nose touch: may it lie in the sun with her? A sociable kici says yes with a slow blink
+                let ok = mind.isOn("sharesun") && mind.trait("sociability") >= 0.35 && !brain.isSulking
+                shareAnswer = ok
+                brain.glance(ok ? "slowblink" : "glare", for: 1.6, now: Date())
+                if ok { metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true }
+            case .bagTurn:
+                if mind.isOn("baggame") { brain.bagTurn(now: Date()) }
+            case .bagGameOver:
+                brain.show("groom", for: 3, now: Date())
+                metrics.engagement = min(1, metrics.engagement + 0.04); dirty = true
+                toyScores["bag", default: 0] += 15
             }
         }
     }
@@ -987,6 +1016,11 @@ final class PetController: ObservableObject {
 
             .init(id: "defuse", title: "Quarrels fizzle out", group: cats, isOn: m("defuse")),
             .init(id: "reunion", title: "Zoomies when a friend comes back", group: cats, isOn: m("reunion")),
+            .init(id: "sharesun", title: "Lets a friend share the sunbeam", group: cats, isOn: m("sharesun")),
+            .init(id: "baggame", title: "The bag game with a friend", group: cats, isOn: m("baggame")),
+            .init(id: "mousedish", title: "A mouse shares her dish", group: care, isOn: m("mousedish"),
+                  run: { [unowned self] in self.mice.shareDish(x: self.bowlX + 34, now: now()) }),
+            .init(id: "showoff", title: "Kitten showing off", group: manners, isOn: m("showoff"), run: { [unowned self] in self.brain.showOffNow(now: now()) }),
 
             .init(id: "skywatch", title: "Watches bad weather from her window", group: world, isOn: m("skywatch"), run: { [unowned self] in self.brain.skyWatchNow(now: now()) }),
             .init(id: "skywindow", title: "Show the window to the outside", group: world, run: { [unowned self] in self.showSkyWindow(for: 30) }),
@@ -1544,6 +1578,10 @@ final class PetController: ObservableObject {
         gw.tray = hasTray ? trayX : nil
         gw.trayDirty = metrics.protestPile || PetRules.litterTooDirty(count: metrics.litterCount, finicky: mind.trait("finicky"))
         gw.friendship = guestFriendship(here)
+        gw.box = boxX; gw.boxRim = boxRim; gw.sunbeam = world.sunbeam; gw.bag = bagOn ? bagX : nil
+        gw.kiciInBox = brain.isInBox; gw.kiciSunbathing = brain.isSunbathing; gw.kiciInBag = brain.isInBag
+        gw.shareAllowed = shareAnswer
+        if here == nil { shareAnswer = nil }
         let vis = visitorCat.update(dt: dt, now: now, world: gw)
         world.visitor = vis.info
         lastVisitor = vis.info
@@ -1601,6 +1639,9 @@ final class PetController: ObservableObject {
         kiosk?.update(dt: dt, mouse: NSEvent.mouseLocation)
         appearanceClock += dt
         if appearanceClock > 0.1 { appearanceClock = 0; Appearance.shared.apply(mouse: NSEvent.mouseLocation) }
+        // eating at her bowl: the pose draws the bowl, so the prop steps aside until she's done
+        let eatingNow = out.anim == "eat" && hasBowl && abs(out.position.x - bowlX) < 70
+        if eatingNow != eatingAtBowl { eatingAtBowl = eatingNow; refreshCareProps() }
         // the ball
         if let b = out.ball { showBehindHer(ballPanel, at: b.position); ballPanel?.setRotation(b.angle) }
         else if ballPanel?.isShown == true { ballPanel?.hide() }
@@ -1801,6 +1842,8 @@ final class PetController: ObservableObject {
                 shopArrived()
             case .wantsWindow:
                 showSkyWindow(for: 25)
+            case .showedOff:
+                particles.emit(.sparkle, at: headPoint(dy: 4), rise: 22, duration: 0.9)
             case .unstuck(let what):
                 // keep a record (the last 50) so a stuck moment can be looked into afterwards
                 let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -1826,6 +1869,13 @@ final class PetController: ObservableObject {
                 if let meal = pendingMeal {
                     // the review: if she wasn't hungry, the burying scratch after she's eaten
                     if metrics.hunger > 0.85, mind.isOn("dinnerreview") { brain.afterThis("bury", 2.4) }
+                    // too full to finish it: now and then a mouse comes and shares what's left, and she lets it
+                    if metrics.hunger > 0.85, mind.isOn("mousedish"), Double.random(in: 0...1) < 0.35 {
+                        let bx = bowlX
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in
+                            self?.mice.shareDish(x: bx + 34, now: Date())
+                        }
+                    }
                     pendingMeal = nil; bowlRefused = false; eat(meal, atBowl: true)
                     economy.mealEaten(dayKey: rules.dayKey(Date()))
                 }
@@ -1939,8 +1989,9 @@ final class PetController: ObservableObject {
         }
         if visitorPanel?.onClick == nil { visitorPanel?.onClick = { [weak self] in self?.visitorCat.clicked() } }
         let guest = GuestCat.named(o.name) ?? VisitorDirector.stray
-        visitorPanel?.update(kind: "", anim: o.anim, position: o.position, facingRight: o.facingRight, clipBelow: nil,
+        visitorPanel?.update(kind: "", anim: o.anim, position: o.position, facingRight: o.facingRight, clipBelow: o.clipBelow,
                              dt: dt, variant: "visitor", rate: o.animRate, guest: guest)
+        visitorPanel?.setHidden(o.hidden)
         visitorPanel?.updateHit(mouse: NSEvent.mouseLocation)
     }
 

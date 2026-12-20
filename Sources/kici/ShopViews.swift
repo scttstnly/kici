@@ -68,6 +68,12 @@ final class ShopKiosk {
         }
     }
 
+    /// The appearance changed: the pieces' pictures again.
+    func reloadImages() {
+        for p in pieces { if let (img, _) = library.prop(p.name) { p.layer.contents = img } }
+        keeperSheet = nil; keeperFrame = -1
+    }
+
     /// Up it comes: each piece flies up from below the screen, tumbling, and lands with a bounce.
     func open(at ground: CGPoint) {
         guard !isOpen else { return }
@@ -220,6 +226,7 @@ final class ShopWindowController {
 
 struct ShopView: View {
     @ObservedObject var pet: PetController
+    @State private var tab: Economy.Category = .toys
     private let ink = Color(red: 0.23, green: 0.14, blue: 0.09)
     private let cream = Color(red: 1.0, green: 0.96, blue: 0.92)
     private let lilac = Color(red: 0.81, green: 0.78, blue: 0.93)
@@ -235,10 +242,25 @@ struct ShopView: View {
                 Button { pet.closeShop() } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 16)) }
                     .buttonStyle(.plain).help("Close the shop")
             }
-            Text("She fancies \(e.craving) today.").font(.system(size: 11, design: .rounded)).opacity(0.7)
+            // the tabs
+            HStack(spacing: 5) {
+                ForEach(Economy.Category.allCases, id: \.self) { c in
+                    Button { tab = c } label: {
+                        Text(c.rawValue).font(.system(size: 12, weight: .bold, design: .rounded))
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .background(Capsule().fill(tab == c ? pink : Color.white.opacity(0.7)))
+                            .overlay(Capsule().strokeBorder(ink.opacity(tab == c ? 1 : 0.3), lineWidth: 1.5))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if tab == .treats {
+                Text("She fancies \(e.craving) today.").font(.system(size: 11, design: .rounded)).opacity(0.7)
+            }
             ScrollView {
                 VStack(spacing: 7) {
-                    ForEach(Economy.catalog, id: \.id) { item in
+                    // cheapest first: the obvious first buy is always at the top
+                    ForEach(Economy.catalog.filter { $0.category == tab }.sorted { $0.price < $1.price }, id: \.id) { item in
                         row(item, e)
                     }
                 }

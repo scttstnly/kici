@@ -14,6 +14,8 @@ final class FeatherToy {
     private var lastCursor: CGPoint?
     private let length: CGFloat = 80
     private(set) var tip = CGPoint.zero
+    private var ink: NSColor = .black
+    func refresh() { feather.contents = FeatherToy.featherImage(ink: ink) }
     /// While she's caught it, the feather stays at this point (the string stretches).
     var heldAt: CGPoint?
 
@@ -32,6 +34,7 @@ final class FeatherToy {
         root.addSublayer(line)
         feather.bounds = CGRect(x: 0, y: 0, width: 28, height: 40)
         feather.contents = FeatherToy.featherImage(ink: ink)
+        self.ink = ink
         feather.contentsScale = 2
         feather.anchorPoint = CGPoint(x: 0.5, y: 1)          // hangs from the top of the quill
         feather.actions = ["position": NSNull(), "transform": NSNull()]
@@ -140,6 +143,8 @@ final class BubblePanel {
     private let bubble = CALayer()
     private let icon = CALayer()
     private let size = CGSize(width: 96, height: 86)
+    private var ink: NSColor = .black
+    func refresh() { bubble.contents = BubblePanel.bubbleImage(size, ink: ink) }
 
     init(ink: NSColor) {
         panel = OverlayPanel(size: size)
@@ -150,6 +155,7 @@ final class BubblePanel {
         view.layer = root
         bubble.frame = root.bounds.insetBy(dx: 0, dy: 0)
         bubble.contents = BubblePanel.bubbleImage(size, ink: ink)
+        self.ink = ink
         bubble.contentsScale = 2
         root.addSublayer(bubble)
         icon.frame = CGRect(x: 26, y: 30, width: 50, height: 46)
@@ -302,6 +308,9 @@ final class SkyWindowPanel {
     // geometry shared by the pieces
     private static func frameRect(_ r: CGRect) -> CGRect { CGRect(x: 4, y: 8, width: r.width - 8, height: r.height - 12) }
     private static func paneRect(_ r: CGRect) -> CGRect { frameRect(r).insetBy(dx: 6, dy: 6) }
+
+    /// The appearance changed: draw the pieces again.
+    func refresh() { drawStatic(); shownKey = "" }
 
     private func drawStatic() {
         func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { NSColor(srgbRed: r, green: g, blue: b, alpha: a).cgColor }

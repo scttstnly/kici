@@ -59,6 +59,8 @@ struct Manners {
     var bowlX: CGFloat?
     // safety net: turning round on the spot over and over
     var windowAsked = false
+    var nextShowOffAt: Date?
+    var bagPounceAt: Date?
     var flipTimes: [(Date, CGFloat)] = []
     var lastFacing: Bool?
     var lastX: CGFloat?
@@ -162,6 +164,31 @@ public extension PetBrain {
         life.m.oneEyeUntil = now.addingTimeInterval(2)
         return false
     }
+
+    /// A quick look from her nap (a slow blink, a glare) without waking up.
+    func glance(_ anim: String, for seconds: Double, now: Date) {
+        guard case .surface = place else { return }
+        oneShot = (anim, now.addingTimeInterval(seconds))
+    }
+
+    /// Showing off (the Brain window's play button, or a kitten with an audience).
+    func showOffNow(now: Date) { if case .surface(let sid, _) = place { showOff(surface: sid, now: now) } }
+
+    internal func showOff(surface sid: Int, now: Date) {
+        guard state != .sick, state != .napping else { return }
+        oneShot = ("lookaround", now.addingTimeInterval(1.1))
+        oneShotQueue = [("leapinplace", 0.01), ("happy", 1.0)]
+        events.append(.showedOff)
+    }
+
+    /// She's asleep in the sunbeam.
+    var isSunbathing: Bool { state == .napping && life.sunbathing }
+    /// She's in the box / the paper bag.
+    var isInBox: Bool { if case .cardboard = place { return true }; return false }
+    var isInBag: Bool { life.m.inBag }
+
+    /// The bag game with a friend: it's her turn to hide (she'll be in the bag in a moment).
+    func bagTurn(now: Date) { life.m.nextBagVisitAt = now; life.m.bagSeen = true }
 
     /// You clicked the shopkeeper: she runs down to the kiosk (an `.arrivedAtShop` event follows).
     func visitShop(x: CGFloat, now: Date) {
@@ -496,6 +523,17 @@ extension PetBrain {
             let reachable = Set(map.surfaces.map { SurfaceMap.window(of: $0.windowID) })
             if let w = world.windows.first(where: { w in !life.m.marked.contains(w.id) && reachable.contains(w.id) }) {
                 life.m.inspect = (w.id, 0, now)
+            }
+        }
+        // a kitten shows off when someone's watching: "oops, where did I put it?", a leap of pretended
+        // astonishment, and a pleased look round
+        if mind.stage == .kitten, mind.isOn("showoff"), case .surface(let sid, _) = place, let c = world.cursor,
+           abs(c.x - position.x) < 500, abs(c.y - position.y) < 360 {
+            if life.m.nextShowOffAt == nil { life.m.nextShowOffAt = now.addingTimeInterval(random(35...90)) }
+            if now >= life.m.nextShowOffAt! {
+                life.m.nextShowOffAt = nil
+                showOff(surface: sid, now: now)
+                return
             }
         }
         // your cursor has just stopped on her surface: go and sit on that exact spot

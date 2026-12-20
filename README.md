@@ -69,7 +69,9 @@ item. Completely silent: all feedback is visual.
   only peeks from the edge of the screen; most quarrels with strangers fizzle out (a stare, a pointed
   look away, a wash); friends headbump and groom each other. Get on well enough and kici picks up the
   guest's habit; become best friends and you can play as that cat, starting as a kitten with its own
-  nature fixed from birth.
+  nature fixed from birth. Guests take the box or the sunbeam when it's free; a friend touches noses before
+  lying down next to her in the sun; with a friend and the paper bag out, they play the bag game (one
+  hides, the other pounces, swap, and a wash to end it).
 - **Manners.** From the same book: she washes after a miss or a tumble as if nothing happened, gives up a
   game she keeps failing at, is startled by a window that jumps, sulks with her back turned after you've
   been away a long time (and forgives you with a long wash), huffs off when offended, only lets you pet
@@ -77,11 +79,15 @@ item. Completely silent: all feedback is visual.
   not looking (and gives you the innocent look when you come back), inspects and cheek-rubs new windows,
   comes to fetch you when she's hungry and leads you to her bowl, opens one eye when called in her sleep,
   watches television once (and never again), sleeps sprawled when it's hot, and climbs down backwards.
+  As a kitten she shows off when you're watching; when she's too full to finish, a mouse may come and
+  share her dish (and she lets it).
 - **The shop.** Junior's kiosk comes up from below the bottom of the screen and assembles itself; click
-  Junior behind the counter and kici runs down to it and the shop opens. You pay in fish, earned by
-  playing with her (a fish a minute), her first meal of the day, scooping, finished pomodoros, guest
-  visits and her growing up. For sale: flavoured treats (she fancies one each day), catnip, tray liners,
-  a sun lamp, a paper bag to hide in, and the guests' calling cards.
+  Junior behind the counter and kici runs down to it and the shop opens, in four tabs: Toys, Treats,
+  Supplies and Friends. You start with 10 fish and earn more by playing with her (a fish a minute), her
+  first meal of the day, scooping, finished pomodoros, guest visits and her growing up. The ball and the
+  box are free; the other toys are cheap first buys (toy mouse 3, laser 4, feather 4, brush 5, scratching
+  post 6). Also: flavoured treats (she fancies one each day), catnip, tray liners, a sun lamp, a paper bag,
+  and the guests' calling cards.
 - **More play.** A cardboard box (she hops in, peeks over the rim and ambushes passing mice and the
   vacuum), a feather wand (dangle it and she stands up to swat; hold it still and she grabs it), and
   fetch (drag the toy mouse and let go: she chases it, carries it back and drops it at your cursor),
@@ -115,7 +121,8 @@ item. Completely silent: all feedback is visual.
   off in the menu (remembered across launches), and each has a ▶ button to make it happen right now.
 - **Never in the way.** An Appearance section in the menu: overall opacity, outline strength, inverted
   colours, fading right down whenever your pointer is near anything of hers, and Hide everything
-  (⌃⌥H), which leaves her carrying on unseen and click-through until you bring her back.
+  (⌃⌥H), which leaves her carrying on unseen and click-through until you bring her back. These apply to
+  everything of hers, sprites and drawn things alike; the put-away button stays put.
 - **Cheap.** ~1% CPU when settled; window polling at 2 Hz; rendering drops to 24 Hz when nothing moves.
   No Accessibility or Screen Recording permission needed (window bounds come from CGWindowList).
 

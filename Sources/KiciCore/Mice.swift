@@ -7,6 +7,11 @@ public struct MouseInfo: Equatable, Sendable {
     public var position: CGPoint
     public var windowID: Int        // 0 = floor
     public var visible: Bool        // out in the open (not still rising, not mid-escape)
+    /// A friend (sharing her dish): she doesn't chase it, and it doesn't run from her.
+    public var friendly = false
+    public init(id: Int, position: CGPoint, windowID: Int, visible: Bool, friendly: Bool = false) {
+        self.id = id; self.position = position; self.windowID = windowID; self.visible = visible; self.friendly = friendly
+    }
 }
 
 /// What the renderer draws for a mouse.
@@ -55,6 +60,7 @@ public final class MouseDirector {
         var beatEnds: Date?
         var anim = "peek"
         var fleeing = false
+        var friendly = false
         var done = false
         var x0: CGFloat, x1: CGFloat             // walkable range in offset coordinates
         var edgeLeft: Bool, edgeRight: Bool      // that end of the surface is the screen edge
@@ -78,6 +84,18 @@ public final class MouseDirector {
     }
 
     public func spawnSoon() { forceSpawn = true }
+
+    /// A mouse comes up beside her bowl (on the floor, at `x`) and shares what's left. She lets it.
+    public func shareDish(x: CGFloat, now: Date) {
+        guard mice.count < tuning.maxMice + 1 else { return }
+        let m = Mouse(id: nextID, windowID: 0, offset: x, x0: x - 30, x1: x + 30, edgeLeft: false, edgeRight: false)
+        nextID += 1
+        m.friendly = true
+        m.facingRight = random(0...1) < 0.5
+        m.beats = [.rise, .pose("sniff", 2.0), .pose("look", 1.2), .pose("sniff", 2.5), .pose("dance", 1.4),
+                   .pose("sniff", 2.0), .pose("wave", 1.0), .sink]
+        mice.append(m)
+    }
     public var count: Int { mice.count }
 
     public func update(dt rawDT: Double, now: Date, world: WorldSnapshot, kici: CGPoint, kiciAirborne: Bool,
@@ -104,7 +122,7 @@ public final class MouseDirector {
 
             // kici close, or pouncing nearby: startle and bolt
             let d = hypot(kici.x - pos.x, (kici.y - pos.y) * 1.4)
-            if !m.fleeing && m.dy > -20 && (d < tuning.fleeRadius || (kiciAirborne && d < tuning.pounceRadius)) {
+            if !m.fleeing && !m.friendly && m.dy > -20 && (d < tuning.fleeRadius || (kiciAirborne && d < tuning.pounceRadius)) {
                 m.fleeing = true
                 events.append(.startled(id: m.id, at: pos))
                 m.beats = [.pose("startle", 0.3), escape(m, from: kici.x - left, map: map)]
@@ -114,7 +132,7 @@ public final class MouseDirector {
             pos = CGPoint(x: left + m.offset, y: base + m.dy)
             let clip: CGFloat? = m.dy < 0 ? base : nil
             draw.append(MouseOutput(id: m.id, anim: m.anim, position: pos, facingRight: m.facingRight, clipBelow: clip))
-            seen.append(MouseInfo(id: m.id, position: pos, windowID: m.windowID, visible: m.dy > -4 && !m.fleeing))
+            seen.append(MouseInfo(id: m.id, position: pos, windowID: m.windowID, visible: m.dy > -4 && !m.fleeing, friendly: m.friendly))
             if pos.x < map.screen.minX - 140 || pos.x > map.screen.maxX + 140 { m.done = true }
         }
         mice.removeAll { $0.done }

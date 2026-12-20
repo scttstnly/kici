@@ -3,7 +3,7 @@ import XCTest
 
 final class ShopTests: XCTestCase {
     func testPlayEarnsAFishAMinute() {
-        var e = Economy()
+        var e = Economy(); e.setFish(0)
         XCTAssertEqual(e.played(seconds: 59), 0)
         XCTAssertEqual(e.played(seconds: 61), 2)
         XCTAssertEqual(e.fish, 2)
@@ -14,11 +14,11 @@ final class ShopTests: XCTestCase {
         XCTAssertEqual(e.mealEaten(dayKey: "2026-12-21"), 5)
         XCTAssertEqual(e.mealEaten(dayKey: "2026-12-21"), 0)
         XCTAssertEqual(e.mealEaten(dayKey: "2026-12-22"), 5)
-        XCTAssertEqual(e.earnedTotal, 10)
+        XCTAssertEqual(e.earnedTotal, 10 + Economy.starterFish)
     }
 
     func testBuyingAndUsing() {
-        var e = Economy()
+        var e = Economy(); e.setFish(0)
         XCTAssertFalse(e.buy("catnip"), "can't afford it")
         e.earn(.pomodoro); e.earn(.pomodoro)                 // 20
         XCTAssertTrue(e.buy("catnip"))
@@ -32,7 +32,7 @@ final class ShopTests: XCTestCase {
     }
 
     func testGuestsNeedTheirCallingCard() {
-        var e = Economy()
+        var e = Economy(); e.setFish(0)
         let caroline = GuestCat.named("Caroline")!, barney = GuestCat.named("Barney")!
         XCTAssertTrue(e.guestUnlocked(caroline), "a starter")
         XCTAssertFalse(e.guestUnlocked(barney))
@@ -43,7 +43,7 @@ final class ShopTests: XCTestCase {
     }
 
     func testEverythingUnlockedForTesting() {
-        var e = Economy()
+        var e = Economy(); e.setFish(0)
         e.everythingUnlocked = true
         XCTAssertTrue(e.guestUnlocked(GuestCat.named("Basil")!))
         XCTAssertTrue(e.owns("bag")); XCTAssertTrue(e.use("catnip"))
@@ -72,7 +72,7 @@ final class ShopTests: XCTestCase {
     }
 
     func testGrowingUpPaysOncePerRealPoint() {
-        var e = Economy()
+        var e = Economy(); e.setFish(0)
         XCTAssertEqual(e.grewUp(to: 3), 30)
         XCTAssertEqual(e.grewUp(to: 3), 0)
         XCTAssertEqual(e.grewUp(to: 2), 0, "going back down and up again doesn't pay twice")
@@ -103,5 +103,23 @@ final class ShopTests: XCTestCase {
         let eco = #"{"fish":12,"earnedTotal":40,"owned":["bag"],"stock":{"catnip":2},"everythingUnlocked":false,"mealBonusDay":"","cravingDay":"","craving":"tuna","playSeconds":3}"#
         let e = try JSONDecoder().decode(Economy.self, from: Data(eco.utf8))
         XCTAssertEqual(e.fish, 12); XCTAssertTrue(e.owns("bag"))
+    }
+
+    func testFirstPurchasesAreCheapAndObvious() {
+        var e = Economy()
+        XCTAssertEqual(e.fish, Economy.starterFish, "a starting purse")
+        let toys = Economy.catalog.filter { $0.category == .toys }
+        XCTAssertEqual(Set(toys.map(\.id)), ["toymouse", "laser", "feather", "brush", "post", "bag"])
+        XCTAssertFalse(toys.contains { $0.id == "ball" || $0.id == "box" }, "the ball and the box are free")
+        XCTAssertTrue(e.buy("toymouse")); XCTAssertTrue(e.buy("laser")); XCTAssertFalse(e.buy("feather"), "10 fish: two toys")
+        XCTAssertTrue(e.owns("laser"))
+        XCTAssertEqual(Set(Economy.catalog.map(\.category)), Set(Economy.Category.allCases))
+    }
+
+    func testAnOlderSaveGetsTheStarterOnce() throws {
+        let eco = #"{"fish":3,"earnedTotal":3,"owned":[],"stock":{},"everythingUnlocked":false,"mealBonusDay":"","cravingDay":"","craving":"tuna","playSeconds":0}"#
+        var e = try JSONDecoder().decode(Economy.self, from: Data(eco.utf8))
+        e.giveStarterIfNeeded(); e.giveStarterIfNeeded()
+        XCTAssertEqual(e.fish, 3 + Economy.starterFish)
     }
 }

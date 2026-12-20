@@ -169,8 +169,10 @@ final class SpriteLibrary {
     /// `recolour`: (a name to cache under, [(key pair, new pair)], tolerance) swaps colours as the strip loads.
     func sheet(_ anim: String, variant: String, recolour spec: (key: String, maps: [([String], [String])], tolerance: Float)? = nil)
         -> SpriteSheet? {
+        // (a sick kitten or senior without her own strip shows as the grown-up sick look)
+        let sickFallback = variant.hasPrefix("sick") && manifest.anims["\(anim)_sick"] != nil ? "\(anim)_sick" : nil
         let name = manifest.anims["\(anim)_\(variant)"] != nil ? "\(anim)_\(variant)"
-            : manifest.anims[anim] != nil ? anim : "\(anim)_normal"
+            : sickFallback ?? (manifest.anims[anim] != nil ? anim : "\(anim)_normal")
         let key = spec.map { "\(name)#\($0.key)" } ?? name
         if let s = cache[key] {
             order.removeAll { $0 == key }; order.append(key)

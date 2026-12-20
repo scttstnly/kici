@@ -9,6 +9,9 @@ public struct VisitorOutput: Equatable, Sendable {
     public var anim: String
     public var animRate: Double
     public var name: String
+    /// Hidden from view (in the paper bag), or cut off below a line (sitting in the box).
+    public var hidden = false
+    public var clipBelow: CGFloat?
 }
 
 /// What kici knows about the guest.
@@ -30,6 +33,10 @@ public struct VisitorInfo: Equatable, Sendable {
     public var settled: Bool
     public var leaving: Bool
     public var demeanour: Demeanour
+    /// Where it has settled: the box, the sunbeam, the paper bag (hiding, for the bag game).
+    public var inBox = false
+    public var inSunbeam = false
+    public var inBag = false
     public init(id: Int, name: String = "Stray", x: CGFloat, facingRight: Bool, settled: Bool, leaving: Bool,
                 demeanour: Demeanour = .neutral) {
         self.id = id; self.name = name; self.x = x; self.facingRight = facingRight; self.settled = settled
@@ -50,6 +57,9 @@ public enum VisitorEvent: Equatable, Sendable {
     case caughtFaking                    // you clicked the limper
     case letIn                           // you clicked the cat waiting at the edge
     case petted
+    case askedToShare                    // a nose touch: may it join her in the sunbeam?
+    case bagTurn                         // the bag game: her turn to hide
+    case bagGameOver
 }
 
 /// What the guest can see of the world.
@@ -64,6 +74,16 @@ public struct GuestWorld: Sendable {
     public var tray: CGFloat?
     public var trayDirty = false
     public var friendship: Double = 0
+    // the places it might use, and whether kici is already in them
+    public var box: CGFloat?
+    public var boxRim: CGFloat = 40
+    public var sunbeam: ClosedRange<CGFloat>?
+    public var bag: CGFloat?
+    public var kiciInBox = false
+    public var kiciSunbathing = false
+    public var kiciInBag = false
+    /// Her answer to a request to share the sunbeam (nil: not answered yet).
+    public var shareAllowed: Bool?
     public init(screen: CGRect) { self.screen = screen }
 }
 
@@ -103,6 +123,13 @@ public final class VisitorDirector {
         var clicked = false
         var limpUntil: Date?
         var ignoredSince: Date?
+        // places and games
+        var wantsSpot: Bool?
+        var spot: Int = 0                 // 0 none, 1 box, 2 sunbeam, 3 sharing her sunbeam
+        var share = 0                     // 0 not asked, 1 going to ask, 2 asked, 3 refused
+        var bag = 0                       // the bag game's step (0 = not playing, 9 = done)
+        var bagUntil = Date.distantPast
+        var hidden = false
     }
 
     public var tuning = Tuning()
@@ -256,11 +283,15 @@ public final class VisitorDirector {
             cat = nil
             return (nil, nil, events)
         }
+        if c.phase != .settle { c.spot = 0; c.hidden = false }
         cat = c
-        let draw = VisitorOutput(position: CGPoint(x: c.x, y: screen.minY), facingRight: c.dir > 0, anim: c.anim,
+        var draw = VisitorOutput(position: CGPoint(x: c.x, y: screen.minY), facingRight: c.dir > 0, anim: c.anim,
                                  animRate: rate, name: g.name)
-        let info = VisitorInfo(id: c.id, name: g.name, x: c.x, facingRight: c.dir > 0, settled: c.phase == .settle,
+        draw.hidden = c.hidden
+        draw.clipBelow = c.spot == 1 ? screen.minY + w.boxRim : nil
+        var info = VisitorInfo(id: c.id, name: g.name, x: c.x, facingRight: c.dir > 0, settled: c.phase == .settle,
                                leaving: out, demeanour: demeanour)
+        info.inBox = c.spot == 1; info.inSunbeam = c.spot == 2 || c.spot == 3; info.inBag = c.hidden
         return (draw, info, events)
     }
 
@@ -372,6 +403,91 @@ public final class VisitorDirector {
             return .aloof
         default: break
         }
+
+        // the bag game, with a friend: hide, be pounced on, swap, pounce on her, and a wash to end it
+        if f >= 0.7, let bag = w.bag, c.bag < 9 {
+            if c.bag == 0 { c.bag = 1 }
+            switch c.bag {
+            case 1:                                                    // go and get in
+                if walk(to: bag) { c.bag = 2; c.hidden = true; c.bagUntil = now.addingTimeInterval(12) }
+                return .neutral
+            case 2:                                                    // hidden, rustling; waiting to be pounced on
+                c.anim = "crouch"
+                if (w.kiciAnim == "leap" && abs(w.kici.x - bag) < 90) || now >= c.bagUntil {
+                    c.hidden = false; c.bag = 3; hold("happy", 1.2); c.bagUntil = now.addingTimeInterval(1.2)
+                }
+                return .neutral
+            case 3:                                                    // out it springs, all surprise
+                if now >= c.bagUntil {
+                    c.bag = 4; events.append(.bagTurn); c.bagUntil = now.addingTimeInterval(14)
+                }
+                return .neutral
+            case 4:                                                    // her turn: wait a little way off
+                let off = bag + (c.x <= bag ? -170 : 170)
+                if walk(to: off) { c.dir = bag >= c.x ? 1 : -1; c.anim = "sit" }
+                if w.kiciInBag { c.bag = 5 }
+                if now >= c.bagUntil { c.bag = 7 }
+                return .neutral
+            case 5:                                                    // creep up on the bag
+                c.anim = "stalk"
+                if walk(to: bag + (c.x <= bag ? -100 : 100), speed: 40) { c.anim = "crouch" }
+                if !w.kiciInBag && w.kiciAnim == "leap" { c.bag = 6; hold("happy", 1.4); c.bagUntil = now.addingTimeInterval(1.4) }
+                if now >= c.bagUntil.addingTimeInterval(20) { c.bag = 7 }
+                return .neutral
+            case 6:
+                if now >= c.bagUntil { c.bag = 7 }
+                return .neutral
+            default:                                                   // and a wash, by mutual consent
+                hold("groom", 3.0); c.bag = 9
+                events.append(.bagGameOver)
+                return .neutral
+            }
+        }
+        // she's asleep in the sunbeam: a friend asks (a nose touch) before lying down next to her
+        if f >= 0.7, w.kiciSunbathing, w.sunbeam != nil, c.share < 3 {
+            switch c.share {
+            case 0:
+                if walk(to: w.kici.x + (c.x <= w.kici.x ? -40 : 40)) {
+                    c.dir = w.kici.x >= c.x ? 1 : -1; hold("headbump", 1.6); c.share = 2
+                    events.append(.askedToShare)
+                }
+                return .neutral
+            default:
+                guard let ok = w.shareAllowed else { return .neutral }
+                if ok {
+                    if c.spot != 3 { c.spot = 3; hold("sprawl", 999) }
+                    c.anim = "sprawl"
+                } else {
+                    c.share = 3; hold("lookaway", 1.6)
+                    c.stopX = c.x + (c.x <= w.kici.x ? -220 : 220)
+                }
+                return .neutral
+            }
+        }
+        if c.spot == 3 { c.anim = "sprawl"; return .neutral }
+        // places: whoever notices the box or the sunbeam empty, has it
+        if c.wantsSpot == nil { c.wantsSpot = random(0...1) < 0.45 }
+        if c.wantsSpot == true {
+            if c.spot == 0 {
+                if let b = w.box, !w.kiciInBox, abs(w.kici.x - b) > 60 { if walk(to: b) { c.spot = 1 } ; return .neutral }
+                if let s = w.sunbeam, !w.kiciSunbathing {
+                    let mid = (s.lowerBound + s.upperBound) / 2
+                    if walk(to: mid) { c.spot = 2 }
+                    return .neutral
+                }
+            }
+            if c.spot == 1 {
+                if w.box == nil || w.kiciInBox { c.spot = 0; c.wantsSpot = false } else {
+                    if now >= c.poseUntil { hold(random(0...1) < 0.5 ? "sit" : "lookaround", 3) }
+                    return .neutral
+                }
+            }
+            if c.spot == 2 {
+                if w.sunbeam == nil { c.spot = 0; c.wantsSpot = false } else { c.anim = "sprawl"; return .neutral }
+            }
+        }
+        // a step back to where it stopped, if it wandered off for any of that
+        if abs(c.x - c.stopX) > 3 && c.share == 3 { _ = walk(to: c.stopX); return .neutral }
 
         // the usual: what it does while it hangs about depends on how well they know each other
         let close = near && abs(dk) < 70

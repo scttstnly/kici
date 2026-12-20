@@ -424,7 +424,7 @@ extension PetBrain {
         if let m = zoomStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         if let m = postStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = boxStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
-        if let m = napSpotStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = napSpotStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = knickStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         mannersIdle(id: id, map: map, world: world, now: now)
         // the wall stare she learned from Sidney: fix on a spot, then let it have it
@@ -546,7 +546,7 @@ extension PetBrain {
         return nil
     }
 
-    func napSpotStep(id: Int, map: SurfaceMap, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
+    func napSpotStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
         guard let spot = life.napSpot else { return nil }
         func napHere(sun: Bool) -> Bool {
             life.napSpot = nil
@@ -557,7 +557,7 @@ extension PetBrain {
         }
         switch spot {
         case .sun:
-            guard let b = life.sunbeam else { return napHere(sun: false) }
+            guard let b = life.sunbeam, world.visitor?.inSunbeam != true else { return napHere(sun: false) }
             let mid = (b.lowerBound + b.upperBound) / 2
             if let m = goTo(0, x: mid, id: id, map: map, now: now, dt: dt, speedK: speedK,
                             speed: tuning.trotSpeed * speedK) { return m }
@@ -573,6 +573,7 @@ extension PetBrain {
 
     func boxStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
         guard let bx = world.box else { life.boxSeen = false; life.nextBoxVisitAt = nil; return nil }
+        if world.visitor?.inBox == true { return nil }                     // a guest has it: she leaves it to them
         if !life.boxSeen { life.boxSeen = true; life.nextBoxVisitAt = now }       // a box! go and look
         guard let n = life.nextBoxVisitAt, now >= n, state != .napping else { return nil }
         if let m = goTo(0, x: bx, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
@@ -619,6 +620,24 @@ extension PetBrain {
         }
         let f = world.friendship
         let dx = v.x - position.x
+        // the bag game: a friend is hiding in the bag. Creep up, wiggle, pounce.
+        if v.inBag, let bag = world.bag, id == 0 {
+            life.visitorEngaged = true
+            hunt = nil
+            let stand = bag + (position.x <= bag ? -70 : 70)
+            if abs(stand - position.x) > 4 {
+                life.runAnim = "stalk"
+                return goTo(0, x: stand, id: id, map: map, now: now, dt: dt, speedK: speedK, speed: tuning.stalkSpeed * speedK) ?? false
+            }
+            facingRight = bag >= position.x
+            if life.m.bagPounceAt == nil { life.m.bagPounceAt = now.addingTimeInterval(1.6) }
+            if now < life.m.bagPounceAt! { life.anim = now < life.m.bagPounceAt!.addingTimeInterval(-0.7) ? "crouch" : "wiggle"; return false }
+            life.m.bagPounceAt = nil
+            startJump(to: CGPoint(x: bag, y: map.screen.minY), cornerX: nil, windowID: 0, allowNearMiss: false)
+            return true
+        }
+        // a guest lying in the sunbeam with her, or in the box: nothing to do about it
+        if v.inSunbeam || v.inBox { return nil }
         func approach(_ keep: CGFloat, speed: CGFloat) -> Bool? {
             goTo(0, x: v.x - (dx >= 0 ? 1 : -1) * keep, id: id, map: map, now: now, dt: dt, speedK: speedK,
                  speed: speed * speedK)

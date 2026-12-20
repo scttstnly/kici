@@ -43,6 +43,7 @@ public struct WorldSnapshot: Sendable {
     public var boxRim: CGFloat = 40
     /// The visitor cat, and how well she knows it (0...1).
     public var visitor: VisitorInfo?
+    /// Somewhere a guest is already using (the box, the sunbeam): she leaves it to them.
     public var friendship: Double = 0
     /// Favourites (kept by the app): her favourite toy, and her favourite app's window if it's on screen.
     public var favouriteToy: String?
@@ -120,6 +121,7 @@ public enum BrainEvent: Equatable, Sendable {
     case markedWindow(Int)             // cheek-rubbed a window: it's hers now
     case arrivedAtShop
     case wantsWindow                   // she'd like to look out at the weather: show her the window
+    case showedOff
     case unstuck(String)               // the safety net fired: she was turning round on the spot (what she was doing)
 }
 
@@ -596,6 +598,10 @@ public final class PetBrain {
             place = .air(vx: 0, vy: 0)
         }
         if let o = oneShot, now >= o.until { oneShot = nil }
+        if oneShot == nil, case .surface(let qid, _) = place, oneShotQueue.first?.0 == "leapinplace" {
+            oneShotQueue.removeFirst()                       // a hop straight up: pretended astonishment
+            startJump(to: position, cornerX: nil, windowID: qid, allowNearMiss: false)
+        }
         if oneShot == nil, case .surface = place, !oneShotQueue.isEmpty {
             let n = oneShotQueue.removeFirst()           // next queued beat, once she's on her feet
             oneShot = (n.0, now.addingTimeInterval(n.1))
@@ -880,7 +886,8 @@ public final class PetBrain {
             if hunt != nil { return huntStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) }
             if state != .idleAction { state = .resting }
             if boredAt == nil { boredAt = now.addingTimeInterval(random(tuning.boredAfter)) }
-            if let b = boredAt, now >= b, state == .resting, let c = world.cursor, let r = map.rects[id],
+            // (not from a window's bottom edge: the window is above her there, not open sky)
+            if let b = boredAt, now >= b, state == .resting, !SurfaceMap.isLedge(id), let c = world.cursor, let r = map.rects[id],
                r.insetBy(dx: -10, dy: -10).contains(c) {
                 hunt = Hunt(started: now, since: now)
                 state = .idleAction
@@ -1167,7 +1174,7 @@ public final class PetBrain {
         birdFirstSeen = birdFirstSeen.filter { present.contains($0.key) }
         // 3. laser pointer (see laserStep). A lit dot beats everything; but once it's out, a real mouse or a
         // noticed bird wins over searching for it (and she forgets the dot).
-        let preyInSight = world.mice.contains(where: \.visible) || world.birds.contains { b in
+        let preyInSight = world.mice.contains(where: { $0.visible && !$0.friendly }) || world.birds.contains { b in
             b.visible && birdFirstSeen[b.id].map { now.timeIntervalSince($0.seen) >= $0.delay } == true }
         if world.laser == nil && preyInSight && laser != nil { laser = nil }
         if let m = laserStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
@@ -1179,7 +1186,7 @@ public final class PetBrain {
         }
         // (two misses running and she pretends that game doesn't exist for a while)
         let stillTrying = life.m.ignorePreyUntil.map { now >= $0 } ?? true
-        if state != .napping, stillTrying, let mouse = (world.mice.filter(\.visible) + noticed)
+        if state != .napping, stillTrying, let mouse = (world.mice.filter { $0.visible && !$0.friendly } + noticed)
             .min(by: { hypot($0.position.x - position.x, $0.position.y - position.y) <
                        hypot($1.position.x - position.x, $1.position.y - position.y) }) {
             let isBird = mouse.id >= 1000
@@ -1816,9 +1823,13 @@ public final class PetBrain {
     }
 
     func variantName(_ m: PetMetrics) -> String {
-        // her age shows first (kitten and senior have one look each for now); sickness always shows
-        if m.weightStatus != .sick {
-            switch mind.stage { case .kitten: return "kitten"; case .senior: return "senior"; case .adult: break }
+        // her age shows first (kitten and senior have one look each); sickness shows at every age
+        switch (m.weightStatus == .sick, mind.stage) {
+        case (true, .kitten): return "sickkit"
+        case (true, .senior): return "sickold"
+        case (false, .kitten): return "kitten"
+        case (false, .senior): return "senior"
+        default: break
         }
         switch m.weightStatus {
         case .frail: return "frail"

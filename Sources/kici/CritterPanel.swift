@@ -91,6 +91,12 @@ final class CritterPanel {
     /// Point above the critter's head, in panel coordinates.
     var headPoint: CGPoint { CGPoint(x: anchor.x, y: anchor.y + size * 0.62) }
 
+    /// Out of sight (a guest hiding in the bag).
+    func setHidden(_ h: Bool) {
+        let a: Float = h ? 0 : 1
+        if clip.opacity != a { CATransaction.begin(); CATransaction.setDisableActions(true); clip.opacity = a; CATransaction.commit() }
+    }
+
     /// The appearance changed: fetch this strip again next frame.
     func forceReload() { animName = ""; frame = -1 }
 
@@ -136,6 +142,7 @@ final class CursorToy {
 
     var isShown: Bool { panel.isVisible }
     func show() { panel.orderFrontRegardless() }
+    func setImage(_ img: CGImage?) { layer.contents = img }
     func hide() { panel.orderOut(nil) }
     func move(to p: CGPoint) { panel.setFrameOrigin(CGPoint(x: (p.x - hot.x).rounded(), y: (p.y - hot.y).rounded())) }
 
@@ -175,7 +182,7 @@ final class CursorToy {
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.scaleBy(x: 2, y: 2)
         body(ctx, CGRect(origin: .zero, size: size))
-        return ctx.makeImage()
+        return Appearance.shared.filtered(ctx.makeImage())
     }
 }
 
@@ -188,6 +195,7 @@ final class ClickCatcher {
 
     init(onClick: @escaping () -> Void, onRightClick: @escaping () -> Void) {
         panel = OverlayPanel(size: CGSize(width: 10, height: 10))
+        panel.isChrome = true
         panel.ignoresMouseEvents = false
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue - 1)
         // fully transparent pixels let clicks through: keep a 1/255 alpha (imperceptible)

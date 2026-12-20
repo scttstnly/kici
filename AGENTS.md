@@ -21,7 +21,7 @@ with hunger/weight/engagement/poop and a menu bar item. Sprites are rendered in 
 ## Build / test / run
 Edit anywhere; on the Mac: `scripts/mbp.sh test` (swift test), `build` (kici.app), `install` (to ~/Applications), `run`, `deploy` (all of it).
 Never build output into the repo. Art: `~/bin/blender -b -P art/kici_render.py -- OUT [anims] [variants]`
-then `python3 art/pack_sheets.py`. Verify visually by reading the rendered PNGs / debug-probe snapshots.
+then `python3 art/pack_sheets.py`, then `python3 scripts/compress-sprites.py` (palette PNGs, about 5x smaller). Verify visually by reading the rendered PNGs / debug-probe snapshots.
 
 ## Conventions
 - Swift 6 toolchain in Swift 5 language mode; no third-party dependencies.
