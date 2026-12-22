@@ -3828,6 +3828,56 @@
    "frames": 24,
    "loop": true
   },
+  "highfive_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "highfive_frail.png",
+   "frames": 30,
+   "loop": true
+  },
+  "highfive_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "highfive_kitten.png",
+   "frames": 30,
+   "loop": true
+  },
+  "highfive_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "highfive_normal.png",
+   "frames": 30,
+   "loop": true
+  },
+  "highfive_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "highfive_overweight.png",
+   "frames": 30,
+   "loop": true
+  },
+  "highfive_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 30,
+   "file": "highfive_senior.png",
+   "frames": 30,
+   "loop": true
+  },
   "hiss_frail": {
    "anchor": [
     0.5,
@@ -7085,6 +7135,56 @@
    "cols": 24,
    "file": "scratchpost_visitorold.png",
    "frames": 24,
+   "loop": true
+  },
+  "scrollwatch_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "scrollwatch_frail.png",
+   "frames": 32,
+   "loop": true
+  },
+  "scrollwatch_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "scrollwatch_kitten.png",
+   "frames": 32,
+   "loop": true
+  },
+  "scrollwatch_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "scrollwatch_normal.png",
+   "frames": 32,
+   "loop": true
+  },
+  "scrollwatch_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "scrollwatch_overweight.png",
+   "frames": 32,
+   "loop": true
+  },
+  "scrollwatch_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "scrollwatch_senior.png",
+   "frames": 32,
    "loop": true
   },
   "shake_frail": {
@@ -10697,6 +10797,33 @@
    "heightPt": 20.5,
    "loop": false,
    "widthPt": 44.0
+  },
+  "mirror": {
+   "anchor": [
+    0.5,
+    0.0917
+   ],
+   "cols": 1,
+   "file": "mirror.png",
+   "frameSize": 384,
+   "frames": 1,
+   "glassPt": {
+    "h": 68.8,
+    "note": "relative to the anchor (ground under the mirror's centre)",
+    "w": 40.0,
+    "x": -20.0,
+    "y": 14.4
+   },
+   "glassPx": {
+    "h": 137.6,
+    "w": 80.0,
+    "x": 152.0,
+    "yFromBottom": 64.0,
+    "yFromTop": 182.4
+   },
+   "heightPt": 88.0,
+   "loop": false,
+   "widthPt": 49.6
   },
   "mug": {
    "anchor": [

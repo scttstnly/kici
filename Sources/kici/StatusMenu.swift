@@ -161,6 +161,8 @@ struct StatusView: View {
                         Toggle("Bag", isOn: Binding(get: { pet.bagOn }, set: { _ in pet.toggleBag() }))
                             .toggleStyle(.button)
                     }
+                    toy("Mirror", "mirror", on: pet.mirrorOn, action: pet.toggleMirror,
+                        help: "A floor mirror: drag it to move it. There's another cat in there")
                     if pet.economy.uses("catnip") > 0 {
                         Button("Catnip (\(pet.economy.uses("catnip")))") { pet.giveCatnip() }
                     }
@@ -176,6 +178,43 @@ struct StatusView: View {
                                 .help(f == pet.economy.craving ? "The one she fancies today" : "")
                         }
                     }
+                    Spacer()
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tricks").font(.caption).foregroundStyle(.secondary)
+                ForEach(Tricks.all, id: \.id) { t in
+                    HStack(spacing: 8) {
+                        Text(t.name).frame(width: 64, alignment: .leading)
+                        ProgressView(value: pet.trickProgress(t.id)).frame(width: 70)
+                            .help(pet.knowsTrick(t.id) ? "She knows it" : "Teach it: click her each time she does it")
+                        if pet.lessonTrick == t.id {
+                            Button("Stop") { pet.endLesson() }
+                        } else {
+                            Button("Teach") { pet.teach(t.id) }
+                                .disabled(pet.lessonTrick != nil)
+                                .help("A two-minute lesson. She'll try things: click her the moment she does it")
+                        }
+                        Button("Ask") { pet.ask(t.id) }
+                            .disabled(pet.trickProgress(t.id) == 0)
+                            .help("Once she knows it she mostly obliges. She is a cat")
+                        Spacer()
+                    }
+                }
+                HStack {
+                    Button { pet.takePhoto() } label: { Label("Photo", systemImage: "camera") }
+                        .help("Her, right now, in a little photo card: saved to Pictures/kici and copied to the clipboard")
+                    Button("Album") { pet.openAlbum() }
+                    Toggle("Candid shots", isOn: $pet.candidPhotos)
+                        .help("Now and then (one a day at most) she gets caught in a moment worth keeping")
+                    Spacer()
+                }
+                HStack {
+                    Stepper(value: $pet.bedtimeHour, in: 19...26, step: 0.5) {
+                        Text("Bedtime \(PetController.clockLabel(pet.bedtimeHour))")
+                    }
+                    .help("Past this, if you're still up, she yawns, lies across your window, then comes to get you")
                     Spacer()
                 }
             }

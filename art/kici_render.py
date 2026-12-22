@@ -1349,6 +1349,34 @@ def a_dragtail(t, f):
                       head=(30, 0, 4 * sw), ears="droop", eyes="sad", mouth="smile", tail=tail)
 
 
+def a_scrollwatch(t, f):
+    """Watching you scroll: sitting on the window's top edge, head tipped down at the page below, bobbing
+    down-up-down as it moves; eyes wide, ears forward, the tail tip twitching."""
+    s = math.sin(math.tau * t)
+    bob = 0.5 + 0.5 * math.sin(math.tau * t * 2)                      # two dips per loop
+    return base_sit(neck=(0.09, 0, 0.52 - 0.012 * bob), head=(18 + 12 * bob, 0, -10 + 4 * s), face=-46,
+                    eyes="closed" if blink(t, 0.62, 0.03) else "wide", ears="alert", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 18 * math.sin(math.tau * t * 3), length=0.58,
+                                  ground=True))
+
+
+def a_highfive(t, f):
+    """A trick: from a sit, the near front paw comes up and out toward you, held there (the high five),
+    then down again. Looking at you, pleased."""
+    up = min(max(t / 0.25, 0), 1)
+    down = min(max((t - 0.75) / 0.25, 0), 1)
+    k = up * (1 - down)
+    k = k * k * (3 - 2 * k)                                            # smoothstep
+    legs = sit_legs()
+    shoulder = (0.10, -0.09, 0.36)
+    rest = (0.13, -0.095, 0.06)
+    raised = (0.58, -0.12, 0.68 + 0.01 * math.sin(math.tau * t * 3) * (1 if 0.3 < t < 0.7 else 0))
+    legs["FN"] = (shoulder, tuple(lerp(a, b, k) for a, b in zip(rest, raised)))
+    return base_sit(legs=legs, chest=(0.05 - 0.01 * k, 0, 0.36 + 0.02 * k), head=(-2 * k, 0, -8 + 4 * k),
+                    face=-64, eyes="happy" if 0.35 < t < 0.7 else "open", ears="up", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 20 * k, length=0.58, ground=True))
+
+
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
@@ -1409,6 +1437,8 @@ ANIMS = {
     "flehmen": (24, a_flehmen, WEIGHTS),
     "oneeye": (48, a_oneeye, WEIGHTS),
     "dragtail": (12, a_dragtail, WEIGHTS + ("visitor",)),
+    "scrollwatch": (32, a_scrollwatch, WEIGHTS),
+    "highfive": (30, a_highfive, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }
@@ -1804,10 +1834,56 @@ def render_puddle(out):
     bpy.ops.render.render(write_still=True)
 
 
+MIRROR_RES, MIRROR_ORTHO, MIRROR_CAM_Z = 384, 2.4, 0.98    # the post's camera: 160 px per unit, same anchor
+MIRROR_OUTER = (0.62, 0.98)          # frame width, height
+MIRROR_BORDER = 0.06
+MIRROR_BOTTOM = 0.12                 # the frame stands this high on its feet
+
+
+def render_mirror(out):
+    """A small standing floor mirror: a lilac frame on a cream stand, square to the camera so the glass is a
+    clean rectangle (the app draws her reflection into it). Writes props/mirror.json with the glass rect."""
+    sc, cel, ink = _prop_scene(MIRROR_RES, MIRROR_ORTHO, MIRROR_CAM_Z)
+    root = empty("Mirror", cel)
+    fm = cel_mat("mirrorFrame", PAL["post"])
+    cream = cel_mat("mirrorStand", PAL["postCap"])
+    W, H = MIRROR_OUTER
+    b, z0 = MIRROR_BORDER, MIRROR_BOTTOM
+    # stand: a low plinth and two little feet
+    _cuboid("MirBase", (W * 0.92, 0.26, 0.05), (0, 0.04, 0.025), cream, cel, root)
+    for sx in (-1, 1):
+        _cuboid(f"MirFoot{sx}", (0.07, 0.07, z0 - 0.05 + 0.02), (sx * (W / 2 - 0.08), 0.0, 0.05 + (z0 - 0.05) / 2),
+                cream, cel, root)
+    # the frame: one board (a clean outer outline), the glass a pane just in front of it (a clean inner one)
+    _cuboid("MirFrame", (W, 0.07, H), (0, 0, z0 + H / 2), fm, cel, root)
+    gw, gh = W - 2 * b, H - 2 * b
+    _cuboid("MirGlass", (gw, 0.006, gh), (0, -0.04, z0 + H / 2), flat_mat("mirrorGlass", "#C9D6E3"), cel, root)
+    # a soft diagonal sheen: no ink (the Ink collection isn't outlined), kept well inside the pane
+    sheen = flat_mat("mirrorSheen", "#E2EBF4")
+    for i, (off, wd, ln) in enumerate(((-0.07, 0.075, 0.42), (0.05, 0.03, 0.34))):
+        s = _cuboid(f"MirSheen{i}", (wd, 0.002, ln), (off, -0.045, z0 + H / 2 + 0.05), sheen, ink, root)
+        s.rotation_euler = (0, math.radians(-30), 0)
+    sc.render.filepath = os.path.join(out, "props", "mirror.png")
+    bpy.ops.render.render(write_still=True)
+    ppu = MIRROR_RES / MIRROR_ORTHO
+    view_bottom = MIRROR_CAM_Z - MIRROR_ORTHO / 2
+    gx = MIRROR_RES / 2 - gw / 2 * ppu
+    gy_bl = (z0 + b - view_bottom) * ppu                                 # from the bottom-left
+    gh_px, gw_px = gh * ppu, gw * ppu
+    _write_meta(out, "mirror", {"frameSize": MIRROR_RES, "anchor": [0.5, round((0 - view_bottom) / MIRROR_ORTHO, 4)],
+                                "heightPt": round((z0 + H) * 80, 1), "widthPt": round(W * 80, 1),
+                                "glassPx": {"x": round(gx, 1), "yFromBottom": round(gy_bl, 1),
+                                            "yFromTop": round(MIRROR_RES - gy_bl - gh_px, 1),
+                                            "w": round(gw_px, 1), "h": round(gh_px, 1)},
+                                "glassPt": {"x": round(-gw / 2 * 80, 1), "y": round((z0 + b) * 80, 1),
+                                            "w": round(gw * 80, 1), "h": round(gh * 80, 1),
+                                            "note": "relative to the anchor (ground under the mirror's centre)"}})
+
+
 PROPS = {"poop": render_props, "toy": render_toy, "pen": render_pen, "mug": render_mug, "box": render_box,
          "ball": render_ball, "post": render_post, "bowl": render_bowl, "bowlfull": render_bowlfull,
          "litter": render_litter, "litterused": render_litterused, "bag": render_bag, "catnip": render_catnip,
-         "puddle": render_puddle}
+         "puddle": render_puddle, "mirror": render_mirror}
 
 
 def main():

@@ -62,6 +62,7 @@ public struct Economy: Codable, Equatable, Sendable {
             .init(id: "feather", name: "Feather wand", blurb: "Dangle it over her; hold it still and she'll grab it.", price: 4, kind: .toy, uses: 0),
             .init(id: "brush", name: "Brush", blurb: "Stroke back and forth over her. Not for too long.", price: 5, kind: .toy, uses: 0),
             .init(id: "post", name: "Scratching post", blurb: "Hers to scratch after a nap. Drag it where you like.", price: 6, kind: .toy, uses: 0),
+            .init(id: "mirror", name: "Mirror", blurb: "There's another cat in there! (She'll get used to it.) Drag it where you like.", price: 8, kind: .toy, uses: 0),
             .init(id: "treat_tuna", name: "Tuna treats", blurb: "A bag of three. A treat she fancies is worth more to her.", price: 4, kind: .treat, uses: 3),
             .init(id: "treat_chicken", name: "Chicken treats", blurb: "A bag of three.", price: 4, kind: .treat, uses: 3),
             .init(id: "treat_cream", name: "Cream treats", blurb: "A bag of three.", price: 4, kind: .treat, uses: 3),

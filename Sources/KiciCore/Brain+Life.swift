@@ -420,6 +420,7 @@ extension PetBrain {
             }
         }
         if let m = mannersStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = pastimeStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = visitorStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = zoomStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         if let m = postStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }

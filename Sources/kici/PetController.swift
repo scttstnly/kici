@@ -105,6 +105,17 @@ final class PetController: ObservableObject {
     private var headPending = false          // waiting for her to get off the screen before popping up
     private var ballPanel: PoopPanel?
     private var postPanel: PoopPanel?
+    // rev 14: what you're doing at the Mac, the mirror, tricks, bedtime, photos
+    private let input = InputWatcher()
+    private var mirrorPanel: PoopPanel?
+    @Published private(set) var mirrorOn = false
+    private var mirrorX: CGFloat?
+    @Published var bedtimeHour: Double = 23 { didSet { settings.set(bedtimeHour, forKey: "bedtimeHour") } }
+    @Published var candidPhotos = true { didSet { settings.set(candidPhotos, forKey: "candidPhotos") } }
+    @Published private(set) var lessonTrick: String?
+    @Published private(set) var lastPhoto: URL?
+    private var lastCandidDay = ""
+    private var fakeBedtime: Bool?
     /// The scratching post is furniture: it stays where you put it, across launches.
     @Published private(set) var postOn = false
     private var postX: CGFloat?
@@ -184,6 +195,7 @@ final class PetController: ObservableObject {
     private var lastPosition: CGPoint?
     private var fastTrackUntil: CFTimeInterval = 0
     private var debugCursor: CGPoint?
+    private var debugDrag: CGPoint?
     private var animFXDone = false
     private var debugHold: CGPoint?
     private let probe = DebugProbe()
@@ -244,6 +256,11 @@ final class PetController: ObservableObject {
         if settings.bool(forKey: "postOn") {
             postOn = true
             postX = settings.object(forKey: "postX") != nil ? CGFloat(settings.double(forKey: "postX")) : nil
+            mirrorX = settings.object(forKey: "mirrorX") != nil ? CGFloat(settings.double(forKey: "mirrorX")) : nil
+            mirrorOn = settings.bool(forKey: "mirrorOn")
+            if settings.object(forKey: "bedtimeHour") != nil { bedtimeHour = settings.double(forKey: "bedtimeHour") }
+            if settings.object(forKey: "candidPhotos") != nil { candidPhotos = settings.bool(forKey: "candidPhotos") }
+            lastCandidDay = settings.string(forKey: "lastCandidDay") ?? ""
         }
         view.onMouseDown = { [weak self] in self?.squash() }
         view.onClick = { [weak self] in self?.petTapped() }
@@ -272,6 +289,19 @@ final class PetController: ObservableObject {
         postPanel?.onClear = { [weak self] in self?.lastInteraction = Date(); self?.brain.scratchPost(now: Date()) }
         postPanel?.onDrag = { [weak self] p in self?.movePost(to: p.x) }
         postPanel?.onThrow = { _ in }
+        mirrorPanel = PoopPanel(library: library, prop: "mirror")
+        mirrorPanel?.staysOnClick = true
+        mirrorPanel?.onClear = { [weak self] in self?.lastInteraction = Date() }
+        mirrorPanel?.onDrag = { [weak self] p in self?.moveMirror(to: p.x) }
+        mirrorPanel?.onThrow = { _ in }
+        if let (img, _) = library.prop("mirror") {
+            let s = CGFloat(Double(img.width) / library.manifest.scale)
+            mirrorPanel?.enableReflection(glass: CGRect(x: s * Self.mirrorGlass.minX, y: s * Self.mirrorGlass.minY,
+                                                        width: s * Self.mirrorGlass.width, height: s * Self.mirrorGlass.height))
+        }
+        input.onDragEnd = { [weak self] p in self?.brain.dragEnded(at: p, now: Date()) }
+        input.onLaunch = { [weak self] in self?.brain.appLaunched(dock: InputWatcher.dockSide, now: Date()) }
+        input.onPluggedIn = { [weak self] in self?.brain.pluggedIn(now: Date()) }
         for kind in ["pen", "mug"] {
             let p = PoopPanel(library: library, prop: kind)
             p?.onClear = { [weak self] in self?.brain.saveKnick(now: Date()) }
@@ -330,6 +360,7 @@ final class PetController: ObservableObject {
     func start() {
         world = tracker.poll(near: shown)
         if postOn && owns("post") { movePost(to: postX ?? world.screen.minX + world.screen.width * 0.2) } else { postOn = false }
+        if mirrorOn && owns("mirror") { moveMirror(to: mirrorX ?? world.screen.minX + world.screen.width * 0.7) } else { mirrorOn = false }
         let s0 = world.screen
         bowlX = settings.object(forKey: "bowlX") != nil ? CGFloat(settings.double(forKey: "bowlX")) : s0.minX + s0.width * 0.14
         trayX = settings.object(forKey: "trayX") != nil ? CGFloat(settings.double(forKey: "trayX")) : s0.minX + s0.width * 0.9
@@ -553,6 +584,93 @@ final class PetController: ObservableObject {
         if !wasShown { panel.orderFrontRegardless() }      // she stands in front of it
     }
 
+    // MARK: - rev 14: the mirror, tricks, bedtime, photos
+
+    /// "23:30" for 23.5 (past 24 wraps to the small hours).
+    static func clockLabel(_ h: Double) -> String {
+        let t = h.truncatingRemainder(dividingBy: 24)
+        return String(format: "%02d:%02d", Int(t), Int((t - floor(t)) * 60 + 0.5))
+    }
+
+    /// The glass in the mirror prop, as fractions of the prop's square (from its bottom-left).
+    static let mirrorGlass = CGRect(x: 152.0 / 384, y: 64.0 / 384, width: 80.0 / 384, height: 137.6 / 384)
+
+    /// Her reflection fills most of the glass (the sprite frame has room round her).
+    private var mirrorReflectionSize: CGFloat {
+        guard let (img, _) = library.prop("mirror") else { return 60 }
+        return CGFloat(Double(img.width) / library.manifest.scale) * Self.mirrorGlass.height * 1.15
+    }
+
+    func toggleMirror() {
+        if !mirrorOn && !owns("mirror") { return }
+        lastInteraction = Date()
+        mirrorOn.toggle()
+        settings.set(mirrorOn, forKey: "mirrorOn")
+        if mirrorOn { moveMirror(to: mirrorX ?? world.screen.minX + world.screen.width * 0.7) } else { mirrorPanel?.hide() }
+    }
+
+    private func moveMirror(to x: CGFloat) {
+        guard mirrorOn else { return }
+        let s = world.screen
+        let cx = min(max(x, s.minX + 50), s.maxX - 50)
+        mirrorX = cx
+        settings.set(Double(cx), forKey: "mirrorX")
+        let wasShown = mirrorPanel?.isShown ?? false
+        mirrorPanel?.move(to: CGPoint(x: cx, y: s.minY))
+        if !wasShown { panel.orderFrontRegardless() }
+    }
+
+    /// Her reflection, while she's near the mirror.
+    private func updateReflection(_ out: BrainOutput) {
+        guard mirrorOn, let mx = mirrorX, let p = mirrorPanel, p.isShown else { return }
+        let near = out.perchWindowID == nil && abs(out.position.y - world.screen.minY) < 30 && abs(out.position.x - mx) < 170
+        guard near, let sheet else { p.setReflection(contents: nil, rect: .zero, anchor: .zero, size: 0, dx: 0, facingRight: true); return }
+        p.setReflection(contents: sheet.image, rect: sheet.contentsRect(max(frame, 0)), anchor: sheet.anchor,
+                        size: mirrorReflectionSize, dx: (mx - out.position.x) * 0.12, facingRight: out.facingRight)
+    }
+
+    /// Clicker training: a two-minute lesson. Click her when she does it.
+    func teach(_ trick: String) {
+        lastInteraction = Date()
+        brain.startTraining(trick, now: Date())
+        lessonTrick = trick
+    }
+    func endLesson() { brain.stopTraining(); lessonTrick = nil }
+    func ask(_ trick: String) { lastInteraction = Date(); brain.askTrick(trick, now: Date()) }
+    func trickProgress(_ t: String) -> Double { brain.trickProgress(t) }
+    func knowsTrick(_ t: String) -> Bool { mind.knows("trick_" + t) }
+
+    /// The photo booth. `candid`: one she takes herself (a moment worth keeping), at most one a day.
+    func takePhoto(candid: Bool = false) {
+        guard let sheet, let out = lastOut, let full = sheet.image.cropping(to: {
+            let r = sheet.contentsRect(max(frame, 0))
+            return CGRect(x: r.minX * CGFloat(sheet.image.width), y: r.minY * CGFloat(sheet.image.height),
+                          width: r.width * CGFloat(sheet.image.width), height: r.height * CGFloat(sheet.image.height))
+        }()) else { return }
+        if candid {
+            let day = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate])
+            guard candidPhotos, day != lastCandidDay else { return }
+            lastCandidDay = day; settings.set(day, forKey: "lastCandidDay")
+        }
+        let url = PhotoBooth.take(frame: full, facingRight: out.facingRight, name: activeCat,
+                                  doing: PhotoBooth.caption(anim: out.anim, state: out.state), night: clock.night,
+                                  palette: (library.palette.line, library.palette.line), toClipboard: !candid)
+        lastPhoto = url
+        if !candid { particles.emit(.sparkle, at: headPoint(dy: 6), rise: 20, duration: 0.8) }
+    }
+    func openAlbum() {
+        try? FileManager.default.createDirectory(at: PhotoBooth.folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(PhotoBooth.folder)
+    }
+
+    private var pastBedtime: Bool {
+        if let f = fakeBedtime { return f }
+        let c = Calendar.current.dateComponents([.hour, .minute], from: Date())
+        let h = Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
+        let bed = bedtimeHour.truncatingRemainder(dividingBy: 24)          // (26 = 2 am)
+        return bedtimeHour >= 24 ? (h >= bed && h < 5) : (h >= bed || h < 5)
+    }
+
     /// A toy mouse at her feet, to throw for her (drag it and let go).
     func giveToy() { guard owns("toymouse") else { return }; lastInteraction = Date(); brain.giveToy(now: Date()) }
 
@@ -702,7 +820,7 @@ final class PetController: ObservableObject {
         // throw the decoded art away; everything re-makes its pictures with the new look
         library.flush()
         sheetKey = ""
-        for p in [poop, toyPanel, ballPanel, postPanel, boxPanel, bowlPanel, bowlFullPanel, trayPanel, trayUsedPanel,
+        for p in [poop, toyPanel, ballPanel, postPanel, mirrorPanel, boxPanel, bowlPanel, bowlFullPanel, trayPanel, trayUsedPanel,
                   bagPanel, catnipPanel, puddlePanel] + Array(knickPanels.values) { p?.reloadImage() }
         for p in critterPanels.values { p.forceReload() }
         visitorPanel?.forceReload()
@@ -1020,6 +1138,18 @@ final class PetController: ObservableObject {
             .init(id: "baggame", title: "The bag game with a friend", group: cats, isOn: m("baggame")),
             .init(id: "mousedish", title: "A mouse shares her dish", group: care, isOn: m("mousedish"),
                   run: { [unowned self] in self.mice.shareDish(x: self.bowlX + 34, now: now()) }),
+            .init(id: "scrollwatch", title: "Watches you scroll", group: manners, isOn: m("scrollwatch"),
+                  run: { [unowned self] in self.input.fakeScroll = (CGPoint(x: (self.lastOut?.position.x ?? 400) + 120, y: (self.lastOut?.position.y ?? 200) - 120), 900, now().addingTimeInterval(4)) }),
+            .init(id: "cursornap", title: "Sleeps on the cursor", group: manners, isOn: m("cursornap"),
+                  run: { [unowned self] in self.brain.cursorNapSoon(now: now()) }),
+            .init(id: "dragbat", title: "Bats at what you drag", group: manners, isOn: m("dragbat")),
+            .init(id: "dockpounce", title: "Pounces when an app opens", group: manners, isOn: m("dockpounce"),
+                  run: { [unowned self] in self.brain.appLaunched(dock: InputWatcher.dockSide, now: now()) }),
+            .init(id: "battery", title: "Feels the battery", group: care, isOn: m("battery"),
+                  run: { [unowned self] in self.brain.pluggedIn(now: now()) }),
+            .init(id: "bedtime", title: "Bedtime nudges", group: care, isOn: m("bedtime")),
+            .init(id: "mirror", title: "The cat in the mirror", group: manners, isOn: m("mirror"),
+                  run: { [unowned self] in self.brain.mirrorSoon() }),
             .init(id: "showoff", title: "Kitten showing off", group: manners, isOn: m("showoff"), run: { [unowned self] in self.brain.showOffNow(now: now()) }),
 
             .init(id: "skywatch", title: "Watches bad weather from her window", group: world, isOn: m("skywatch"), run: { [unowned self] in self.brain.skyWatchNow(now: now()) }),
@@ -1049,6 +1179,15 @@ final class PetController: ObservableObject {
     private func petTapped() {
         let now = Date()
         lastInteraction = now
+        if brain.trainingTrick != nil {                              // the clicker
+            if brain.trainingClick(now: now) { metrics.hunger = max(0, metrics.hunger - 0.02); dirty = true }
+            return
+        }
+        if brain.isNudgingBedtime {                                  // "five more minutes"
+            brain.snoozeBedtime(now: now)
+            particles.emit(.zzz, at: headPoint(dy: 6), rise: 24, duration: 1.2)
+            return
+        }
         if brain.isHiding {                                         // found her!
             earn(.foundHiding)
             brain.foundHiding(now: now)
@@ -1355,11 +1494,33 @@ final class PetController: ObservableObject {
                 if let l = visitorPanel?.layer { probe.snapshot(l, name: "snap_guest.png") }
                 if let k = kiosk, k.isOpen { probe.snapshot(k.snapshotLayer, name: "snap_kiosk.png") }
                 if let s = skyPanel { probe.snapshot(s.snapshotLayer, name: "snap_sky.png") }
+                if let m = mirrorPanel, m.isShown, let l = m.snapshotLayer { probe.snapshot(l, name: "snap_mirror.png") }
             case "poopnow": metrics.poopDueAt = Date()
             case "bored": brain.forceBored(now: Date())
             case "gift": brain.forceGift(now: Date())
             case "engagement": if parts.count > 1, let a = Double(parts[1]) { metrics.engagement = a }
             case "mouse": mice.spawnSoon()
+            // rev 14
+            case "scroll":      // scroll X Y SPEED [SECONDS]
+                if parts.count >= 4, let x = Double(parts[1]), let y = Double(parts[2]), let v = Double(parts[3]) {
+                    let s = parts.count > 4 ? Double(parts[4]) ?? 3 : 3
+                    input.fakeScroll = (CGPoint(x: x, y: y), CGFloat(v), Date().addingTimeInterval(s))
+                }
+            case "drag":        // drag X Y | drag end X Y | drag off
+                if parts.count >= 3, parts[1] == "end", let x = Double(parts[2]), let y = Double(parts[3]) {
+                    debugDrag = nil; brain.dragEnded(at: CGPoint(x: x, y: y), now: Date())
+                } else if parts.count >= 3, let x = Double(parts[1]), let y = Double(parts[2]) { debugDrag = CGPoint(x: x, y: y) }
+                else { debugDrag = nil }
+            case "launch": brain.appLaunched(dock: InputWatcher.dockSide, now: Date())
+            case "unlock": setEverythingUnlocked(parts.count < 2 || parts[1] == "on")
+            case "run": if parts.count > 1 { behaviourRows.first { $0.id == String(parts[1]) }?.run?() }
+            case "battery":     // battery LEVEL 0|1 (on power) | battery real
+                if parts.count >= 3, let l = Double(parts[1]) { input.fakeBattery = (l, parts[2] == "1") } else { input.fakeBattery = nil }
+            case "bedtime": fakeBedtime = parts.count > 1 ? (parts[1] == "on" ? true : parts[1] == "off" ? false : nil) : nil
+            case "mirror": if (parts.count > 1 && parts[1] == "on") != mirrorOn { toggleMirror() }
+            case "teach": if parts.count > 1 { teach(String(parts[1])) }
+            case "ask": if parts.count > 1 { ask(String(parts[1])) }
+            case "photo": takePhoto()
             case "bird": birds.spawnSoon()
             case "laser":       // laser arm | click | on | off | away
                 let arg = parts.count > 1 ? String(parts[1]) : "click"
@@ -1482,7 +1643,7 @@ final class PetController: ObservableObject {
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": guestFriendship(lastVisitor?.name), "guest": lastVisitor?.name ?? "", "guestMood": lastVisitor?.demeanour.rawValue ?? "", "fish": economy.fish, "cat": activeCat, "testMode": testMode, "developed": mind.developed, "sulking": brain.isSulking, "hidden": lastOut?.hidden ?? false, "bagOn": bagOn, "shop": shopState, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "world": clock.label, "age": mind.age, "stage": mind.stage.rawValue, "bowl": [Double(bowlX), pendingMeal != nil ? 1 : 0], "tray": [Double(trayX), Double(metrics.litterCount), metrics.protestPile ? 1 : 0], "cross": crossReason ?? "", "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "curled": brain.isCurledOnCursor, "lesson": lessonTrick ?? "", "lowBatt": brain.isLowBattery, "nudging": brain.isNudgingBedtime, "photo": lastPhoto?.lastPathComponent ?? "", "mirror": mirrorOn ? (mirrorX ?? -1) : -1, "tricks": Tricks.all.map { brain.trickProgress($0.id) }, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": guestFriendship(lastVisitor?.name), "guest": lastVisitor?.name ?? "", "guestMood": lastVisitor?.demeanour.rawValue ?? "", "fish": economy.fish, "cat": activeCat, "testMode": testMode, "developed": mind.developed, "sulking": brain.isSulking, "hidden": lastOut?.hidden ?? false, "bagOn": bagOn, "shop": shopState, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "world": clock.label, "age": mind.age, "stage": mind.stage.rawValue, "bowl": [Double(bowlX), pendingMeal != nil ? 1 : 0], "tray": [Double(trayX), Double(metrics.litterCount), metrics.protestPile ? 1 : 0], "cross": crossReason ?? "", "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -1560,6 +1721,13 @@ final class PetController: ObservableObject {
         else { world.feather = nil }
         world.box = boxX
         world.post = postOn ? postX : nil
+        input.tick(dt: dt)
+        world.scrollPoint = input.scrollPoint; world.scrollSpeed = input.scrollSpeed
+        world.drag = debugDrag ?? input.drag
+        world.battery = input.battery; world.onPower = input.onPower
+        world.pastBedtime = pastBedtime
+        world.mirror = mirrorOn ? mirrorX : nil
+        if lessonTrick != nil && brain.trainingTrick == nil { lessonTrick = nil }
         world.boxRim = boxRim
         let kOut = lastOut
         let onFloor = kOut.map { $0.perchWindowID == nil && abs($0.position.y - world.screen.minY) < 4 } ?? false
@@ -1653,6 +1821,7 @@ final class PetController: ObservableObject {
         handle(out.events)
         if let tp = out.toy { showBehindHer(toyPanel, at: tp) } else if toyPanel?.isShown == true { toyPanel?.hide() }
         lastOut = out
+        updateReflection(out)
 
         // Continuous motion (running, arcs, climbing, riding a dragged window) is applied directly;
         // the 0.1-damped lerp only smooths discontinuities (anchor swaps, landings, re-targets).
@@ -1903,6 +2072,38 @@ final class PetController: ObservableObject {
                 toyScores["ball", default: 0] += 3
             case .ballLost:
                 particles.emit(.sweat, at: headPoint(dx: 18, dy: 6), rise: -10, duration: 0.8)
+            case .dockPounce:
+                particles.emit(.exclaim, at: headPoint(dy: 10), rise: 14, duration: 0.7, startScale: 0.4, endScale: 1.0)
+            case .warmSpot:
+                particles.emit(.heart, at: headPoint(dy: 4), rise: 26, duration: 1.0)
+            case .rolledOff:
+                particles.emit(.vein, at: headPoint(dy: 8), rise: 10, duration: 1.4)
+            case .pouncedDrop, .pouncedScroll:
+                metrics.engagement = min(1, metrics.engagement + 0.01); dirty = true
+                if Double.random(in: 0...1) < 0.15 { takePhoto(candid: true) }
+            case .bedtimeNudge:
+                particles.emit(.zzz, at: headPoint(dy: 8), rise: 26, duration: 1.6)
+            case .mirrorHiss:
+                particles.emit(.vein, at: headPoint(dy: 8), rise: 10, duration: 1.2)
+                takePhoto(candid: true)
+            case .mirrorCurious:
+                particles.emit(.exclaim, at: headPoint(dy: 10), rise: 14, duration: 0.7, startScale: 0.4, endScale: 1.0)
+            case .mirrorKnown:
+                learn("mirror")
+            case .trickRewarded:
+                particles.emit(.sparkle, at: headPoint(dy: 4), rise: 18, duration: 0.7)
+                metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
+            case .trickLearned(let t):
+                learn("trick_" + t)
+                for i in 0..<3 { particles.emit(.heart, at: headPoint(dx: CGFloat(i * 14 - 14)), rise: 40, duration: 1.2) }
+            case .trickMissed:
+                particles.emit(.scribble, at: headPoint(dy: 10), rise: 10, duration: 0.8)
+            case .trickDone(let t):
+                particles.emit(.sparkle, at: headPoint(dy: 4), rise: 18, duration: 0.8)
+                metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
+                if t == "highfive" { takePhoto(candid: true) }
+            case .trickRefused:
+                break
             case .scratched:
                 learn("postScratcher")
                 metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true

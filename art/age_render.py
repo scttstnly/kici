@@ -46,7 +46,7 @@ CORE = ["sit", "rest", "nap", "run", "climb", "leap", "fall", "groom", "eat", "h
         "roll", "scramble", "dangle", "bat", "beg", "stare", "headbump", "spin", "dream", "sunbathe", "swat",
         "carry", "zoom", "pushpaw", "scratchpost"]
 EXTRA = ["tailup", "bury", "lookaway", "pawlift", "lookback", "sprawl", "sitback", "climbdown", "wrapsit",
-         "flehmen", "oneeye", "dragtail"]
+         "flehmen", "oneeye", "dragtail", "scrollwatch", "highfive"]
 
 
 def _pivot(anim, P):

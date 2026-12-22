@@ -45,7 +45,39 @@ final class PoopPanel {
     }
 
     var isShown: Bool { panel.isVisible }
+    var snapshotLayer: CALayer? { view.layer }
     private let image = CALayer()
+
+    // the mirror: her reflection, clipped to the glass
+    private var glass: CALayer?
+    private let reflection = CALayer()
+    /// `rect` in the prop's own points (from its bottom-left).
+    func enableReflection(glass rect: CGRect) {
+        let g = CALayer()
+        g.frame = rect
+        g.masksToBounds = true
+        reflection.contentsGravity = .resize
+        reflection.contentsScale = 2
+        reflection.actions = ["contents": NSNull(), "contentsRect": NSNull(), "position": NSNull(),
+                              "transform": NSNull(), "bounds": NSNull(), "opacity": NSNull(), "anchorPoint": NSNull()]
+        g.addSublayer(reflection)
+        view.layer?.addSublayer(g)
+        glass = g
+    }
+    /// Her current frame, seen in the glass: `dx` across from the glass's centre, `size` tall, facing the
+    /// other way from her (it's a reflection). Nil contents hides it.
+    func setReflection(contents: Any?, rect: CGRect, anchor: CGPoint, size: CGFloat, dx: CGFloat, facingRight: Bool) {
+        guard let g = glass else { return }
+        reflection.isHidden = contents == nil
+        guard let contents else { return }
+        reflection.contents = contents
+        reflection.contentsRect = rect
+        reflection.bounds = CGRect(x: 0, y: 0, width: size, height: size)
+        reflection.anchorPoint = anchor
+        reflection.position = CGPoint(x: g.bounds.midX + dx, y: 3)
+        reflection.transform = CATransform3DMakeScale(facingRight ? -1 : 1, 1, 1)
+        reflection.opacity = 0.8
+    }
 
     /// Spin the picture about its centre (the rolling ball).
     func setRotation(_ radians: CGFloat) {

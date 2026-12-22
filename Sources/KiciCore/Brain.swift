@@ -62,6 +62,18 @@ public struct WorldSnapshot: Sendable {
     /// The paper bag on the floor, and the little window she watches the weather through (centre x).
     public var bag: CGFloat?
     public var skyWindow: CGFloat?
+    /// Rev 14. Where you're scrolling (the cursor, while the wheel or trackpad moves; nil otherwise) and how
+    /// fast (pt/s); where you're dragging something (nil when not); the floor mirror; the battery
+    /// (0...1, nil on a Mac without one) and whether it's on power; whether it's past your bedtime.
+    public var scrollPoint: CGPoint?
+    public var scrollSpeed: CGFloat = 0
+    public var drag: CGPoint?
+    public var mirror: CGFloat?
+    public var battery: Double?
+    public var onPower = true
+    public var pastBedtime = false
+    /// -1: the charger's on the left of the screen (MagSafe), 1: right.
+    public var chargerSide: CGFloat = -1
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -108,6 +120,10 @@ public enum BrainEvent: Equatable, Sendable {
     case ballBatted                    // whack
     case ballLost                      // it rolled off the screen
     case scratched                     // a good scratch on the post
+    // rev 14
+    case dockPounce, warmSpot, rolledOff, pouncedDrop, pouncedScroll, bedtimeNudge
+    case mirrorHiss, mirrorCurious, mirrorKnown
+    case trickRewarded(String), trickLearned(String), trickMissed, trickDone(String), trickRefused
     case mealEaten                     // she got to the bowl and started on it
     case bowlRefused                   // she won't eat with the bowl there
     case usedLitter(protest: Bool, at: CGPoint)
@@ -186,6 +202,8 @@ public final class PetBrain {
         case descend(Wall, stopY: CGFloat)
         /// If it fits, she sits: loafing inside a small window, low wall hiding her body.
         case boxed(windowID: Int, offset: CGFloat, until: Date)
+        /// Curled up asleep on the cursor.
+        case curled(at: CGPoint)
     }
 
     public struct Tuning: Sendable {
@@ -377,6 +395,10 @@ public final class PetBrain {
     /// Her traits, what she's learned, her age (set by the app; see Mind).
     public var mind = Mind()
     static let vacuumID = -2           // windowID tag for a jump aimed at the vacuum's lid
+    var habits = Habits()
+    var habitsEngaged = false
+    var lowBattery = false
+    var chargerSide: CGFloat = -1
     var spinUntil: Date?
     var vacuumWasTurning = false
     var vacuumDone: Set<Int> = []      // rides she's finished (she doesn't get back on as it leaves)
@@ -575,6 +597,9 @@ public final class PetBrain {
         life.engagement = metrics.engagement; life.sad = metrics.isSad; life.hunger = metrics.hunger
         life.night = world.night; life.weather = world.weather; life.hot = world.hot
         stepped = false
+        habitsEngaged = false
+        lowBattery = mind.isOn("battery") && (world.battery.map { $0 < 0.2 } ?? false) && !world.onPower
+        chargerSide = world.chargerSide
         rushing = now < rushUntil
         if let c = world.cursor {
             if let l = lastCursor, hypot(c.x - l.x, c.y - l.y) <= 3 {} else { cursorStillSince = now }
@@ -589,6 +614,7 @@ public final class PetBrain {
         let sick = metrics.weightStatus == .sick
         // overweight cats are slow; an old cat takes her time
         let speedK: CGFloat = (metrics.weightStatus == .overweight ? 0.5 : 1.0) * (mind.stage == .senior ? 0.85 : 1.0)
+            * (lowBattery ? 0.6 : 1.0)
         var moving = false
         var rodeThisFrame = false
 
@@ -627,6 +653,9 @@ public final class PetBrain {
         switch place {
         case .held:
             facingRight = true
+
+        case .curled(let at):
+            curledTick(at: at, world: world, now: now)
 
         case .cardboard(let until):
             cardboardTick(until: until, world: world, map: map, now: now)
@@ -693,6 +722,11 @@ public final class PetBrain {
                 place = .hang(windowID: wid, cornerOffset: c - r.minX, catOnLeft: to.x > from.x,
                               until: now.addingTimeInterval(random(tuning.hangDuration)))
                 state = .climbing
+            } else if wid == Self.cursorID {
+                place = .curled(at: to)                                    // curled up round the cursor
+                position = to
+                state = .napping
+                napUntil = now.addingTimeInterval(random(600...1500))
             } else if wid == Self.boxID, world.box != nil {
                 place = .cardboard(until: now.addingTimeInterval(random(30...90)))     // in she goes
                 position = to
@@ -841,7 +875,8 @@ public final class PetBrain {
         lifeTick(world: world, map: map, now: now, dt: dt)
         mannersTick(world: world, map: map, now: now)
         if !stepped { groundSpeed = 0 }
-        let anim = animName(now: now, metrics: metrics, moving: moving)
+        var anim = animName(now: now, metrics: metrics, moving: moving)
+        if lowBattery && (anim == "sit" || anim == "wrapsit" || anim == "rest") { anim = "sploot" }     // the battery's low: flat out
         var animRate = 1.0
         if ["run", "zoom", "carry"].contains(anim) && stepped { animRate = Double(min(max(groundSpeed / tuning.nav.runSpeed, 0.45), 2.6)) }
         if anim == "climb" && rushing { animRate = 1.7 }
@@ -859,7 +894,7 @@ public final class PetBrain {
                            animRate: animRate,
                            engaged: laser != nil || chasingMouse || chasingBird || hunt != nil || callTarget != nil
                                || toy != nil || place == .held || rubTarget != nil || hide != nil || boxTarget != nil
-                               || { if case .vacuum = place { return true }; return false }() || lifeEngaged,
+                               || { if case .vacuum = place { return true }; return false }() || lifeEngaged || habitsEngaged,
                            knick: life.knick.map { PropOutput(kind: $0.kind, position: $0.pos) },
                            ball: life.ball.map { BallOutput(position: $0.pos, angle: $0.angle,
                                                              moving: $0.held || $0.surface == nil || $0.vel.dx != 0) },
@@ -1180,6 +1215,8 @@ public final class PetBrain {
         if let m = laserStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         // 3b. the feather wand and fetch (you're playing with her)
         if let m = playStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        // 3c. what you're doing: scrolling, dragging, a trick lesson, an app opening
+        if let m = habitsStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         // 4. mice and birds! (she never catches one). Birds need noticing first (1-4 s).
         let noticed = world.birds.filter { b in
             b.visible && birdFirstSeen[b.id].map { now.timeIntervalSince($0.seen) >= $0.delay } == true
@@ -1774,6 +1811,7 @@ public final class PetBrain {
     func animName(now: Date, metrics: PetMetrics, moving: Bool) -> String {
         switch place {
         case .held: return "dangle"
+        case .curled: return "nap"
         case .vacuum: return spinUntil != nil ? "spin" : "sit"
         case .cardboard: return life.anim ?? "sit"
         case .boxed: return "rest"

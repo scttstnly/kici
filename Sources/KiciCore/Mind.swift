@@ -53,6 +53,11 @@ public struct Mind: Codable, Equatable, Sendable {
         .init(id: "boxSitter", name: "Box sitter", how: "She has sat in the box."),
         .init(id: "postScratcher", name: "Post scratcher", how: "She has used the scratching post."),
         .init(id: "pomodoro", name: "Break fetcher", how: "She has come to get you for a break."),
+        .init(id: "trick_sit", name: "Trick: sit", how: "Taught with the clicker (Tricks in the menu)."),
+        .init(id: "trick_highfive", name: "Trick: high five", how: "Taught with the clicker (Tricks in the menu)."),
+        .init(id: "trick_spin", name: "Trick: spin", how: "Taught with the clicker (Tricks in the menu)."),
+        .init(id: "trick_liedown", name: "Trick: lie down", how: "Taught with the clicker (Tricks in the menu)."),
+        .init(id: "mirror", name: "Knows the mirror", how: "Enough visits to the mirror that the cat in it is old news."),
     ]
 
     public var traits: [String: Double] = [:]
@@ -63,6 +68,8 @@ public struct Mind: Codable, Equatable, Sendable {
     public var disabled: Set<String> = []
     /// Testing: pin her age to this number.
     public var ageOverride: Int?
+    /// Things on their way to being learned (trick lessons, mirror meetings). Doesn't count toward age.
+    public var progress: [String: Double]?
     /// A cat born with her nature set (the guest cats, once you can play as them): the dials don't move,
     /// and don't count toward age. `baseline` is where each dial started.
     public var fixedTraits: Bool?

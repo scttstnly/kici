@@ -81,6 +81,20 @@ item. Completely silent: all feedback is visual.
   watches television once (and never again), sleeps sprawled when it's hot, and climbs down backwards.
   As a kitten she shows off when you're watching; when she's too full to finish, a mouse may come and
   share her dish (and she lets it).
+- **What you're doing.** She watches the page go by while you scroll (and pounces at a big fling),
+  curls up asleep on the pointer if you leave it still for a few minutes (move it and she rolls off, with
+  a look), stalks along under anything you drag and pounces where you drop it, and pounces at the Dock
+  when an app opens. On a low battery she lies flat and slows down; plug in and she perks up and goes to
+  the warm spot by the charger. Past your bedtime (set in the menu) she yawns, then lies across your
+  window, then comes to get you; click her for half an hour's peace. None of this needs any permissions.
+- **Tricks.** Sit, high five, spin and lie down, taught with the clicker: start a lesson from the menu
+  and she offers things; click her the moment she does the one you want. Once she knows a trick, Ask
+  and she (mostly) obliges. Each learned trick counts toward her age.
+- **The mirror** (in the shop): a strange cat in there! She hisses at it at first, then gets curious,
+  then it's old news.
+- **Photo booth.** Photo in the menu puts her, as she is right now, in a little photo card (saved to
+  Pictures/kici and copied to the clipboard). With candid shots on, she gets caught in a moment worth
+  keeping at most once a day.
 - **The shop.** Junior's kiosk comes up from below the bottom of the screen and assembles itself; click
   Junior behind the counter and kici runs down to it and the shop opens, in four tabs: Toys, Treats,
   Supplies and Friends. You start with 10 fish and earn more by playing with her (a fish a minute), her
