@@ -1571,6 +1571,20 @@ def a_wantout(t, f):
 
 
 # name: (frames, fn, variants)  -- sick-only anims render just the "sick" variant
+# ---------------------------------------------------------------- rev 16: the basket menu
+def a_basket(t, f):
+    """Sitting in the basket, head and shoulders over its front (the basket covers the rest). Not an
+    animation: 15 head directions the app picks from by where your pointer is. Frame = row * 5 + col;
+    rows: 0 looking up, 1 level, 2 looking down; cols: 0 far left ... 2 at you ... 4 far right."""
+    row, col = divmod(int(f), 5)
+    body = -80.0                                                        # turned almost square to you
+    target = (-150.0, -120.0, -90.0, -60.0, -30.0)[col]                 # where her nose points (screen)
+    pitch = (-22.0, 0.0, 24.0)[row]
+    return base_sit(yaw=body, head=(pitch, target - body, 0), face=0.0, eyes="open", ears="alert",
+                    mouth="smile", look=((col - 2) * 0.3, (1 - row) * 0.3),
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
     "run": (12, a_run, WEIGHTS + ("visitor",)),
@@ -1646,6 +1660,7 @@ ANIMS = {
     "taillash": (24, a_taillash, WEIGHTS),
     "dustmotes": (32, a_dustmotes, WEIGHTS),
     "wantout": (32, a_wantout, WEIGHTS),
+    "basket": (15, a_basket, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }
@@ -2087,10 +2102,197 @@ def render_mirror(out):
                                             "note": "relative to the anchor (ground under the mirror's centre)"}})
 
 
+# ---------------------------------------------------------------- rev 16: the basket menu's props
+# All at the cat's scale: 80 pt (160 px) per world unit. The app (Sources/kici/BasketMenu.swift) stretches
+# each prop over a layer of a fixed size, so each renders at exactly that layer's size @2x.
+HOOKARM_PT = (104, 44)          # BasketRig's arm layer: hook at (6, 20) pt from its bottom-left
+HOOK_PT = (6.0, 20.0)
+BASKET_PT = (120, 96)           # BasketRig's basket layers (back and front share one canvas)
+BASKET_TILT = 14.0              # camera looks down this much, so the rim is an ellipse and the inside shows
+BOARD_PT = (256, 192)           # 9-slice board: 28 pt caps on every side
+PPU = 160.0                     # px per world unit (= 80 pt)
+
+
+def _scene_wh(w_pt, h_pt, centre, tilt=0.0):
+    """A prop camera framing w x h pt (@2x px) with `centre` (x, z in units) in the middle of the frame;
+    `tilt` degrees looking down."""
+    sc, cel, ink = setup_scene()
+    sc.render.resolution_x, sc.render.resolution_y = int(w_pt * 2), int(h_pt * 2)
+    cam = sc.camera
+    cam.data.ortho_scale = max(w_pt, h_pt) * 2 / PPU
+    a = math.radians(90 - tilt)
+    up = Vector((0, math.cos(a), math.sin(a)))
+    view = Vector((0, math.sin(a), -math.cos(a)))
+    c = Vector((centre[0], 0, 0)) + up * centre[1]
+    cam.location = c - view * 6
+    cam.rotation_euler = (a, 0, 0)
+    return sc, cel, ink, up
+
+
+def _rrect(name, w, h, r, depth, mat, coll, loc=(0, 0, 0), segs=8, parent=None):
+    """A rounded rectangle in the XZ plane (facing the camera), `depth` thick toward +Y."""
+    def b(bm):
+        pts = []
+        for cx, cz, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90),
+                           (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+            for i in range(segs + 1):
+                a = math.radians(a0 + 90 * i / segs)
+                pts.append((cx + r * math.cos(a), 0, cz + r * math.sin(a)))
+        f = bm.faces.new([bm.verts.new(p) for p in pts])
+        ext = bmesh.ops.extrude_face_region(bm, geom=[f])
+        bmesh.ops.translate(bm, verts=[e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)], vec=(0, depth, 0))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = mesh_obj(name, b, mat, coll, parent, smooth=False)
+    o.location = loc
+    return o
+
+
+def _keep_half(obj, front):
+    """Cut a mesh at y = 0 and keep the half toward the camera (front) or away from it."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0),
+                           plane_no=(0, 1, 0), clear_outer=front, clear_inner=not front)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
+
+
+def render_hookarm(out):
+    """The bracket the basket hangs from: a wooden arm out from the right edge of the screen (a lilac wall
+    plate and a diagonal brace at that end), a lilac knob at its tip and a small lilac hook under the knob.
+    Frame = the app's arm layer (104 x 44 pt); the screen edge is 80 pt in, the last 24 pt are off screen.
+    The hook's cradle (where the rope hangs) is at HOOK_PT."""
+    W, H = HOOKARM_PT
+    sc, cel, ink, _ = _scene_wh(W, H, (W / 160, H / 160))
+    wood = cel_mat("armWood", PAL["kioskWood"])
+    trim = cel_mat("armTrim", PAL["kioskTrim"])
+    u = 1 / 80                                                          # one point, in units
+    _cuboid("ArmBeam", (1.26, 0.08, 0.085), (0.125 + 0.63, 0, 0.40), wood, cel)
+    _cuboid("ArmPlate", (0.09, 0.10, 0.46), (0.955, 0.02, 0.30), trim, cel)
+    br = _cuboid("ArmBrace", (0.45, 0.06, 0.05), (0.735, 0.0, 0.245), wood, cel)
+    br.rotation_euler = (0, math.radians(34), 0)
+    knob = sphere("ArmKnob", 0.045, trim, cel)
+    knob.location = (0.125, -0.01, 0.40)
+    hx, hz = HOOK_PT[0] * u, HOOK_PT[1] * u
+    curve("ArmHook", [(0.112, -0.02, 0.37), (0.112, -0.02, 0.29), (0.104, -0.02, hz - 0.012), (hx, -0.02, hz - 0.024),
+                      (hx - 0.030, -0.02, hz - 0.008), (hx - 0.030, -0.02, hz + 0.022)], 0.028, trim, cel, order=3)
+    sc.render.filepath = os.path.join(out, "props", "hookarm.png")
+    bpy.ops.render.render(write_still=True)
+    _write_meta(out, "hookarm", {"frameSize": W * 2, "anchor": [round(HOOK_PT[0] / W, 4), round(HOOK_PT[1] / H, 4)],
+                                 "sizePt": [W, H], "hookPt": list(HOOK_PT), "screenEdgePt": 80,
+                                 "note": "anchor = the hook's cradle, where the rope hangs"})
+
+
+def _basket_parts(cel, ink, front):
+    """One basket, cut down the middle: the front half (outer wall, weave, rim) or the back half (the
+    inside of the far wall, the far rim, a lilac cushion and the arched handle)."""
+    wick = cel_mat("wicker", PAL["sisal"])
+    inside = flat_mat("wickerIn", PAL["box"][1])
+    weave = flat_mat("weave", PAL["sisalLine"])
+    rim = cel_mat("rim", PAL["box"], 0.2)
+    # (v = z cos(tilt) + y sin(tilt) on screen) bottom front at 4 pt, front lip at 38 pt (her shoulders show
+    # over it: her paws, the app's seat, are at 19.2 pt), the far rim at ~60 pt, the handle's top at 90 pt
+    z0, h, r0, r1 = 0.151, 0.478, 0.40, 0.56
+    zt = z0 + h
+
+    def wall(name, rb, rt, mat, coll):
+        def b(bm):
+            bmesh.ops.create_cone(bm, cap_ends=False, segments=64, radius1=rb, radius2=rt, depth=h)
+            bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, z0 + h / 2))
+        return mesh_obj(name, b, mat, coll, smooth=True)
+
+    if front:
+        _keep_half(wall("BasketWall", r0, r1, wick, cel), True)
+        for i, k in enumerate((0.18, 0.40, 0.62, 0.84)):                 # the weave: rows...
+            rr = r0 + (r1 - r0) * k + 0.004
+            ring = _torus(f"Weave{i}", rr, 0.006, weave, ink)
+            ring.location = (0, 0, z0 + h * k)
+            _keep_half(ring, True)
+        for i in range(19):                                              # ...and stakes
+            a = math.radians(-90 + (i - 9) * 9.5)                        # across the front, 9.5 degrees apart
+            p0 = (math.cos(a) * (r0 + 0.006), math.sin(a) * (r0 + 0.006), z0 + 0.02)
+            p1 = (math.cos(a) * (r1 + 0.006), math.sin(a) * (r1 + 0.006), zt - 0.03)
+            if p0[1] < -0.02:
+                curve(f"Stake{i}", [p0, p1], 0.011, weave, ink, order=2)
+        rm = _torus("RimFront", r1, 0.035, rim, cel)
+        rm.location = (0, 0, zt)
+        _keep_half(rm, True)
+    else:
+        # (tucked inside the rim's tube: poking through it breaks the rim's outline into dashes)
+        _keep_half(wall("BasketInside", r0 * 0.985, r1 - 0.045, inside, cel), False)
+        floor = disc("BasketFloor", r0 * 0.985, inside, cel)
+        floor.location = (0, 0, z0 + 0.01)
+        rm = _torus("RimBack", r1, 0.035, rim, cel)
+        rm.location = (0, 0, zt)
+        _keep_half(rm, False)
+        cush = sphere("Cushion", 1.0, cel_mat("cushion", PAL["toy"]), cel)
+        cush.scale = (0.51, 0.47, 0.08)
+        cush.location = (0, 0.02, zt - 0.09)
+        rise = 1.125 / math.cos(math.radians(BASKET_TILT)) - zt         # handle top at 90 pt from the bottom
+        pts = [(r1 * math.cos(math.pi * i / 8), 0.0, zt + rise * math.sin(math.pi * i / 8)) for i in range(9)]
+        curve("Handle", pts, 0.07, wick, cel, order=3)
+        for i in range(1, 8):                                            # a wrap of cane round the handle
+            a = math.pi * i / 8
+            c = Vector((r1 * math.cos(a), -0.036, zt + rise * math.sin(a)))
+            tng = Vector((-math.sin(a) * r1, 0, rise * math.cos(a))).normalized()
+            nrm = Vector((-tng.z, 0, tng.x))
+            curve(f"Wrap{i}", [tuple(c - nrm * 0.03 + tng * 0.012), tuple(c + nrm * 0.03 - tng * 0.012)],
+                  0.008, weave, ink, order=2)
+
+
+def render_basketprops(out):
+    """The basket, as two props on one canvas (120 x 96 pt, registered): basketback (the inside, the far
+    rim, the cushion and the handle: behind her) and basketfront (the front wall: in front of her)."""
+    W, H = BASKET_PT
+    for name, front in (("basketback", False), ("basketfront", True)):
+        sc, cel, ink, up = _scene_wh(W, H, (0, H / 160), tilt=BASKET_TILT)
+        _basket_parts(cel, ink, front)
+        sc.render.filepath = os.path.join(out, "props", f"{name}.png")
+        bpy.ops.render.render(write_still=True)
+        _write_meta(out, name, {"frameSize": W * 2, "anchor": [0.5, 0.5], "sizePt": [W, H],
+                                "handleTopPt": [0, H / 2 - 6], "seatPt": [0, round(-H * 0.30, 1)],
+                                "frontLipPt": 38, "note": "anchor = the canvas centre; points relative to it. "
+                                "The rope ties to handleTopPt; her paws (her sprite's anchor) go at seatPt."})
+
+
+def render_board(out):
+    """A wooden signboard for 9-slice stretching (256 x 192 pt, 28 pt caps): warm pastel wood, rounded
+    corners, a pale top edge and a darker bottom edge (both inside the caps, so they only stretch along
+    their length), two lilac nails in the top corners and a few grain ticks in two corners. Nothing in
+    the middle, so it can stretch any way."""
+    W, H = BOARD_PT
+    sc, cel, ink, _ = _scene_wh(W, H, (0, 0))
+    u = 1 / 80
+    m = 6 * u                                                           # room for the ink line
+    bw, bh = W * u - 2 * m, H * u - 2 * m
+    _rrect("Board", bw, bh, 16 * u, 0.06, flat_mat("boardWood", PAL["kioskWood"][1]), cel)
+    _rrect("BoardTop", bw - 8 * u, 9 * u, 4.5 * u, 0.002, flat_mat("boardLight", PAL["kioskWood"][0]), ink,
+           loc=(0, -0.004, bh / 2 - 4 * u - 4.5 * u))
+    _rrect("BoardBottom", bw - 8 * u, 7 * u, 3.5 * u, 0.002, flat_mat("boardShade", "#DDBB91"), ink,
+           loc=(0, -0.004, -bh / 2 + 4 * u + 3.5 * u))
+    nail = cel_mat("nail", PAL["kioskTrim"], 0.2)
+    for sx in (-1, 1):
+        n = sphere(f"Nail{sx}", 4 * u, nail, cel)
+        n.scale = (1, 0.4, 1)
+        n.location = (sx * (W / 2 - 20) * u, -0.03, (H / 2 - 19) * u)
+    grain = flat_mat("grain", "#C9A57A")
+    for i, (x0, z0, x1, z1) in enumerate(((-W / 2 + 12, -H / 2 + 15, -W / 2 + 24, -H / 2 + 13),
+                                          (-W / 2 + 14, -H / 2 + 20, -W / 2 + 22, -H / 2 + 19),
+                                          (W / 2 - 25, H / 2 - 9, W / 2 - 13, H / 2 - 11))):
+        curve(f"Grain{i}", [(x0 * u, -0.004, z0 * u), ((x0 + x1) / 2 * u, -0.004, (z0 + z1) / 2 * u + 0.4 * u),
+                            (x1 * u, -0.004, z1 * u)], 1.4 * u, grain, ink, order=3)
+    sc.render.filepath = os.path.join(out, "props", "board.png")
+    bpy.ops.render.render(write_still=True)
+    _write_meta(out, "board", {"frameSize": W * 2, "anchor": [0.5, 0.5], "sizePt": [W, H], "capInsetsPt": 28,
+                               "note": "9-slice: stretch with 28 pt caps on every side"})
+
+
 PROPS = {"poop": render_props, "toy": render_toy, "pen": render_pen, "mug": render_mug, "box": render_box,
          "ball": render_ball, "post": render_post, "bowl": render_bowl, "bowlfull": render_bowlfull,
          "litter": render_litter, "litterused": render_litterused, "bag": render_bag, "catnip": render_catnip,
-         "puddle": render_puddle, "mirror": render_mirror}
+         "puddle": render_puddle, "mirror": render_mirror, "hookarm": render_hookarm,
+         "basketprops": render_basketprops, "board": render_board}
 
 
 def main():
