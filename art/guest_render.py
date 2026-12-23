@@ -45,7 +45,7 @@ ANIMS = ["sit", "rest", "nap", "run", "climb", "leap", "fall", "groom", "eat", "
          "dangle", "bat", "beg", "stare", "headbump", "spin", "dream", "sunbathe", "swat", "carry", "zoom", "pushpaw",
          "scratchpost", "tailup", "bury", "lookaway", "pawlift", "lookback", "sprawl", "sitback", "climbdown",
          "wrapsit", "flehmen", "oneeye", "dragtail", "sneeze", "sploot", "chatter", "scratch", "shake", "cling",
-         "bunnykick", "mope", "sick", "vomit"]
+         "bunnykick", "mope", "sick", "vomit", "wrestle", "toebeans"]
 
 
 # ---------------------------------------------------------------- pattern materials

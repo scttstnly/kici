@@ -16,6 +16,11 @@ public struct SpriteManifest: Codable, Sendable {
         public var frameSize: Int?
         /// Props that she sits in (the box): height of the front rim above the ground, in points.
         public var rimPt: Double?
+        /// Rev 19 (for hats and collars): per frame, the top of her head and her neck (px in the frame,
+        /// from the bottom-left) and her head's tilt (degrees).
+        public var head: [[Double]]?
+        public var angle: [Double]?
+        public var neck: [[Double]]?
     }
     /// The shop kiosk: separate piece images that share one frame, listed back to front ("keeper" marks
     /// where the shopkeeper goes), and where the counter top is.

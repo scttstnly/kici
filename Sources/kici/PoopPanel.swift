@@ -46,6 +46,10 @@ final class PoopPanel {
 
     var isShown: Bool { panel.isVisible }
     var snapshotLayer: CALayer? { view.layer }
+    /// The prop's ground point, in its own panel's points.
+    var anchorPoint: CGPoint { view.anchor }
+    /// Grow or shrink the picture (the melting ice cube).
+    func setScale(_ s: CGFloat) { image.transform = CATransform3DMakeScale(s, s, 1) }
     private let image = CALayer()
 
     // the mirror: her reflection, clipped to the glass

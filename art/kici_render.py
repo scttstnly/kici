@@ -473,6 +473,7 @@ class Cat:
         look = P.get("look", (0.0, 0.0))
         for side, f in self.feat.items():
             em = eye_sides.get(side, em0)
+            look = P.get("look_sides", {}).get(side, P.get("look", (0.0, 0.0)))   # optional per-eye gaze
             if self.sunken and em in ("open", "sad"):
                 em = "sunken"
             for k in ("closed", "happy", "swirl", "lid", "brow_angry", "brow_sad", "circle"):
@@ -480,7 +481,8 @@ class Cat:
             show_eye = em in ("open", "sad", "sunken", "angry", "wide", "half", "annoyed")
             for k in ("eye", "hi", "hi2"):
                 f[k].hide_render = not show_eye
-            ed = Vector((1, side * 0.46, 0.06))
+            ein = P.get("eye_in", 0.0)                      # optional: eyes drawn in toward the nose (cross-eyed)
+            ed = Vector((1, side * 0.46 * (1 - 0.45 * ein), 0.06 - 0.06 * ein))
             sz = 1.0
             esc = 1.0
             if em == "wide":
@@ -1585,6 +1587,423 @@ def a_basket(t, f):
                     tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
 
 
+# ---------------------------------------------------------------- rev 19: the 80-item batch (poses)
+HANG_EDGE = (0.10, 0.55)               # hangpeek: the edge (x, z) she lies on and peeks down over
+DRAPE_EDGE = (0.10, 0.30)              # draped: the front edge (x, z) of what she lies on
+PEEK_EDGE_X = 0.06                     # peekedge: the vertical edge she leans out round (world x)
+
+
+def _blend(A, B, k):
+    """Lerp two pose dicts (numbers, tuples, lists of tuples, leg dicts); anything else switches at k=0.5."""
+    out = {}
+    for key in set(A) | set(B):
+        a, b = A.get(key, B.get(key)), B.get(key, A.get(key))
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+            out[key] = lerp(a, b, k)
+        elif isinstance(a, tuple) and isinstance(b, tuple) and len(a) == len(b) and all(isinstance(x, (int, float)) for x in a + b):
+            out[key] = v3(a, b, k) if len(a) == 3 else tuple(lerp(x, y, k) for x, y in zip(a, b))
+        elif key == "legs":
+            out[key] = {n: (v3(a[n][0], b[n][0], k), v3(a[n][1], b[n][1], k)) for n in a}
+        elif key == "tail" and len(a) == len(b):
+            out[key] = [v3(p, q, k) for p, q in zip(a, b)]
+        else:
+            out[key] = b if k >= 0.5 else a
+    return out
+
+
+def a_toebeans(t, f):
+    """On her back, all four paws up, pads to the sky, a slow happy wiggle."""
+    w = math.sin(math.tau * t)
+    w2 = math.sin(math.tau * t + 1.3)
+    legs = {
+        "FN": ((0.12, -0.085, 0.27), (0.15 + 0.02 * w, -0.12, -0.17 + 0.02 * w)),
+        "FF": ((0.12, 0.085, 0.27), (0.14 + 0.02 * w2, 0.10, -0.18 + 0.02 * w2)),
+        "BN": ((-0.13, -0.09, 0.27), (-0.13, -0.13, -0.19 + 0.02 * w2)),
+        "BF": ((-0.13, 0.09, 0.27), (-0.12, 0.11, -0.20 + 0.02 * w)),
+    }
+    return base_stand(root=(0, 0, 0.52), roll=180 + 6 * w, legs=legs, neck=(0.22, 0, 0.36),
+                      head=(20, 0, 180 + 6 * w), face=40, eyes="happy", ears="side", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 205, 25 * w, length=0.42))
+
+
+def a_wallrun(t, f):
+    """Parkour: running flat out straight up a window's side (the climb's root, so the same wall line)."""
+    legs = stand_legs(gait=t, stride=0.16, lift=0.12, paw_z=0.05)
+    b = abs(math.sin(math.tau * t)) * 0.04
+    return base_stand(root=(0.30, 0, 0.42 + b), pitch=-90, yaw=-25, legs=legs, chest=(0.15, 0, 0.30),
+                      hip=(-0.15, 0, 0.29), neck=(0.22, 0, 0.36), head=(80, 0, -60), face=0, ears="back",
+                      eyes="wide", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 150, -70 + 20 * math.sin(math.tau * t), length=0.38))
+
+
+def a_backflip(t, f):
+    """Kicks off the wall and flips over backwards, landing on her feet."""
+    k = smooth(t)
+    tuck = math.sin(math.pi * phase(t, 0.15, 0.85))
+    pitch = lerp(-90, -360, k)
+    x = lerp(0.30, -0.05, k)
+    z = lerp(0.42, 0.0, phase(t, 0.55, 1.0)) + 0.40 * math.sin(math.pi * min(1, t / 0.8)) * (1 - phase(t, 0.8, 1.0))
+    legs = stand_legs()
+    legs = {n: (top, v3(paw, (top[0] * 0.5, top[1], top[2] - 0.08), tuck)) for n, (top, paw) in legs.items()}
+    return base_stand(root=(x, 0, z), pitch=pitch, legs=legs, head=(10 * tuck, 0, 0), eyes="wide" if t < 0.85 else "happy",
+                      ears="back" if tuck > 0.3 else "up", mouth="open" if 0.2 < t < 0.7 else "smile",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 170 - 60 * tuck, -40, length=0.42))
+
+
+def a_bridge(t, f):
+    """Stretched right out across a gap: front paws far forward, hind legs far back, breathing slowly."""
+    br = 1 + 0.035 * math.sin(math.tau * t)
+    legs = {
+        "FN": ((0.26, -0.08, 0.11), (0.56, -0.09, 0.045)),
+        "FF": ((0.26, 0.08, 0.11), (0.53, 0.09, 0.045)),
+        "BN": ((-0.26, -0.09, 0.10), (-0.56, -0.10, 0.045)),
+        "BF": ((-0.26, 0.09, 0.10), (-0.53, 0.10, 0.045)),
+    }
+    return base_loaf(breath=br, legs=legs, chest=(0.24, 0, 0.14), hip=(-0.24, 0, 0.13), torso_r=0.21,
+                     extra_balls=[((0.0, 0, 0.13), 0.30)], neck=(0.36, 0, 0.18), head=(12, 0, 4),
+                     eyes="closed", ears="side", mouth="smile",
+                     tail=tail_pts((-0.40, 0.0, 0.06), 180, 6 * math.sin(math.tau * t), length=0.44, ground=True))
+
+
+def a_tuckloaf(t, f):
+    """Cold: a tight loaf, every paw tucked out of sight, fur fluffed up round."""
+    br = 1 + 0.03 * math.sin(math.tau * t)
+    legs = {
+        "FN": ((0.10, -0.08, 0.12), (0.12, -0.07, 0.07)),
+        "FF": ((0.10, 0.08, 0.12), (0.12, 0.07, 0.07)),
+        "BN": ((-0.12, -0.09, 0.12), (-0.08, -0.08, 0.07)),
+        "BF": ((-0.12, 0.09, 0.12), (-0.08, 0.08, 0.07)),
+    }
+    return base_loaf(breath=br, legs=legs, torso_r=0.25, chest=(0.08, 0, 0.18), hip=(-0.12, 0, 0.18),
+                     neck=(0.17, 0, 0.27), head=(8, 0, 0), eyes="closed" if blink(t, 0.5, 0.08) else "half",
+                     ears="side", tail_puff=1.25,
+                     tail=tail_pts((-0.22, -0.14, 0.05), 320, 75, length=0.56, ground=True))
+
+
+def a_mrrp(t, f):
+    """A little chirp: head up a touch, a small open mouth, pleased."""
+    k = math.sin(math.pi * phase(t, 0.2, 0.6))
+    return base_sit(head=(-8 * k, 0, -4), face=-54, eyes="happy" if k > 0.3 else "open", ears="up",
+                    mouth="open" if k > 0.25 else "smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 10 * k, length=0.58, ground=True))
+
+
+def a_lickcursor(t, f):
+    """Grooming you: sitting tall, reaching up and forward to lick something just above her nose."""
+    lick = math.sin(math.tau * t * 3)
+    return base_sit(chest=(0.07, 0, 0.40), neck=(0.13, 0, 0.60), head=(-22 + 6 * lick, 0, -6),
+                    eyes="closed", ears="up", mouth="open", tongue=lick > -0.2,
+                    tongue_at=((1, 0, -0.50 + 0.08 * max(0, lick)), 1.18), tongue_scale=(1.3, 1.2, 0.8),
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_peekedge(t, f):
+    """Peekaboo: leaning out round a vertical edge (the app hides what's behind it), head tipped, a paw on it."""
+    k = 0.5 + 0.5 * math.sin(math.tau * t)
+    legs = stand_legs(fx=0.10, bx=-0.20)
+    legs["FN"] = ((0.06, -0.085, 0.29), (PEEK_EDGE_X + 0.06, -0.14, 0.34 + 0.02 * k))
+    return base_stand(root=(-0.10, 0, 0), chest=(0.09, 0, 0.30), hip=(-0.18, 0, 0.28), neck=(0.20, 0, 0.42),
+                      head=(-4, 0, -28 - 6 * k), face=-52, eyes="wide", ears="alert", mouth="smile", legs=legs,
+                      tail=tail_pts((-0.30, 0.03, 0.30), 150, -80, length=0.40))
+
+
+def a_yowl(t, f):
+    """The 3 am yowl: sitting, head thrown back, a big open-mouthed yowl, ears back."""
+    k = math.sin(math.pi * phase(t, 0.1, 0.9))
+    sway = math.sin(math.tau * t * 2) * k
+    return base_sit(head=(-28 * k, 0, 4 * sway), neck=(0.08, 0, 0.55), eyes="closed" if k > 0.3 else "open",
+                    ears="back" if k > 0.3 else "up", mouth="hiss" if k > 0.35 else "open",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 20 * sway, length=0.58, ground=True))
+
+
+def a_dizzy(t, f):
+    """Dizzy: sitting, wobbling round in a little circle, eyes spiralling."""
+    a = math.tau * t
+    return base_sit(roll=7 * math.sin(a), pitch=4 * math.cos(a), head=(6 * math.cos(a), 10 * math.sin(a), 12 * math.sin(a)),
+                    eyes="swirl", ears="side", mouth="open",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 15 * math.sin(a), length=0.58, ground=True))
+
+
+def a_lookup(t, f):
+    """Looking straight up (at the clock in the menu bar), very still, the tail tip twitching."""
+    return base_sit(neck=(0.06, 0, 0.53), head=(-52, 0, -4), face=-40, eyes="closed" if blink(t, 0.7, 0.03) else "wide",
+                    ears="alert", look=(0, 0.5), mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 14 * math.sin(math.tau * t * 2), length=0.58, ground=True))
+
+
+def a_headbob(t, f):
+    """Music: bobbing her head to the beat, eyes shut, swaying a little."""
+    beat = math.sin(math.tau * t * 4)
+    return base_sit(roll=3 * math.sin(math.tau * t * 2), head=(10 * beat, 0, 4 * math.sin(math.tau * t * 2)),
+                    eyes="happy", ears="up", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 15 * math.sin(math.tau * t * 2), length=0.58, ground=True))
+
+
+def a_flatears(t, f):
+    """Too loud: hunched, ears pinned flat, eyes narrowed, tail wrapped tight."""
+    return base_sit(chest=(0.04, 0, 0.32), neck=(0.07, 0, 0.47), head=(10, 0, 0), eyes="annoyed", ears="back",
+                    mouth="smile", breath=1 + 0.015 * math.sin(math.tau * t),
+                    tail=tail_pts((-0.18, -0.14, 0.05), 330, 70, length=0.52, ground=True))
+
+
+def a_hangpeek(t, f):
+    """Peeking down over a top edge (the notch): lying on top (the app hides everything above the edge),
+    head and front paws over the front edge, looking down at you. HANG_EDGE is the edge (x, z)."""
+    s_ = math.sin(math.tau * t)
+    ex, ez = HANG_EDGE
+    legs = {
+        "FN": ((ex + 0.02, -0.10, 0.10), (ex + 0.12, -0.24, -0.10 + 0.01 * s_)),
+        "FF": ((ex + 0.02, 0.10, 0.10), (ex + 0.12, -0.02, -0.10)),
+        "BN": ((-0.30, -0.09, 0.10), (-0.46, -0.10, 0.045)),
+        "BF": ((-0.30, 0.09, 0.10), (-0.44, 0.10, 0.045)),
+    }
+    return base_loaf(root=(0, 0, ez), legs=legs, chest=(ex - 0.08, 0, 0.13), hip=(-0.30, 0, 0.13), torso_r=0.215,
+                     extra_balls=[((-0.14, 0, 0.13), 0.30)], neck=(ex + 0.10, -0.06, -0.12), head=(46, 0, 4 * s_), face=-74,
+                     eyes="closed" if blink(t, 0.6, 0.03) else "wide", ears="alert", mouth="smile", look=(0, -0.4),
+                     tail=tail_pts((-0.44, 0.0, 0.06), 185, 10 * s_, length=0.42, ground=True))
+
+
+def a_clapjump(t, f):
+    """A leap straight up, clapping both front paws together overhead (got it!)."""
+    up = math.sin(math.pi * min(1, t / 0.85))
+    clap = phase(t, 0.30, 0.50)
+    gap = lerp(0.12, 0.0, clap)
+    legs = {
+        "FN": ((0.05, -0.08, 0.48), (lerp(0.22, 0.30, clap), -gap - 0.06, lerp(0.74, 1.10, clap))),
+        "FF": ((0.05, 0.08, 0.48), (lerp(0.22, 0.30, clap), gap - 0.06, lerp(0.74, 1.10, clap))),
+        "BN": ((-0.08, -0.12, 0.16), (lerp(0.04, -0.04, up), -0.13, lerp(0.055, -0.02, up))),
+        "BF": ((-0.08, 0.12, 0.16), (lerp(0.04, -0.04, up), 0.13, lerp(0.055, -0.02, up))),
+    }
+    return base_sit(root=(0, 0, 0.16 * up), chest=(0.03, 0, 0.46), hip=(-0.08, 0, 0.20), legs=legs,
+                    neck=(0.02, 0, 0.62), head=(-20 * (1 - clap * 0.4), 0, 4), face=-40,
+                    eyes="wide" if clap < 0.9 else "happy", ears="alert", mouth="open",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 300, 20 + 40 * up, length=0.58, ground=True))
+
+
+def a_drink(t, f):
+    """Lapping water: crouched, head low over the water, the tongue flicking in and out."""
+    lap = int(t * 24 / 3) % 2
+    return base_stand(chest=(0.12, 0, 0.23), hip=(-0.12, 0, 0.27), legs=stand_legs(top_z=0.22, fx=0.15),
+                      neck=(0.26, 0, 0.24), head=(38, 0, 0), eyes="half", ears="up", mouth="open" if lap else "smile",
+                      tongue=bool(lap), tongue_at=((1, 0, -0.62), 1.16), tongue_scale=(1.2, 1.0, 0.7),
+                      tail=tail_pts((-0.27, 0.03, 0.30), 165, -40, length=0.42))
+
+
+def a_qtailrun(t, f):
+    """The ordinary run, tail held up in a happy question-mark hook."""
+    p = a_run(t, f)
+    w = 3 * math.sin(math.tau * t)
+    p["tail"] = tail_pts((-0.27, 0.03, 0.34), 96, -12, wave=w, length=0.40)[:4] + [(-0.25, 0.03, 0.74), (-0.18, 0.03, 0.78)]
+    p["ears"] = "up"
+    p["eyes"] = "happy"
+    return p
+
+
+def a_airplane(t, f):
+    """Airplane ears: sitting, ears turned out flat sideways, eyes narrowed; a warning."""
+    flick = math.sin(math.tau * t * 2)
+    return base_sit(head=(4, 0, -2), face=-40, eyes="annoyed", ears="side", ear_turn={-1: -35, 1: -35},
+                    mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 22 * flick, length=0.58, ground=True))
+
+
+def a_hiccup(t, f):
+    """Hiccup: a little startled hop, eyes wide, then settling, puzzled."""
+    h = math.sin(math.pi * phase(t, 0.25, 0.45))
+    return base_sit(root=(0, 0, 0.05 * h), head=(-6 * h, 0, 6 * h), eyes="wide" if t > 0.25 else "open",
+                    ears="alert" if h > 0.2 else "up", mouth="open" if 0.25 < t < 0.4 else "smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 25 * h, length=0.58, ground=True))
+
+
+def a_sleeprun(t, f):
+    """Dreaming of running: asleep on her side, legs paddling."""
+    p = a_sprawl(t, f)
+    a = math.tau * t * 2
+    legs = {}
+    for i, (n, (top, paw)) in enumerate(p["legs"].items()):
+        k = math.sin(a + i * math.pi / 2)
+        legs[n] = (top, (paw[0] + 0.07 * k, paw[1], paw[2] + 0.02 * max(0, k)))
+    p["legs"] = legs
+    return p
+
+
+def a_draped(t, f):
+    """Draped over an edge: lying on top, front legs and head dangling down over the front (DRAPE_EDGE: x, z)."""
+    br = 1 + 0.04 * math.sin(math.tau * t)
+    sw = 0.01 * math.sin(math.tau * t)
+    e, z = DRAPE_EDGE
+    legs = {
+        "FN": ((e + 0.02, -0.08, 0.10), (e + 0.07 + sw, -0.09, -0.26)),
+        "FF": ((e + 0.02, 0.08, 0.10), (e + 0.05 + sw, 0.09, -0.24)),
+        "BN": ((-0.30, -0.09, 0.10), (-0.48, -0.10, 0.045)),
+        "BF": ((-0.30, 0.09, 0.10), (-0.46, 0.10, 0.045)),
+    }
+    return base_loaf(root=(0, 0, z), breath=br, legs=legs, chest=(e - 0.06, 0, 0.13), hip=(-0.32, 0, 0.13), torso_r=0.215,
+                     extra_balls=[((-0.14, 0, 0.13), 0.30)], neck=(e + 0.10, -0.04, -0.02), head=(44, 0, 6), face=-72,
+                     eyes="closed", ears="side", mouth="smile",
+                     tail=tail_pts((-0.44, 0.0, 0.06), 185, 10 * math.sin(math.tau * t), length=0.42, ground=True))
+
+
+def a_earclean(t, f):
+    """Cleaning an ear: licks a front paw, then wipes it over and over her ear."""
+    if t < 0.4:
+        lick = math.sin(math.tau * t * 5)
+        legs = sit_legs()
+        legs["FN"] = ((0.10, -0.08, 0.34), (0.22, -0.11, 0.44 + 0.03 * lick))
+        return base_sit(legs=legs, head=(18, 10, -6), eyes="closed", mouth="open", tongue=lick > -0.2, ears="up",
+                        tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+    w = math.sin(math.tau * (t - 0.4) * 4)
+    legs = sit_legs()
+    legs["FN"] = ((0.10, -0.08, 0.36), (0.14 + 0.03 * w, -0.16, 0.70 + 0.05 * w))
+    return base_sit(legs=legs, head=(22, 0, -26), eyes="closed", mouth="smile", ears="side",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_toenibble(t, f):
+    """Nibbling between her toes: a hind paw drawn up to her mouth, chewing."""
+    chew = math.sin(math.tau * t * 4)
+    legs = sit_legs()
+    legs["BN"] = ((-0.08, -0.13, 0.18), (0.20, -0.20, 0.40 + 0.01 * chew))
+    return base_sit(legs=legs, chest=(0.03, 0, 0.34), neck=(0.10, 0, 0.48), head=(30, 14, 8 * chew), eyes="closed",
+                    mouth="open" if chew > 0 else "smile", ears="side",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_flop(t, f):
+    """A dramatic flop: from standing, over onto her side with a thump (ends lying, like sprawl)."""
+    k = smooth(min(1.0, t / 0.6))
+    A = base_stand(eyes="open", ears="up", mouth="smile")
+    B = a_sprawl(0.0, 0)
+    B["eyes"] = "half"
+    P = _blend(A, B, k)
+    P["roll"] = lerp(0, SPRAWL_ROLL, k)
+    bounce = 0.03 * math.sin(math.pi * phase(t, 0.6, 0.8))
+    r = P.get("root", (0, 0, 0))
+    P["root"] = (r[0], r[1], r[2] + bounce)
+    P["eyes"] = "closed" if 0.55 < t < 0.75 else ("half" if t >= 0.75 else "open")
+    return P
+
+
+def a_airknead(t, f):
+    """Blissful: sitting, kneading the air with both front paws, eyes shut."""
+    a = math.sin(math.tau * t * 2)
+    legs = sit_legs()
+    legs["FN"] = ((0.10, -0.08, 0.36), (0.26, -0.10, 0.26 + 0.06 * max(0, a)))
+    legs["FF"] = ((0.10, 0.08, 0.36), (0.24, 0.10, 0.26 + 0.06 * max(0, -a)))
+    return base_sit(legs=legs, head=(6 + 3 * a, 0, 3 * a), eyes="happy", ears="side", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 6 * a, length=0.58, ground=True))
+
+
+def a_squint(t, f):
+    """The happy squint: eyes squeezed shut, leaning into it."""
+    lean = math.sin(math.tau * t)
+    return base_sit(roll=3 * lean, head=(-6, 0, 10 + 4 * lean), face=-58, eyes="happy", ears="side", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 8 * lean, length=0.58, ground=True))
+
+
+def a_sniff(t, f):
+    """Sniffing something new: neck stretched forward, nose twitching."""
+    tw = math.sin(math.tau * t * 8) * 0.5
+    k = 0.6 + 0.4 * math.sin(math.tau * t)
+    return base_stand(chest=(0.14, 0, 0.29), neck=(0.27 + 0.03 * k, 0, 0.38), head=(6 + tw, 0, tw), eyes="half",
+                      ears="alert", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 150, -80, length=0.42))
+
+
+def a_freeze(t, f):
+    """Caught shadowing you: frozen mid-step, one paw up, staring back, very still."""
+    legs = stand_legs()
+    legs["FN"] = ((0.14, -0.085, 0.27), (0.22, -0.10, 0.18))
+    return base_stand(legs=legs, head=(0, 0, 0), face=-112, eyes="closed" if blink(t, 0.8, 0.03) else "wide",
+                      ears="alert", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.30), 165, -30, length=0.42))
+
+
+def a_wetsulk(t, f):
+    """After the bath: sodden (fur flattened, smaller), ears drooping, grumpy, tail limp."""
+    return base_sit(torso_r=0.19, chest=(0.05, 0, 0.33), neck=(0.07, 0, 0.47), head=(8, 0, -4), eyes="annoyed",
+                    ears="droop", mouth="smile", tail_puff=0.6, breath=1 + 0.015 * math.sin(math.tau * t),
+                    leg_k=0.85, tail=tail_pts((-0.20, -0.12, 0.05), 300, 10, length=0.55, ground=True))
+
+
+def a_shakeoff(t, f):
+    """A vigorous full-body shake, wet dog style, fading out."""
+    fade = 1 - phase(t, 0.6, 0.95)
+    w = math.sin(math.tau * t * 7) * fade
+    return base_stand(roll=12 * w, head=(0, 30 * w, 35 * w), eyes="closed", ears="side", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 150 + 40 * w, -40, length=0.42))
+
+
+def a_chinlift(t, f):
+    """Chin scratches: chin raised, eyes shut, leaning in."""
+    k = 0.5 + 0.5 * math.sin(math.tau * t)
+    return base_sit(head=(-26 - 6 * k, 0, -6), face=-50, eyes="happy", ears="side", mouth="smile",
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40 + 10 * k, length=0.58, ground=True))
+
+
+def a_crosseyed(t, f):
+    """Nose boop: eyes cross, looking at her own nose."""
+    k = phase(t, 0.1, 0.3) * (1 - phase(t, 0.8, 0.95))
+    return base_sit(head=(6 * k, 0, -4), face=-62, eyes="wide", ears="side" if k > 0.5 else "up", mouth="smile",
+                    eye_in=k, look_sides={-1: (0.8 * k, -0.5 * k), 1: (-0.8 * k, -0.5 * k)},
+                    tail=tail_pts((-0.20, -0.12, 0.05), 330, 40, length=0.58, ground=True))
+
+
+def a_tug(t, f):
+    """Tug of war: crouched backwards, front legs braced, pulling the toy in her mouth."""
+    p = math.sin(math.tau * t * 2)
+    legs = stand_legs(top_z=0.24, fx=0.18, bx=-0.10)
+    legs["FN"] = ((0.12, -0.085, 0.24), (0.30, -0.10, 0.065))
+    legs["FF"] = ((0.12, 0.085, 0.24), (0.28, 0.10, 0.065))
+    return base_stand(root=(-0.02 * p, 0, 0), chest=(0.10, 0, 0.25), hip=(-0.14, 0, 0.22), legs=legs,
+                      neck=(0.22, 0, 0.30), head=(14, 0, 6 * p), toy_mouth=True, mouth="open", eyes="annoyed",
+                      ears="back", tail=tail_pts((-0.27, 0.03, 0.26), 170, 20 * p, length=0.42))
+
+
+def a_sniffground(t, f):
+    """Tracking: walking slowly, nose to the floor."""
+    legs = stand_legs(gait=t, stride=0.07, lift=0.04)
+    return base_stand(legs=legs, chest=(0.12, 0, 0.27), neck=(0.25, 0, 0.26), head=(46, 0, 4 * math.sin(math.tau * t * 2)),
+                      eyes="half", ears="alert", mouth="smile",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 150, -60 + 10 * math.sin(math.tau * t), length=0.42))
+
+
+def a_snagged(t, f):
+    """A claw snagged: one front paw stuck out in front, tugging back, ears back."""
+    p = math.sin(math.tau * t * 3)
+    legs = stand_legs(fx=0.10)
+    legs["FN"] = ((0.10, -0.085, 0.27), (0.40, -0.10, 0.20))
+    return base_stand(root=(-0.03 * (1 + p) / 2, 0, 0), legs=legs, chest=(0.10, 0, 0.29), head=(10, 0, 8 * p),
+                      eyes="annoyed", ears="back", mouth="open" if p > 0.5 else "smile",
+                      tail=tail_pts((-0.27, 0.03, 0.34), 150 + 20 * p, -60, length=0.42))
+
+
+def a_rummage(t, f):
+    """Rummaging: head and front half down inside something, back end up, tail waving."""
+    w = math.sin(math.tau * t * 2)
+    legs = stand_legs(fx=0.12, bx=-0.12)
+    legs["FN"] = ((0.10, -0.085, 0.18), (0.24 + 0.03 * w, -0.10, 0.03))
+    legs["FF"] = ((0.10, 0.085, 0.18), (0.24 - 0.03 * w, 0.10, 0.03))
+    return base_stand(chest=(0.14, 0, 0.17), hip=(-0.12, 0, 0.34), legs=legs, neck=(0.26, 0, 0.12),
+                      head=(60, 0, 8 * w), eyes="closed", ears="up", mouth="smile",
+                      tail=tail_pts((-0.24, 0.03, 0.42), 100, -40 + 40 * w, length=0.44))
+
+
+def a_wrestle(t, f):
+    """Play-fighting: on her back, front paws batting upward, hind legs bunny-kicking."""
+    k = math.sin(math.tau * t * 3)
+    k2 = math.sin(math.tau * t * 3 + math.pi)
+    legs = {
+        "FN": ((0.12, -0.085, 0.27), (0.20 + 0.06 * k, -0.06, -0.20 - 0.06 * max(0, k))),
+        "FF": ((0.12, 0.085, 0.27), (0.20 + 0.06 * k2, 0.06, -0.20 - 0.06 * max(0, k2))),
+        "BN": ((-0.13, -0.09, 0.27), (-0.08 + 0.10 * k2, -0.10, -0.12 - 0.05 * k2)),
+        "BF": ((-0.13, 0.09, 0.27), (-0.08 + 0.10 * k, 0.10, -0.12 - 0.05 * k)),
+    }
+    return base_stand(root=(0, 0, 0.52), roll=180 + 8 * k, legs=legs, neck=(0.22, 0, 0.36),
+                      head=(16, 0, 180 + 10 * k), face=30, eyes="wide" if k > 0 else "happy", ears="side",
+                      mouth="open", tail=tail_pts((-0.27, 0.03, 0.30), 200, 35 * k, length=0.42))
+
+
 WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
     "run": (12, a_run, WEIGHTS + ("visitor",)),
@@ -1661,6 +2080,43 @@ ANIMS = {
     "dustmotes": (32, a_dustmotes, WEIGHTS),
     "wantout": (32, a_wantout, WEIGHTS),
     "basket": (15, a_basket, WEIGHTS),
+    "toebeans": (24, a_toebeans, WEIGHTS),
+    "wallrun": (12, a_wallrun, WEIGHTS),
+    "backflip": (20, a_backflip, WEIGHTS),
+    "bridge": (32, a_bridge, WEIGHTS),
+    "tuckloaf": (32, a_tuckloaf, WEIGHTS),
+    "mrrp": (16, a_mrrp, WEIGHTS),
+    "lickcursor": (24, a_lickcursor, WEIGHTS),
+    "peekedge": (32, a_peekedge, WEIGHTS),
+    "yowl": (32, a_yowl, WEIGHTS),
+    "dizzy": (32, a_dizzy, WEIGHTS),
+    "lookup": (32, a_lookup, WEIGHTS),
+    "headbob": (32, a_headbob, WEIGHTS),
+    "flatears": (24, a_flatears, WEIGHTS),
+    "hangpeek": (32, a_hangpeek, WEIGHTS),
+    "clapjump": (20, a_clapjump, WEIGHTS),
+    "drink": (24, a_drink, WEIGHTS),
+    "qtailrun": (12, a_qtailrun, WEIGHTS),
+    "airplane": (24, a_airplane, WEIGHTS),
+    "hiccup": (16, a_hiccup, WEIGHTS),
+    "sleeprun": (24, a_sleeprun, WEIGHTS),
+    "draped": (32, a_draped, WEIGHTS),
+    "earclean": (32, a_earclean, WEIGHTS),
+    "toenibble": (24, a_toenibble, WEIGHTS),
+    "flop": (20, a_flop, WEIGHTS),
+    "airknead": (24, a_airknead, WEIGHTS),
+    "squint": (24, a_squint, WEIGHTS),
+    "sniff": (24, a_sniff, WEIGHTS),
+    "freeze": (24, a_freeze, WEIGHTS),
+    "wetsulk": (24, a_wetsulk, WEIGHTS),
+    "shakeoff": (20, a_shakeoff, WEIGHTS),
+    "chinlift": (24, a_chinlift, WEIGHTS),
+    "crosseyed": (16, a_crosseyed, WEIGHTS),
+    "tug": (24, a_tug, WEIGHTS),
+    "sniffground": (24, a_sniffground, WEIGHTS),
+    "snagged": (24, a_snagged, WEIGHTS),
+    "rummage": (24, a_rummage, WEIGHTS),
+    "wrestle": (24, a_wrestle, WEIGHTS),
     "sick": (24, a_sick_idle, ("sick",)),
     "vomit": (36, a_vomit, ("sick",)),
 }

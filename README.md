@@ -95,6 +95,31 @@ item. Completely silent: all feedback is visual.
   set off, or set the chance of. Close it with Close (or Esc), and quit kici from it. From the basket, her
   head follows your pointer while it's open, and it closes when you lift her out, click somewhere else,
   or leave it alone for the idle time set in Appearance.
+- **Her little ways.** She chats ("mrrp?": click her and she answers), grooms your pointer, shadows it,
+  sits on your window's close button until petted, gazes at the moon, gets hiccups as a kitten, flops for
+  attention with her toe beans in the air, yowls at 3 am if you're up, watches the clock before dinner,
+  runs in her sleep, snores, naps draped over an edge or bridging two windows, sniffs new windows, and
+  does parkour in her zoomies. In wet weather she leaves paw prints.
+- **What you're doing.** A long stretch of typing and she walks on the "keyboard"; on a call, she
+  photobombs your window; she bobs her head to music (and leaves if it's loud); she visits the notch;
+  she naps on the Dock (click an icon under her and she leaps); she gets dizzy if you flick between apps;
+  she greets the Mac waking up; scratch under her chin with the pointer; boop her nose; and while you
+  type she may settle on your window for lap time. A fly comes by now and then. Drag the toy while it's
+  in her mouth for a tug of war; hide a treat (Care) and she'll sniff it out; she plays peekaboo round a
+  window's edge, ducking when your pointer comes near. Lost her? Press ⌃⌥W.
+- **Her home** (the shop's Home tab, put out from the Brain view's Home page): a water fountain, puzzle
+  feeder, fish tank, houseplant (it grows), cat grass (then a hairball), heated bed, kitchen bin (she
+  tips it), step stool (an older cat jumps lower and needs it), cat tree, hammock under a window, a
+  blanket to pounce on the bump under, a wind-up mouse, bubbles, a paper ball, yarn (click it to wind the
+  strand back), ice cubes in hot weather, and fur tufts where she's slept. Her wardrobe: a collar and
+  bell (it jingles), a bow, a bandana, a hat.
+- **Guests, socially.** Best friends play-fight with her and stay over on dark nights; rivals stare her
+  down (who blinks first?); some rub their scent on her things (she puts hers back after); friends drop
+  off toys; and the cats you can play as sometimes trot after her as kittens.
+- **Keepsakes** (the Brain view's Keepsakes page): a sticker book of firsts, a one-line diary for each
+  day, graphs of the last week, her photo album, a daily wish (grant it for fish), streaks of days you
+  fed and played with her (with rewards), and her birthday (a party hat, a cake, and her best friend).
+  Some things in the shop wait for milestones in her age.
 - **Moods you can read.** She chases her tail when she's bored (and pretends she meant to), nods off
   late at night or after dinner, forgets her tongue (the blep), sits like a person, naps with a paw over
   her eyes somewhere bright, arches and sidles away when something gives her a fright, licks her lips

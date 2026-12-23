@@ -31,7 +31,7 @@ struct Fetch {
     var waitUntil: Date?
 }
 
-enum NapSpot: Equatable { case sun, window(Int) }
+enum NapSpot: Equatable { case sun, window(Int), bed(CGFloat), hammock }
 
 /// The ball, for the renderer: its bottom point and how far it has rolled (radians).
 public struct BallOutput: Equatable, Sendable {
@@ -39,6 +39,10 @@ public struct BallOutput: Equatable, Sendable {
     public var angle: CGFloat
     /// Rolling, flying or being dragged (the app keeps rendering at full rate only while it moves).
     public var moving: Bool
+    /// What it is: "ball", "paper", "yarn" or "ice".
+    public var kind: String = "ball"
+    /// An ice cube melting away: 1 = whole, 0 = gone.
+    public var size: CGFloat = 1
 }
 
 /// One meeting with a stranger: does it fizzle out, and has it run its course?
@@ -63,6 +67,12 @@ struct Ball {
     var angle: CGFloat = 0
     var held = false
     static let radius: CGFloat = 9
+    /// Rev 19: paper (light, bouncy, stops quick), yarn, ice (slides, and melts).
+    var kind = "ball"
+    var meltAt: Date?
+    var born = Date()
+    var friction: CGFloat { ["paper": 520, "yarn": 380, "ice": 220][kind] ?? 320 }
+    var bounce: CGFloat { ["paper": 0.6, "ice": 0.2][kind] ?? 0.4 }
 }
 
 /// All of rev 7's state, kept in one place on the brain.
@@ -188,6 +198,12 @@ public extension PetBrain {
     /// You're dragging the toy.
     func holdToy(at p: CGPoint, now: Date) {
         guard toy != nil else { return }
+        // tug of war: it's in her mouth and you're pulling
+        if toy?.windowID == Self.mouthToy, mind.isOn("tug") {
+            if quirks.tugUntil == nil { quirks.tugUntil = now.addingTimeInterval(2.5) }
+            quirks.tugAt = p
+            return
+        }
         toy?.windowID = Self.heldToy
         toy?.air = nil
         toy?.pos = p
@@ -382,6 +398,23 @@ extension PetBrain {
                         speed: tuning.sprintSpeed * speedK) ?? false
         case .carry:
             toy?.pos = position
+            if let tu = quirks.tugUntil {
+                if now < tu {
+                    // she's not letting go: braced, pulling back, inching toward your pointer
+                    let c = quirks.tugAt ?? position
+                    facingRight = c.x < position.x
+                    life.anim = "tug"
+                    if abs(c.x - position.x) > 40 { position.x += (c.x > position.x ? 1 : -1) * 12 * dt }
+                    return false
+                }
+                quirks.tugUntil = nil
+                if random(0...1) < 0.65 {                                   // you win
+                    toy?.windowID = Self.heldToy; toy?.pos = quirks.tugAt ?? position
+                    f.phase = .chase; events.append(.tugLost)
+                    return false
+                }
+                events.append(.tugWon)                                       // she wins (and trots off with it)
+            }
             life.runAnim = "carry"
             guard let c = world.cursor, let s = laserPerch(c, map: map) else { return false }
             let stop = c.x + (c.x >= position.x ? -26 : 26)
@@ -554,6 +587,9 @@ extension PetBrain {
 
     /// Called when she decides to nap: maybe somewhere better than here.
     func chooseNapSpot() -> NapSpot? {
+        // her own bed (especially when it's snowing), or the hammock
+        if let x = home.props["bed"], mind.isOn("home_bed"), random(0...1) < (life.weather == .snow ? 0.9 : 0.5) { return .bed(x) }
+        if home.hammock != nil, mind.isOn("home_hammock"), random(0...1) < 0.35 { return .hammock }
         if life.sunbeam != nil && random(0...1) < 0.7 { return .sun }
         if let w = life.favouriteWindowID, random(0...1) < 0.4 { return .window(w) }
         return nil
@@ -579,6 +615,20 @@ extension PetBrain {
             guard map.rects[w] != nil, id != w else { return napHere(sun: false) }
             if let m = goTo(w, x: nil, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
             return napHere(sun: false)
+        case .bed(let x):
+            if let m = goTo(0, x: x, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+            let r = napHere(sun: false)
+            position.y = map.screen.minY + 8                                 // (in it, not on the floor beside it)
+            return r
+        case .hammock:
+            // up from whatever's below it, and in
+            guard let h = home.hammock, map.rects[h.window] != nil else { life.napSpot = nil; return nil }
+            let below = map.landing(x: h.seat.x, from: h.seat.y - 10, to: map.screen.minY) ?? map.surfaces[0]
+            guard h.seat.y - below.y <= tuning.nav.maxJumpUp + 40 else { life.napSpot = nil; return nil }
+            if let m = goTo(below.windowID, x: h.seat.x, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+            life.napSpot = nil
+            startJump(to: h.seat, cornerX: nil, windowID: Self.hammockID, allowNearMiss: false)
+            return true
         }
     }
 
@@ -752,7 +802,8 @@ extension PetBrain {
 
 public extension PetBrain {
     /// The menu's "ball" button: a ball at her feet, and she starts playing.
-    func giveBall(now: Date) {
+    func giveBall(now: Date, kind: String = "ball") {
+        defer { life.ball?.kind = kind; life.ball?.born = now; if kind == "ice" { life.ball?.meltAt = now.addingTimeInterval(150) } }
         let x = position.x + (facingRight ? 34 : -34)
         if case .surface(let id, _) = place {
             life.ball = Ball(pos: CGPoint(x: x, y: position.y), vel: .zero, surface: id,
@@ -790,7 +841,7 @@ extension PetBrain {
         let r = Ball.radius
         if let sid = b.surface {
             // rolling: friction slows it; the surface carries it (windows move)
-            let f: CGFloat = 320 * dt                // rolling friction (pt/s²)
+            let f: CGFloat = b.friction * dt         // rolling friction (pt/s²)
             b.vel.dx = abs(b.vel.dx) <= f ? 0 : b.vel.dx - (b.vel.dx > 0 ? f : -f)
             if sid == 0 {
                 b.pos.x += b.vel.dx * dt; b.pos.y = map.screen.minY; b.offset = b.pos.x
@@ -809,12 +860,15 @@ extension PetBrain {
             if b.vel.dy <= 0, let s = map.landing(x: nx, from: b.pos.y, to: ny) {
                 b.pos = CGPoint(x: nx, y: s.y)
                 b.vel.dx *= 0.85
-                if b.vel.dy < -160 { b.vel.dy = -b.vel.dy * 0.4 }                               // boing
+                if b.vel.dy < -160 { b.vel.dy = -b.vel.dy * b.bounce }                          // boing
                 else { b.vel.dy = 0; b.surface = s.windowID
                        b.offset = s.isFloor ? nx : nx - (map.rects[s.windowID]?.minX ?? 0) }
             } else {
                 b.pos = CGPoint(x: nx, y: ny)
             }
+        }
+        if let m = b.meltAt, now >= m {                                                          // the ice is gone
+            life.ball = nil; life.ballPlayUntil = nil; events.append(.ballMelted); return
         }
         if b.pos.x < map.screen.minX - r - 2 || b.pos.x > map.screen.maxX + r + 2 || b.pos.y < map.screen.minY - 200 {
             // gone: off the edge of the screen

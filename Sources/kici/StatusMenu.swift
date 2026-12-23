@@ -119,6 +119,18 @@ struct MenuSectionView: View {
                     Button("Scoop") { pet.scoop() }
                         .disabled(!m.pendingPoop)
                 }
+                HStack {
+                    if pet.economy.uses("shampoo") > 0 {
+                        Button("Bath (\(pet.economy.uses("shampoo")))") { pet.giveBath() }
+                    }
+                    Button("Hide a treat") { pet.hideTreat() }
+                        .help("Somewhere on the screen: she'll sniff it out")
+                    if pet.clawsLong && pet.mind.isOn("claws") {
+                        Button("Trim her claws") { pet.trimClaws() }
+                            .help("They've grown long: they catch on the windows when she lands")
+                    }
+                    Spacer()
+                }
             }
         case .play:
             VStack(alignment: .leading, spacing: 8) {
@@ -149,6 +161,13 @@ struct MenuSectionView: View {
                         help: "A toy mouse: drag it and let go to throw it, and she'll fetch")
                     Button("Ball") { pet.giveBall() }
                         .help("She bats it about. If it goes off the screen, it's gone")
+                    if pet.owns("paper") { Button("Paper") { pet.giveBall(kind: "paper") }.help("A crinkly paper ball") }
+                    if pet.owns("yarn") { Button("Yarn") { pet.giveBall(kind: "yarn") }.help("It unravels as she bats it: click the ball to wind it back") }
+                    if pet.owns("bubbles") || pet.economy.uses("bubbles") > 0 {
+                        Toggle("Bubbles (\(pet.economy.uses("bubbles")))", isOn: Binding(get: { pet.bubblesOn }, set: { _ in pet.toggleBubbles() }))
+                            .toggleStyle(.kiciButton)
+                            .help("Click anywhere to blow bubbles; right-click to put the wand away")
+                    }
                     Spacer()
                 }
                 HStack {

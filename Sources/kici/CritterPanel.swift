@@ -55,11 +55,11 @@ final class CritterPanel {
     /// kind: "mouse" or "bird"; anim without the prefix.
     /// With `variant` (the visitor cat), `anim` is one of kici's own strips in that colour variant.
     func update(kind: String, anim: String, position: CGPoint, facingRight: Bool, clipBelow: CGFloat?, dt: Double,
-                variant: String? = nil, rate: Double = 1, guest: GuestCat? = nil) {
-        let name = guest.map { "\(anim)#\($0.name)" } ?? (variant.map { "\(anim)_\($0)" } ?? "\(kind)_\(anim)")
+                variant: String? = nil, rate: Double = 1, guest: GuestCat? = nil, age: Mind.Stage = .adult) {
+        let name = guest.map { "\(anim)#\($0.name)#\(age)" } ?? (variant.map { "\(anim)_\($0)" } ?? "\(kind)_\(anim)")
         if name != animName {
             animName = name
-            if let g = guest { sheet = library.guestSheet(anim, guest: g, age: .adult) }
+            if let g = guest { sheet = library.guestSheet(anim, guest: g, age: age) }
             else { sheet = variant.map { library.sheet(anim, variant: $0) } ?? library.sheet("\(kind)_\(anim)", variant: "") }
             t = 0; frame = -1
         }

@@ -60,6 +60,13 @@ public enum VisitorEvent: Equatable, Sendable {
     case askedToShare                    // a nose touch: may it join her in the sunbeam?
     case bagTurn                         // the bag game: her turn to hide
     case bagGameOver
+    // rev 19
+    case playFight(at: CGFloat)          // a friend wants a tussle
+    case stareStart(at: CGFloat)         // a rival: who'll blink first?
+    case stareDown(kiciWins: Bool)
+    case marked(at: CGFloat)             // it rubbed its scent on her things
+    case droppedToy(at: CGPoint)         // a friend brought a toy
+    case sleepover
 }
 
 /// What the guest can see of the world.
@@ -84,6 +91,9 @@ public struct GuestWorld: Sendable {
     public var kiciInBag = false
     /// Her answer to a request to share the sunbeam (nil: not answered yet).
     public var shareAllowed: Bool?
+    /// Rev 19: whether it's night in her world, and her things on the floor a guest might mark.
+    public var night = false
+    public var marks: [CGFloat] = []
     public init(screen: CGRect) { self.screen = screen }
 }
 
@@ -130,6 +140,13 @@ public final class VisitorDirector {
         var bag = 0                       // the bag game's step (0 = not playing, 9 = done)
         var bagUntil = Date.distantPast
         var hidden = false
+        // rev 19: socialising
+        var nextSocialAt: Date?
+        var social = 0                    // 1 play-fight, 2 stare-down, 3 marking, 4 toy
+        var socialUntil = Date.distantPast
+        var socialX: CGFloat = 0
+        var done: Set<Int> = []
+        var sleepover = false
     }
 
     public var tuning = Tuning()
@@ -447,7 +464,7 @@ public final class VisitorDirector {
         if f >= 0.7, w.kiciSunbathing, w.sunbeam != nil, c.share < 3 {
             switch c.share {
             case 0:
-                if walk(to: w.kici.x + (c.x <= w.kici.x ? -40 : 40)) {
+                if walk(to: w.kici.x + (c.x <= w.kici.x ? -1 : 1) * (f >= 0.95 ? 18 : 40)) {     // (a real friend: a cat pile)
                     c.dir = w.kici.x >= c.x ? 1 : -1; hold("headbump", 1.6); c.share = 2
                     events.append(.askedToShare)
                 }
@@ -489,6 +506,66 @@ public final class VisitorDirector {
         // a step back to where it stopped, if it wandered off for any of that
         if abs(c.x - c.stopX) > 3 && c.share == 3 { _ = walk(to: c.stopX); return .neutral }
 
+        // rev 19: a best friend stays the night
+        if f >= 0.99, w.night, !c.sleepover { c.sleepover = true; events.append(.sleepover) }
+        if c.sleepover {
+            if !w.night { c.sleepover = false; c.settleUntil = now.addingTimeInterval(20) }
+            else {
+                c.settleUntil = max(c.settleUntil, now.addingTimeInterval(120))
+                if w.kiciOnFloor, walk(to: w.kici.x + (c.x <= w.kici.x ? -34 : 34)) { c.anim = w.kiciAnim == "nap" || w.kiciAnim == "paweyes" ? "nap" : "rest" }
+                return .neutral
+            }
+        }
+        // rev 19: socialising (a tussle, a stare-down, marking her things, a present)
+        if c.social != 0 {
+            switch c.social {
+            case 1:
+                if c.socialUntil == .distantPast {
+                    if walk(to: w.kici.x + (c.x <= w.kici.x ? -36 : 36)) {
+                        c.socialUntil = now.addingTimeInterval(6); events.append(.playFight(at: c.x))
+                    }
+                    return .neutral
+                }
+                if now < c.socialUntil { c.anim = "wrestle"; return .neutral }
+                c.social = 0; hold("groom", 2.5)
+            case 2:
+                if c.socialUntil == .distantPast {
+                    if walk(to: w.kici.x + (c.x <= w.kici.x ? -130 : 130)) {
+                        c.dir = w.kici.x >= c.x ? 1 : -1
+                        c.socialUntil = now.addingTimeInterval(random(6...10)); events.append(.stareStart(at: c.x))
+                    }
+                    return .neutral
+                }
+                if now < c.socialUntil { c.anim = "stare"; return .neutral }
+                let kiciWins = random(0...1) < 0.5
+                events.append(.stareDown(kiciWins: kiciWins))
+                c.social = 0
+                if kiciWins { hold("lookaway", 1.6); c.settleUntil = now.addingTimeInterval(1.6) }   // it blinked: off it goes
+                else { hold("slowblink", 1.4) }
+            case 3:
+                if c.socialUntil == .distantPast {
+                    if walk(to: c.socialX) { c.socialUntil = now.addingTimeInterval(2.2); events.append(.marked(at: c.socialX)) }
+                    return .neutral
+                }
+                if now < c.socialUntil { c.anim = "headbump"; return .neutral }
+                c.social = 0
+            case 4:
+                events.append(.droppedToy(at: CGPoint(x: c.x + c.dir * 30, y: w.screen.minY)))
+                c.social = 0; hold("sit", 1.5)
+            default: c.social = 0
+            }
+            return .neutral
+        }
+        if c.nextSocialAt == nil { c.nextSocialAt = now.addingTimeInterval(random(6...16)) }
+        if now >= c.nextSocialAt! {
+            c.nextSocialAt = now.addingTimeInterval(random(20...40))
+            if f >= 0.85, w.kiciOnFloor, abs(dk) < 320, !c.done.contains(1) { c.social = 1; c.done.insert(1); c.socialUntil = .distantPast; return .neutral }
+            if f < 0.3, w.kiciOnFloor, abs(dk) < 450, !c.done.contains(2), random(0...1) < 0.6 { c.social = 2; c.done.insert(2); c.socialUntil = .distantPast; return .neutral }
+            if f < 0.6, let x = w.marks.randomElement(), !c.done.contains(3), random(0...1) < 0.5 {
+                c.social = 3; c.done.insert(3); c.socialX = x; c.socialUntil = .distantPast; return .neutral
+            }
+            if f >= 0.7, !c.done.contains(4), random(0...1) < 0.35 { c.social = 4; c.done.insert(4); return .neutral }
+        }
         // the usual: what it does while it hangs about depends on how well they know each other
         let close = near && abs(dk) < 70
         if close && f >= 0.7 && w.kiciAnim == "headbump" && c.anim != "headbump" { c.poseUntil = now }

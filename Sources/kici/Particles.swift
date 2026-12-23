@@ -220,4 +220,46 @@ final class ParticleEmitter {
         l.add(g, forKey: "life")
         CATransaction.commit()
     }
+
+    /// A word floating up: a little speech bubble ("mrrp?"), or a bare letter (the keyboard walk).
+    func emitText(_ text: String, at p: CGPoint, bubble: Bool = true, rise: CGFloat = 24, drift: CGFloat = 0,
+                  duration: CFTimeInterval = 1.4, size: CGFloat = 13) {
+        guard let host else { return }
+        let f = NSFont.systemFont(ofSize: size, weight: .heavy)
+        let font = f.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? f
+        let ink = NSColor(red: 0.23, green: 0.14, blue: 0.09, alpha: 1)
+        let str = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: ink])
+        let z = str.size()
+        let w = ceil(z.width) + (bubble ? 16 : 2), h = ceil(z.height) + (bubble ? 8 : 2)
+        let scale: CGFloat = 2
+        guard let ctx = CGContext(data: nil, width: Int(w * scale), height: Int(h * scale), bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        ctx.scaleBy(x: scale, y: scale)
+        if bubble {
+            let r = CGRect(x: 1, y: 1, width: w - 2, height: h - 2)
+            let path = CGPath(roundedRect: r, cornerWidth: h / 2 - 1, cornerHeight: h / 2 - 1, transform: nil)
+            ctx.setFillColor(NSColor(red: 1, green: 0.97, blue: 0.93, alpha: 1).cgColor); ctx.addPath(path); ctx.fillPath()
+            ctx.setStrokeColor(ink.cgColor); ctx.setLineWidth(1.5); ctx.addPath(path); ctx.strokePath()
+        }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        str.draw(at: CGPoint(x: (w - z.width) / 2, y: (h - z.height) / 2))
+        NSGraphicsContext.restoreGraphicsState()
+        guard let img = Appearance.shared.filtered(ctx.makeImage()) else { return }
+        let l = CALayer()
+        l.contents = img; l.contentsScale = scale
+        l.bounds = CGRect(x: 0, y: 0, width: w, height: h)
+        l.position = p; l.opacity = 0
+        host.addSublayer(l)
+        let move = CABasicAnimation(keyPath: "position")
+        move.fromValue = NSValue(point: p); move.toValue = NSValue(point: CGPoint(x: p.x + drift, y: p.y + rise))
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 1, 0]; fade.keyTimes = [0, 0.12, 0.75, 1]
+        let g = CAAnimationGroup()
+        g.animations = [move, fade]; g.duration = duration
+        g.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        g.isRemovedOnCompletion = false; g.fillMode = .forwards
+        CATransaction.begin(); CATransaction.setCompletionBlock { l.removeFromSuperlayer() }
+        l.add(g, forKey: "life"); CATransaction.commit()
+    }
 }

@@ -109,7 +109,8 @@ final class ShopTests: XCTestCase {
         var e = Economy()
         XCTAssertEqual(e.fish, Economy.starterFish, "a starting purse")
         let toys = Economy.catalog.filter { $0.category == .toys }
-        XCTAssertEqual(Set(toys.map(\.id)), ["toymouse", "laser", "feather", "brush", "post", "mirror", "bag"])
+        XCTAssertTrue(Set(toys.map(\.id)).isSuperset(of: ["toymouse", "laser", "feather", "brush", "post", "mirror", "bag"]))
+        XCTAssertTrue(toys.allSatisfy { $0.price <= 15 }, "toys stay cheap")
         XCTAssertFalse(toys.contains { $0.id == "ball" || $0.id == "box" }, "the ball and the box are free")
         XCTAssertTrue(e.buy("toymouse")); XCTAssertTrue(e.buy("laser")); XCTAssertFalse(e.buy("feather"), "10 fish: two toys")
         XCTAssertTrue(e.owns("laser"))

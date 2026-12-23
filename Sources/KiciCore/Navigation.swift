@@ -57,6 +57,10 @@ public struct SurfaceMap: Sendable {
     public static func isLedge(_ id: Int) -> Bool { id >= ledgeBase }
     /// The real window behind a surface id (a ledge's window, or the id itself).
     public static func window(of id: Int) -> Int { id >= ledgeBase ? id - ledgeBase : id }
+    /// Furniture (the cat tree's platforms, the step stool's steps) comes in as little windows with ids
+    /// from here up: small, and never anything she'd sit inside or knock things off.
+    public static let furnitureBase = 1 << 30
+    public static func isFurniture(_ id: Int) -> Bool { window(of: id) >= furnitureBase }
 
     /// Where to go to be "on" window `id`: its top if she fits there, else its bottom edge.
     public func home(of id: Int) -> Int {
@@ -79,8 +83,9 @@ public struct SurfaceMap: Sendable {
             let r = w.frame
             rects[w.id] = r
             rects[SurfaceMap.ledge(w.id)] = r
-            guard r.intersects(world.screen), r.width >= tuning.minWindowWidth,
-                  r.maxY > world.screen.minY + 30 else { continue }
+            let furniture = SurfaceMap.isFurniture(w.id)
+            guard r.intersects(world.screen), furniture || r.width >= tuning.minWindowWidth,
+                  r.maxY > world.screen.minY + (furniture ? 10 : 30) else { continue }
             // the parts of the edge at height y not covered by windows in front of this one
             func visible(at y: CGFloat) -> [(CGFloat, CGFloat)] {
                 var segs = [(max(r.minX, world.screen.minX), min(r.maxX, world.screen.maxX))]
@@ -95,14 +100,14 @@ public struct SurfaceMap: Sendable {
                         return parts
                     }
                 }
-                return segs.filter { $0.1 - $0.0 >= tuning.minSurface }
+                return segs.filter { $0.1 - $0.0 >= (furniture ? 16 : tuning.minSurface) }
             }
             // the top, if she fits under the top of the screen standing on it
             if r.maxY <= cap {
                 for s in visible(at: r.maxY) { out.append(Surface(windowID: w.id, y: r.maxY, x0: s.0, x1: s.1)) }
             }
             // the bottom edge, as a ledge, if it's up off the floor
-            if r.minY >= world.screen.minY + tuning.ledgeAboveFloor && r.minY <= cap {
+            if !furniture && r.minY >= world.screen.minY + tuning.ledgeAboveFloor && r.minY <= cap {
                 for s in visible(at: r.minY) {
                     out.append(Surface(windowID: SurfaceMap.ledge(w.id), y: r.minY, x0: s.0, x1: s.1))
                 }

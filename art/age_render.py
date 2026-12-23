@@ -48,7 +48,8 @@ CORE = ["sit", "rest", "nap", "run", "climb", "leap", "fall", "groom", "eat", "h
 EXTRA = ["tailup", "bury", "lookaway", "pawlift", "lookback", "sprawl", "sitback", "climbdown", "wrapsit",
          "flehmen", "oneeye", "dragtail", "scrollwatch", "highfive",
          "tailchase", "tailcaught", "nodoff", "blep", "humansit", "paweyes", "arch", "liplick", "pawshake",
-         "earswivel", "headtilt", "taillash", "dustmotes", "wantout", "basket"]
+         "earswivel", "headtilt", "taillash", "dustmotes", "wantout", "basket",
+         "toebeans", "wallrun", "backflip", "bridge", "tuckloaf", "mrrp", "lickcursor", "peekedge", "yowl", "dizzy", "lookup", "headbob", "flatears", "hangpeek", "clapjump", "drink", "qtailrun", "airplane", "hiccup", "sleeprun", "draped", "earclean", "toenibble", "flop", "airknead", "squint", "sniff", "freeze", "wetsulk", "shakeoff", "chinlift", "crosseyed", "tug", "sniffground", "snagged", "rummage", "wrestle"]
 
 
 def _pivot(anim, P):
@@ -57,6 +58,9 @@ def _pivot(anim, P):
         return Vector((K.SCRAMBLE_LEDGE[0], 0, K.SCRAMBLE_LEDGE[1]))       # the window corner under her paws
     if anim == "scratchpost":
         return Vector((getattr(K, "SCRATCH_POST_X", 0.36), 0, 0))           # the post she's raking
+    r, root = P.get("roll", 0), P.get("root", (0, 0, 0))
+    if 150 <= abs(r) % 360 <= 210 and root[2] > 0.3:
+        return Vector((root[0], 0, 0))                                      # on her back: the floor under her
     if P.get("bowl"):
         b = P.get("bowl_at", (0.52, -0.05, 0))
         return Vector((b[0] - 0.10, 0, 0))                                  # the near rim of her bowl

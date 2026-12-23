@@ -10,6 +10,10 @@ final class SpriteSheet {
     let framePx: Int
     let anchor: CGPoint          // fractions from bottom-left of a frame
     let loop: Bool
+    /// Where hats and collars go, frame by frame (px from the frame's bottom-left; degrees).
+    let head: [CGPoint]?
+    let angle: [Double]?
+    let neck: [CGPoint]?
     private let ctx: CGContext
     private let bytes: UnsafePointer<UInt8>
     private let bytesPerRow: Int
@@ -33,6 +37,9 @@ final class SpriteSheet {
         self.framePx = framePx
         self.anchor = CGPoint(x: anim.anchor[0], y: anim.anchor[1])
         self.loop = anim.loop
+        self.head = anim.head?.map { CGPoint(x: $0[0], y: $0[1]) }
+        self.angle = anim.angle
+        self.neck = anim.neck?.map { CGPoint(x: $0[0], y: $0[1]) }
     }
 
     /// Unit-space rect of frame `i` (sheets are a single row).

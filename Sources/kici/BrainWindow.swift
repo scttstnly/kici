@@ -169,8 +169,46 @@ private struct Badge: View {
 
 struct BrainView: View {
     @ObservedObject var pet: PetController
+    @State private var page: Int
+    init(pet: PetController, page: Int = 0) { self.pet = pet; _page = State(initialValue: page) }
 
     var body: some View {
+        Group {
+            if page == 0 { herPage } else if page == 1 { KeepsakesPage(pet: pet) } else { HomePage(pet: pet) }
+        }
+        .padding(.horizontal, 14).padding(.top, 34).padding(.bottom, 12)
+        .frame(width: BrainWindowController.size.width, height: BrainWindowController.size.height, alignment: .topLeading)
+        .background(Board.cream)
+        .foregroundStyle(Board.ink)
+        .fontDesign(.rounded)
+        .buttonStyle(BoardButtonStyle())
+        .environment(\.onBoard, true)
+        .environment(\.sectionTitles, false)
+        .environment(\.colorScheme, .light)
+        .tint(Board.lilac)
+        .overlay(alignment: .top) {
+            HStack(spacing: 6) {
+                Button { page = 0 } label: { Label("Her", systemImage: "pawprint.fill") }.buttonStyle(BoardPegStyle(on: page == 0))
+                Button { page = 1 } label: { Label("Keepsakes", systemImage: "book.closed.fill") }.buttonStyle(BoardPegStyle(on: page == 1))
+                Button { page = 2 } label: { Label("Home", systemImage: "house.fill") }.buttonStyle(BoardPegStyle(on: page == 2))
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .padding(.top, 5)
+        }
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 6) {
+                Button { pet.closeBrain() } label: { Label("Close", systemImage: "xmark") }
+                    .keyboardShortcut(.cancelAction)
+                    .help("Close (Esc)")
+                Button { NSApp.terminate(nil) } label: { Label("Quit kici", systemImage: "power") }
+                    .help("Quit kici altogether")
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .padding(.top, 5).padding(.trailing, 14)
+        }
+    }
+
+    private var herPage: some View {
         HStack(alignment: .top, spacing: 12) {
             herColumn.frame(width: 280)
             VStack(spacing: 12) {
@@ -183,27 +221,6 @@ struct BrainView: View {
             doingColumn.frame(width: 352)
             behavioursColumn.frame(width: 458)
         }
-        .environment(\.sectionTitles, false)
-        .padding(.horizontal, 14).padding(.top, 34).padding(.bottom, 12)
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: 6) {
-                Button { pet.closeBrain() } label: { Label("Close", systemImage: "xmark") }
-                    .keyboardShortcut(.cancelAction)
-                    .help("Close (Esc)")
-                Button { NSApp.terminate(nil) } label: { Label("Quit kici", systemImage: "power") }
-                    .help("Quit kici altogether")
-            }
-            .font(.system(size: 11, weight: .semibold))
-            .padding(.top, 5).padding(.trailing, 14)
-        }
-        .frame(width: BrainWindowController.size.width, height: BrainWindowController.size.height, alignment: .topLeading)
-        .background(Board.cream)
-        .foregroundStyle(Board.ink)
-        .fontDesign(.rounded)
-        .buttonStyle(BoardButtonStyle())
-        .environment(\.onBoard, true)
-        .environment(\.colorScheme, .light)
-        .tint(Board.lilac)
     }
 
     // MARK: her
@@ -577,6 +594,264 @@ private struct FlowLayout: Layout {
             if x + z.width > b.maxX && x > b.minX { x = b.minX; y += line + spacing; line = 0 }
             s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(z))
             x += z.width + spacing; line = max(line, z.height)
+        }
+    }
+}
+
+// MARK: - the Keepsakes page
+
+private struct KeepsakesPage: View {
+    @ObservedObject var pet: PetController
+
+    var body: some View {
+        let k = pet.keepsakes
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 12) {
+                Card(title: "Sticker book", icon: "seal.fill") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(70), spacing: 4), count: 5), spacing: 6) {
+                        ForEach(Keepsakes.stickers, id: \.id) { st in
+                            let got = k.stickers[st.id]
+                            VStack(spacing: 3) {
+                                ZStack {
+                                    Circle().fill(got != nil ? Board.pink : Board.cream)
+                                    Circle().strokeBorder(Board.ink, style: StrokeStyle(lineWidth: got != nil ? 2 : 1.2, dash: got != nil ? [] : [3, 3]))
+                                    Image(systemName: st.icon).font(.system(size: 17, weight: .semibold)).opacity(got != nil ? 1 : 0.25)
+                                }
+                                .frame(width: 44, height: 44)
+                                .rotationEffect(.degrees(got != nil ? Double((st.id.hashValue % 9) - 4) : 0))
+                                Text(st.name).font(.system(size: 9, weight: .semibold)).multilineTextAlignment(.center)
+                                    .lineLimit(2).frame(width: 68, height: 24, alignment: .top).opacity(got != nil ? 1 : 0.45)
+                            }
+                            .help(got.map { "Earned \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "Not yet")
+                        }
+                    }
+                    Text("\(k.stickers.count) of \(Keepsakes.stickers.count)").font(.system(size: 11, weight: .bold)).frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 400)
+            VStack(spacing: 12) {
+                Card(title: "Diary", icon: "book.fill") {
+                    let days = k.diary.keys.sorted(by: >).prefix(14)
+                    if days.isEmpty { Text("Nothing yet: she's only just arrived.").font(.system(size: 12)).opacity(0.7) }
+                    ForEach(Array(days), id: \.self) { d in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(Self.short(d)).font(.system(size: 11, weight: .heavy)).frame(width: 54, alignment: .leading)
+                            Text(Keepsakes.line(k.diary[d] ?? [:])).font(.system(size: 12))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 2)
+                        .background(d == Keepsakes.day(Date()) ? RoundedRectangle(cornerRadius: 6).fill(Board.woodLight) : nil)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 430)
+            VStack(spacing: 12) {
+                Card(title: "The last week", icon: "chart.xyaxis.line") {
+                    graph("Hunger", k.history.map(\.hunger), Board.pink)
+                    graph("Engagement", k.history.map(\.engagement), Board.lilac)
+                    Text("Play each day").font(.system(size: 11, weight: .bold))
+                    playBars(k)
+                }
+                Card(title: "Photo album", icon: "photo.on.rectangle.angled") {
+                    let photos = pet.albumPhotos()
+                    if photos.isEmpty { Text("No photos yet: try Photo on the Her page.").font(.system(size: 12)).opacity(0.7) }
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 6), count: 4), spacing: 6) {
+                        ForEach(photos, id: \.self) { url in
+                            Button { NSWorkspace.shared.open(url) } label: {
+                                if let img = pet.albumThumb(url) {
+                                    Image(nsImage: img).resizable().scaledToFit().frame(width: 84, height: 100)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .help(url.deletingPathExtension().lastPathComponent)
+                        }
+                    }
+                    Button("Open the album") { pet.openAlbum() }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 420)
+            VStack(spacing: 12) {
+                Card(title: "Streak", icon: "flame.fill") {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "flame.fill").font(.system(size: 30)).foregroundStyle(k.streak > 0 ? Board.pink : Board.ink.opacity(0.3))
+                        Text("\(k.streak)").font(.system(size: 40, weight: .heavy))
+                        Text(k.streak == 1 ? "day" : "days").font(.system(size: 13, weight: .semibold))
+                        Spacer()
+                        Text("best \(k.bestStreak)").font(.system(size: 11)).opacity(0.7)
+                    }
+                    HStack(spacing: 8) {
+                        Label("Fed", systemImage: k.todayFed ? "checkmark.circle.fill" : "circle")
+                        Label("Played 5 min", systemImage: k.todayPlayed ? "checkmark.circle.fill" : "circle")
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    HStack(spacing: 5) {
+                        ForEach(Keepsakes.streakRewards.keys.sorted(), id: \.self) { d in
+                            VStack(spacing: 1) {
+                                Text("\(d)d").font(.system(size: 11, weight: .heavy))
+                                HStack(spacing: 1) { Image(systemName: "fish.fill"); Text("\(Keepsakes.streakRewards[d]!)") }.font(.system(size: 9))
+                            }
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(Capsule().fill(k.bestStreak >= d ? Board.lilac : Board.cream))
+                            .overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1.1))
+                        }
+                    }
+                }
+                Card(title: "Today's wish", icon: "sparkles") {
+                    if let w = pet.todaysWish {
+                        HStack(spacing: 10) {
+                            ZStack {
+                                Circle().fill(k.wishGranted ? Board.lilac : Board.woodLight).overlay(Circle().strokeBorder(Board.ink, lineWidth: 1.5))
+                                Image(systemName: w.icon).font(.system(size: 20, weight: .bold))
+                            }
+                            .frame(width: 50, height: 50)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("She'd like \(w.name).").font(.system(size: 13, weight: .bold))
+                                Text(k.wishGranted ? "Granted. She's delighted." : "Grant it for \(Keepsakes.wishFish) fish.").font(.system(size: 11)).opacity(0.75)
+                            }
+                        }
+                    }
+                }
+                Card(title: "Birthday", icon: "birthday.cake.fill") {
+                    if let b = k.bornOn {
+                        Text("Arrived \(b.formatted(date: .long, time: .omitted))").font(.system(size: 12, weight: .semibold))
+                        let days = Calendar.current.dateComponents([.day], from: b, to: Date()).day ?? 0
+                        Text(days < 365 ? "\(days) days with you" : "\(k.years(Date())) years with you").font(.system(size: 12))
+                        Text("Next birthday: \(Self.nextBirthday(b).formatted(date: .abbreviated, time: .omitted))").font(.system(size: 11)).opacity(0.7)
+                    }
+                    Button("Celebrate now") { pet.celebrateBirthday() }.help("Testing: a party hat, a cake, and her best friend")
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 330)
+        }
+    }
+
+    private func graph(_ name: String, _ v: [Double], _ tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.system(size: 11, weight: .bold))
+            GeometryReader { g in
+                ZStack {
+                    RoundedRectangle(cornerRadius: 6).fill(Board.cream).overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Board.ink, lineWidth: 1.1))
+                    if v.count > 1 {
+                        Path { p in
+                            for (i, x) in v.enumerated() {
+                                let pt = CGPoint(x: 6 + (g.size.width - 12) * Double(i) / Double(v.count - 1),
+                                                 y: g.size.height - 6 - (g.size.height - 12) * min(1, max(0, x)))
+                                if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                            }
+                        }
+                        .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                    } else {
+                        Text("Filling in: one point every ten minutes").font(.system(size: 10)).opacity(0.6)
+                    }
+                }
+            }
+            .frame(height: 70)
+        }
+    }
+
+    private func playBars(_ k: Keepsakes) -> some View {
+        let days = (0..<7).reversed().map { Keepsakes.day(Date().addingTimeInterval(-86400 * Double($0))) }
+        let mins = days.map { Double(k.diary[$0]?["playsec"] ?? 0) / 60 }
+        let top = max(10, mins.max() ?? 10)
+        return HStack(alignment: .bottom, spacing: 6) {
+            ForEach(Array(zip(days, mins)), id: \.0) { d, m in
+                VStack(spacing: 2) {
+                    Text("\(Int(m))").font(.system(size: 8, weight: .bold)).monospacedDigit()
+                    RoundedRectangle(cornerRadius: 3).fill(Board.lilac).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Board.ink, lineWidth: 1))
+                        .frame(width: 34, height: max(3, 60 * m / top))
+                    Text(Self.short(d)).font(.system(size: 8))
+                }
+            }
+        }
+        .frame(height: 90, alignment: .bottom)
+    }
+
+    static func short(_ day: String) -> String {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        guard let d = f.date(from: day) else { return day }
+        let o = DateFormatter(); o.dateFormat = "EEE d"
+        return o.string(from: d)
+    }
+    static func nextBirthday(_ born: Date) -> Date {
+        let cal = Calendar.current
+        var c = cal.dateComponents([.month, .day], from: born)
+        c.year = cal.component(.year, from: Date())
+        var d = cal.date(from: c) ?? Date()
+        if d < cal.startOfDay(for: Date()) { c.year! += 1; d = cal.date(from: c) ?? d }
+        return d
+    }
+}
+
+// MARK: - the Home page
+
+private struct HomePage: View {
+    @ObservedObject var pet: PetController
+    private let names = ["fountain": "Water fountain", "feeder": "Puzzle feeder", "tank": "Fish tank", "plant": "Houseplant",
+                         "grass": "Cat grass", "bed": "Heated bed", "trash": "Kitchen bin", "stool": "Step stool",
+                         "cattree": "Cat tree", "blanket": "Blanket", "windup": "Wind-up mouse", "hammock": "Hammock"]
+    var body: some View {
+        let _ = pet.homeVersion
+        HStack(alignment: .top, spacing: 12) {
+            Card(title: "Her home", icon: "house.fill") {
+                if pet.homeItems.isEmpty {
+                    Text("Nothing yet: the shop's Home tab has a fountain, a bed, a cat tree and more.").font(.system(size: 12)).opacity(0.75)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 10), count: 4), spacing: 10) {
+                    ForEach(pet.homeItems, id: \.self) { id in
+                        VStack(spacing: 6) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 10).fill(pet.isOut(id) ? Board.lilac : Board.woodLight)
+                                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Board.ink, lineWidth: 1.5))
+                                if let img = SpriteLibrary.shared?.propImage(id == "plant" ? "plant2" : id) {
+                                    Image(nsImage: img).resizable().interpolation(.high).scaledToFit().padding(8)
+                                }
+                            }
+                            .frame(width: 120, height: 100)
+                            Text(names[id] ?? id).font(.system(size: 12, weight: .bold))
+                            HStack(spacing: 5) {
+                                Button(pet.isOut(id) ? "Put away" : "Put out") { pet.toggleHome(id) }
+                                if ["fountain", "feeder", "tank", "plant", "grass", "trash"].contains(id) && pet.isOut(id) {
+                                    Button { pet.visitHome(id) } label: { Image(systemName: "play.fill") }.help("Send her to it now")
+                                }
+                            }
+                            .font(.system(size: 11))
+                        }
+                    }
+                }
+                Text("Drag anything that's out to move it. The cat tree and the stool are hers to climb; an older cat needs the stool to reach the high windows.")
+                    .font(.system(size: 11)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(width: 680)
+            VStack(spacing: 12) {
+                Card(title: "Wardrobe", icon: "tshirt.fill") {
+                    let wear = ["collar", "bandana", "bow", "hat"].filter { pet.owns($0) }
+                    if wear.isEmpty { Text("The shop's Wardrobe tab has a collar and bell, a bow, a bandana and a hat.").font(.system(size: 12)).opacity(0.75) }
+                    ForEach(wear, id: \.self) { id in
+                        let on = pet.wearHead == id || pet.wearNeck == id
+                        Button { pet.wear(id) } label: {
+                            HStack {
+                                if let img = SpriteLibrary.shared?.propImage(id) { Image(nsImage: img).resizable().scaledToFit().frame(width: 30, height: 30) }
+                                Text(Economy.item(id)?.name ?? id)
+                                Spacer()
+                                Text(on ? "Wearing" : "Put on").font(.system(size: 10, weight: .bold))
+                            }
+                        }
+                        .buttonStyle(BoardPegStyle(on: on))
+                    }
+                }
+                Card(title: "Shop", icon: "bag.fill") {
+                    Text("\(pet.economy.fish) fish").font(.system(size: 22, weight: .heavy))
+                    Button("Open Junior's") { pet.toggleShop() }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 260)
+            Spacer(minLength: 0)
         }
     }
 }

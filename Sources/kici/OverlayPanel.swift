@@ -40,6 +40,9 @@ final class PetView: NSView {
     let clipLayer = CALayer()           // masks her when she's behind a window or inside a small one
     let clipMask = CAShapeLayer()
     let fxLayer = CALayer()
+    /// Rev 19: what she's wearing (a hat or bow on her head, a collar or bandana at her neck).
+    let headWear = CALayer()
+    let neckWear = CALayer()
     var onMouseDown: (() -> Void)?          // press: squash feedback
     var onClick: (() -> Void)?              // released without dragging: a pet
     var onDrag: ((CGPoint) -> Void)?        // dragging; screen point
@@ -63,6 +66,11 @@ final class PetView: NSView {
         spriteLayer.magnificationFilter = .linear
         spriteLayer.minificationFilter = .trilinear
         anchorLayer.addSublayer(spriteLayer)
+        for w in [neckWear, headWear] {
+            w.contentsGravity = .resize; w.contentsScale = 2; w.isHidden = true
+            w.actions = ["contents": NSNull(), "position": NSNull(), "transform": NSNull(), "bounds": NSNull(), "anchorPoint": NSNull(), "hidden": NSNull()]
+            anchorLayer.addSublayer(w)
+        }
         clipLayer.frame = bounds
         clipLayer.addSublayer(anchorLayer)
         root.addSublayer(clipLayer)

@@ -14,6 +14,8 @@ anchor; ...). A props/<name>.json with no PNG of its own (kiosk.json: the kiosk 
 measurements) is copied into the manifest as a top-level key of that name.
 """
 import json, os, re, shutil, sys
+# Strips also get "head", "angle" and "neck" (per frame: hat point and head tilt, collar point, in frame
+# pixels from the bottom-left) when RENDERS/points.json (art/points_export.py) has them.
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +32,16 @@ PROP_GROUND_V = (0 - (0.32 - 0.8 / 2)) / 0.8
 SCRAMBLE_LEDGE = (0.30, 0.62)                         # keep in sync with kici_render.py
 SCRAMBLE_ANCHOR = [round((SCRAMBLE_LEDGE[0] + ORTHO / 2) / ORTHO, 4),
                    round((SCRAMBLE_LEDGE[1] - (CAM_Z - ORTHO / 2)) / ORTHO, 4)]
+# rev 19 edge poses (keep in sync with kici_render.py): the edge she lies on / leans round is the anchor
+def _world_anchor(x, z):
+    return [round((x + ORTHO / 2) / ORTHO, 4), round((z - (CAM_Z - ORTHO / 2)) / ORTHO, 4)]
+EDGE_ANCHORS = {"hangpeek": _world_anchor(0.10, 0.55), "draped": _world_anchor(0.10, 0.30),
+                "peekedge": _world_anchor(0.06, 0.0)}
+# per-frame head-top / head angle / neck points (art/points_export.py), merged into each strip's entry
+POINTS = {}
+_pp = os.path.join(SRC, "points.json")
+if os.path.exists(_pp):
+    POINTS = json.load(open(_pp))
 
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
@@ -53,7 +65,9 @@ for name in sorted(os.listdir(SRC)):
         anchor = [0.5, 0.0]                      # big_render.py / shop_render.py: paws on the frame's bottom edge
     elif anim in ("mouse", "bird", "vacuum"):
         anchor = [0.5, round((0 - (0.30 - 0.8 / 2)) / 0.8, 4)]   # mouse camera: ortho 0.8 centred at z 0.30
-    elif anim in ("climb", "climbdown"):
+    elif anim in EDGE_ANCHORS:
+        anchor = EDGE_ANCHORS[anim]
+    elif anim in ("climb", "climbdown", "wallrun"):
         right = 0
         for im in ims:
             bbox = im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
@@ -75,6 +89,9 @@ for name in sorted(os.listdir(SRC)):
         anchor = SCRAMBLE_ANCHOR                      # the window corner the paws hook over
     else:
         anchor = [0.5, round(GROUND_V, 4)]
+    pts = POINTS.get(name)
+    if pts and len(pts.get("head", [])) == len(ims):
+        extra.update(head=pts["head"], angle=pts["angle"], neck=pts["neck"])
     strip.save(os.path.join(OUT, f"{name}.png"), optimize=True)
     manifest["anims"][name] = {"file": f"{name}.png", "frames": len(ims), "cols": len(ims), "loop": True,
                                "anchor": anchor, **extra}

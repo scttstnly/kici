@@ -117,7 +117,9 @@ final class RulesTests: XCTestCase {
 
     // Acceptance: relaunch restores exact values.
     func testPersistenceRoundTripIsExact() {
-        let d = UserDefaults(suiteName: "kici.tests.\(UUID())")!
+        let suite = "kici.tests.\(UUID())"
+        let d = UserDefaults(suiteName: suite)!
+        defer { d.removePersistentDomain(forName: suite) }            // (don't leave a plist behind in Preferences)
         var m = fresh(at: date(18, 8))
         m.hunger = 0.123456789; m.engagement = 0.987654321; m.weightStatus = .overweight; m.dailyMealsFed = 1.5
         MetricsStore(defaults: d).save(m)

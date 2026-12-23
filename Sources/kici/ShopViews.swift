@@ -199,7 +199,7 @@ final class ShopWindowController {
 
     func show(pet: PetController, above point: CGPoint) {
         if panel == nil {
-            let p = KeyPanel(contentRect: CGRect(x: 0, y: 0, width: 330, height: 430),
+            let p = KeyPanel(contentRect: CGRect(x: 0, y: 0, width: 400, height: 440),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.isOpaque = false
             p.backgroundColor = .clear
@@ -211,9 +211,9 @@ final class ShopWindowController {
         }
         guard let p = panel else { return }
         let screen = NSScreen.main?.visibleFrame ?? .zero
-        let x = min(max(point.x - 165, screen.minX + 8), screen.maxX - 338)
-        let y = min(point.y + 10, screen.maxY - 438)
-        p.setFrame(CGRect(x: x, y: y, width: 330, height: 430), display: true)
+        let x = min(max(point.x - 200, screen.minX + 8), screen.maxX - 408)
+        let y = min(point.y + 10, screen.maxY - 448)
+        p.setFrame(CGRect(x: x, y: y, width: 400, height: 440), display: true)
         p.orderFrontRegardless()
         p.makeKey()
     }
@@ -246,8 +246,8 @@ struct ShopView: View {
             HStack(spacing: 5) {
                 ForEach(Economy.Category.allCases, id: \.self) { c in
                     Button { tab = c; if c == .treats { pet.treatsShown() } } label: {
-                        Text(c.rawValue).font(.system(size: 12, weight: .bold, design: .rounded))
-                            .padding(.horizontal, 10).padding(.vertical, 4)
+                        Text(c.rawValue).font(.system(size: 11, weight: .bold, design: .rounded))
+                            .padding(.horizontal, 7).padding(.vertical, 4)
                             .background(Capsule().fill(tab == c ? pink : Color.white.opacity(0.7)))
                             .overlay(Capsule().strokeBorder(ink.opacity(tab == c ? 1 : 0.3), lineWidth: 1.5))
                     }
@@ -269,7 +269,7 @@ struct ShopView: View {
         }
         .foregroundStyle(ink)
         .padding(14)
-        .frame(width: 330, height: 430)
+        .frame(width: 400, height: 440)
         .background(RoundedRectangle(cornerRadius: 18).fill(cream))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(ink, lineWidth: 2.5))
     }
@@ -300,6 +300,14 @@ struct ShopView: View {
                 Text(item.kind == .guest ? "Visits" : "Hers").font(.system(size: 11, weight: .bold, design: .rounded))
                     .padding(.horizontal, 9).padding(.vertical, 5)
                     .background(Capsule().fill(pink.opacity(0.55)))
+            } else if e.tooYoung(item.id, age: pet.mind.age) {
+                // a milestone: not until she's older
+                HStack(spacing: 3) { Image(systemName: "lock.fill"); Text("age \(item.minAge)") }
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .background(Capsule().fill(Color.white.opacity(0.8)))
+                    .overlay(Capsule().strokeBorder(ink.opacity(0.4), lineWidth: 1))
+                    .help("She's \(pet.mind.age): this one's for when she's \(item.minAge)")
             } else {
                 Button { pet.buyInShop(item.id) } label: {
                     fish(item.price, size: 12, weight: .bold)

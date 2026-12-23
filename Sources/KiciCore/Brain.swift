@@ -76,6 +76,22 @@ public struct WorldSnapshot: Sendable {
     public var chargerSide: CGFloat = -1
     /// Rev 15: a guest's puddle on the floor (its x), if there is one.
     public var puddle: CGFloat?
+    /// Rev 19: a fly buzzing about; music playing (and too loud); dinner due soon; her claws want trimming.
+    public var fly: CGPoint?
+    public var music = false
+    public var loud = false
+    public var mealSoon = false
+    public var clawsLong = false
+    /// Her home: the props out on the floor (id -> centre x), the wind-up mouse, the bump under the
+    /// blanket, and bubbles in the air.
+    public var props: [String: CGFloat] = [:]
+    public var windup: CGPoint?
+    public var blanketBump: CGFloat?
+    public var bubbles: [CGPoint] = []
+    /// The hammock, slung under a window: which window, and where she lies in it.
+    public var hammock: (window: Int, seat: CGPoint)?
+    /// A treat you've hidden somewhere for her to sniff out.
+    public var hiddenTreat: CGPoint?
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -130,6 +146,12 @@ public enum BrainEvent: Equatable, Sendable {
     case tailChase, blep, humanSit, spooked, tailLash, dustMotes, wantsOut, wentOut, cameBackIn
     // rev 16
     case inBasket, outOfBasket
+    // rev 19
+    case mrrp, chirped(Int), booped, inNotch, lickedCursor(CGPoint), yowled, flopped, snagged, parkour, bathed
+    case clappedAtFly(CGPoint)
+    case tugWon, tugLost, foundTreat
+    case ballMelted, drank, kibble, tankPaw, nibbled, spilledSoil, hairball, tippedTrash, rummaged, pouncedBump
+    case caughtWindup, poppedBubble(CGPoint)
     case mealEaten                     // she got to the bowl and started on it
     case bowlRefused                   // she won't eat with the bowl there
     case usedLitter(protest: Bool, at: CGPoint)
@@ -212,6 +234,9 @@ public final class PetBrain {
         case curled(at: CGPoint)
         /// Sitting in the basket (the basket menu is open).
         case basket(at: CGPoint)
+        /// Held in a pose at a fixed point: hanging from the notch, bridging two windows. `anchor` is the
+        /// window it hangs on (she drops if it goes), or a negative tag for the screen.
+        case posed(at: CGPoint, anchor: Int, anim: String)
     }
 
     public struct Tuning: Sendable {
@@ -230,6 +255,7 @@ public final class PetBrain {
             ("scratch", 2.0, 1.5, true), ("roll", 3.0, 1.0, false), ("knead", 3.0, 1.5, false),
             ("lookaround", 3.0, 2.5, true), ("sneeze", 1.25, 0.7, true), ("slowblink", 2.0, 1.5, false),
             ("sploot", 6.0, 1.0, true), ("chatter", 2.0, 1.0, false),
+            ("earclean", 2.4, 1.2, true), ("toenibble", 2.4, 0.8, true),
         ]
         public var napCheckAfter: ClosedRange<Double> = 40...90
         public var napChance: Double = 0.35
@@ -405,6 +431,9 @@ public final class PetBrain {
     static let vacuumID = -2           // windowID tag for a jump aimed at the vacuum's lid
     var habits = Habits()
     var moods = Moods()
+    var quirks = Quirks()
+    var home = Home()
+    static let hammockID = -42
     var habitsEngaged = false
     var lowBattery = false
     var chargerSide: CGFloat = -1
@@ -418,6 +447,7 @@ public final class PetBrain {
     var bannerSeen = false
     struct Hide { var windowID: Int; var fromLeft: Bool; var since: Date; var hidden = false
                           var edgeX: CGFloat = 0
+                          var peekaboo = false
                           static let edge = -1 }      // windowID for "below the bottom edge of the screen"
     var hide: Hide?
     var hideEdgeOnly = false      // debug: skip the windows, use the bottom edge
@@ -607,6 +637,8 @@ public final class PetBrain {
         life.night = world.night; life.weather = world.weather; life.hot = world.hot
         stepped = false
         habitsEngaged = false
+        tuning.nav.maxJumpUp = mind.stage == .senior ? 120 : 170
+        home.props = world.props; home.hammock = world.hammock
         lowBattery = mind.isOn("battery") && (world.battery.map { $0 < 0.2 } ?? false) && !world.onPower
         chargerSide = world.chargerSide
         rushing = now < rushUntil
@@ -669,6 +701,9 @@ public final class PetBrain {
 
         case .basket(let at):
             position = at
+
+        case .posed(let at, let anchor, _):
+            posedTick(at: at, anchor: anchor, map: map, now: now)
 
         case .cardboard(let until):
             cardboardTick(until: until, world: world, map: map, now: now)
@@ -735,6 +770,15 @@ public final class PetBrain {
                 place = .hang(windowID: wid, cornerOffset: c - r.minX, catOnLeft: to.x > from.x,
                               until: now.addingTimeInterval(random(tuning.hangDuration)))
                 state = .climbing
+            } else if wid == Self.poseFloat {
+                // parkour: up the wall... and a backflip off it
+                quirks.parkour = (now.addingTimeInterval(1.2), true)
+                place = .air(vx: position.x < map.screen.midX ? 160 : -160, vy: 260)
+            } else if wid == Self.hammockID, let h = home.hammock {
+                place = .posed(at: h.seat, anchor: h.window, anim: "nap")          // in the hammock, swinging
+                position = h.seat
+                state = .napping; napUntil = now.addingTimeInterval(random(tuning.napDuration))
+                quirks.poseUntil = napUntil
             } else if wid == Self.cursorID {
                 place = .curled(at: to)                                    // curled up round the cursor
                 position = to
@@ -888,9 +932,11 @@ public final class PetBrain {
         lifeTick(world: world, map: map, now: now, dt: dt)
         mannersTick(world: world, map: map, now: now)
         moodsTick(world: world, map: map, now: now)
+        quirksTick(world: world, map: map, now: now)
         if !stepped { groundSpeed = 0 }
         var anim = animName(now: now, metrics: metrics, moving: moving)
         if lowBattery && (anim == "sit" || anim == "wrapsit" || anim == "rest") { anim = "sploot" }     // the battery's low: flat out
+        anim = quirkAnim(anim, moving: moving)
         moods.lastAnim = anim
         var animRate = 1.0
         if ["run", "zoom", "carry"].contains(anim) && stepped { animRate = Double(min(max(groundSpeed / tuning.nav.runSpeed, 0.45), 2.6)) }
@@ -911,8 +957,9 @@ public final class PetBrain {
                                || toy != nil || place == .held || rubTarget != nil || hide != nil || boxTarget != nil
                                || { if case .vacuum = place { return true }; return false }() || lifeEngaged || habitsEngaged || isInBasket,
                            knick: life.knick.map { PropOutput(kind: $0.kind, position: $0.pos) },
-                           ball: life.ball.map { BallOutput(position: $0.pos, angle: $0.angle,
-                                                             moving: $0.held || $0.surface == nil || $0.vel.dx != 0) },
+                           ball: life.ball.map { b in BallOutput(position: b.pos, angle: b.angle,
+                                                             moving: b.held || b.surface == nil || b.vel.dx != 0, kind: b.kind,
+                                                             size: b.meltAt.map { CGFloat(max(0.25, $0.timeIntervalSince(now) / 150)) } ?? 1) },
                            hidden: life.m.inBag)
     }
 
@@ -1171,6 +1218,12 @@ public final class PetBrain {
             if h.hidden {
                 guard id == 0, let r = map.rects[h.windowID] else { hide = nil; return nil }
                 position.x = h.fromLeft ? r.minX + 30 : r.maxX - 30
+                // peekaboo: with your pointer well away she peeks round the edge; as it comes near, she ducks
+                if h.peekaboo {
+                    let edge = h.fromLeft ? r.minX : r.maxX
+                    let far = world.cursor.map { hypot($0.x - edge, $0.y - map.screen.minY) > 300 } ?? true
+                    if far { position.x = edge; life.anim = "peekedge" }
+                }
                 place = .surface(windowID: 0, offset: position.x)
                 facingRight = h.fromLeft
                 return false
@@ -1183,6 +1236,8 @@ public final class PetBrain {
                 if !hideEdgeOnly, let w = cands.min(by: { abs($0.frame.midX - position.x) < abs($1.frame.midX - position.x) }) {
                     h.windowID = w.id
                     h.fromLeft = w.frame.minX > s.minX + 60
+                } else if h.peekaboo {
+                    hide = nil; return nil                       // (peekaboo needs a window edge to peek round)
                 } else {
                     // nowhere to hide behind (e.g. one maximized window): duck below the bottom edge,
                     // somewhere away from where she was
@@ -1346,7 +1401,7 @@ public final class PetBrain {
         // 7. if it fits, she sits: a new small window appeared
         let ids = Set(world.windows.map(\.id))
         if let seen = seenWindows {
-            for w in world.windows where !seen.contains(w.id) {
+            for w in world.windows where !seen.contains(w.id) && !SurfaceMap.isFurniture(w.id) {
                 let f = w.frame
                 if f.width <= tuning.boxMax.width, f.height <= tuning.boxMax.height,
                    f.width >= tuning.boxMin.width, f.height >= tuning.boxMin.height, map.screen.contains(f) {
@@ -1813,6 +1868,11 @@ public final class PetBrain {
     }
 
     func pickIdle(sad: Bool) -> (anim: String, seconds: Double) {
+        // a window she's never sat on: a good sniff first (rev 19)
+        if mind.isOn("sniff"), case .surface(let sid, _) = place, sid != 0, !quirks.visited.contains(SurfaceMap.window(of: sid)) {
+            quirks.visited.insert(SurfaceMap.window(of: sid))
+            return ("sniff", 1.6)
+        }
         let pool = tuning.idles.filter { (!sad || $0.whenSad) && $0.anim != lastIdle }
         let total = pool.reduce(0) { $0 + $1.weight }
         var roll = random(0...max(total, 0.001)) * 0.999999
@@ -1828,6 +1888,7 @@ public final class PetBrain {
         case .held: return "dangle"
         case .curled: return "nap"
         case .basket: return "basket"
+        case .posed(_, _, let a): return a
         case .vacuum: return spinUntil != nil ? "spin" : "sit"
         case .cardboard: return life.anim ?? "sit"
         case .boxed: return "rest"
@@ -1853,7 +1914,7 @@ public final class PetBrain {
         }
         if riding { return quaking ? "cling" : "sit" }
         if case .boxed = place { return "rest" }
-        if let h = hide, h.hidden { return h.windowID == Hide.edge ? "stare" : "crouch" }
+        if let h = hide, h.hidden { return h.windowID == Hide.edge ? "stare" : (life.anim == "peekedge" ? "peekedge" : "crouch") }
         if stareUntil != nil && !moving && oneShot == nil { return "stare" }
         if let o = oneShot { return o.anim }
         if let a = laserAnim { return a }

@@ -97,6 +97,7 @@ extension PetBrain {
         case "taillash": playNext("taillash", 2.6, now: now); events.append(.tailLash)
         case "dustmotes": oneShot = ("dustmotes", now.addingTimeInterval(3.2)); events.append(.dustMotes)
         case "wantout": moods.nextWantOutAt = .distantPast; moods.wantOutForced = true
+        case "talk": quirks.nextTalkAt = .distantPast
         default: break
         }
     }

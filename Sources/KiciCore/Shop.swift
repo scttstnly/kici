@@ -2,11 +2,11 @@ import Foundation
 
 /// The shop's economy: fish (the currency), what's for sale, what she owns, and how fish are earned.
 public struct Economy: Codable, Equatable, Sendable {
-    public enum Kind: String, Codable, Sendable { case treat, supply, toy, guest }
+    public enum Kind: String, Codable, Sendable { case treat, supply, toy, guest, home, wear }
 
     /// The shop's tabs.
     public enum Category: String, CaseIterable, Sendable {
-        case toys = "Toys", treats = "Treats", supplies = "Supplies", friends = "Friends"
+        case toys = "Toys", treats = "Treats", supplies = "Supplies", home = "Home", wardrobe = "Wardrobe", friends = "Friends"
     }
 
     public struct Item: Equatable, Sendable {
@@ -15,8 +15,13 @@ public struct Economy: Codable, Equatable, Sendable {
         public let kind: Kind
         /// How many uses one purchase gives (0 = owned for good).
         public let uses: Int
+        /// Milestones: not for sale until she's this old.
+        public var minAge: Int = 0
         public var category: Category {
-            switch kind { case .toy: return .toys; case .treat: return .treats; case .supply: return .supplies; case .guest: return .friends }
+            switch kind {
+            case .toy: return .toys; case .treat: return .treats; case .supply: return .supplies; case .guest: return .friends
+            case .home: return .home; case .wear: return .wardrobe
+            }
         }
     }
 
@@ -70,6 +75,31 @@ public struct Economy: Codable, Equatable, Sendable {
             .init(id: "liner", name: "Tray liners", blurb: "Three liners: each scoops the tray for you once, when it needs it.", price: 9, kind: .supply, uses: 3),
             .init(id: "sunlamp", name: "Sun lamp", blurb: "Three sessions of a sunbeam of her own, whatever the weather.", price: 12, kind: .supply, uses: 3),
             .init(id: "bag", name: "Paper bag", blurb: "To hide in and ambush from. Hers for good.", price: 15, kind: .toy, uses: 0),
+            // rev 19: toys
+            .init(id: "paper", name: "Paper ball", blurb: "Crinkly, light, and it bounces off everything.", price: 2, kind: .toy, uses: 0),
+            .init(id: "yarn", name: "Yarn ball", blurb: "She bats it about and it unravels behind her. Click the strand to wind it up.", price: 5, kind: .toy, uses: 0),
+            .init(id: "windup", name: "Wind-up mouse", blurb: "Three windings: it scuttles across the floor and she stalks it.", price: 6, kind: .toy, uses: 3),
+            .init(id: "bubbles", name: "Bubbles", blurb: "Five pots: hold the mouse button to blow bubbles, and she pops them.", price: 4, kind: .toy, uses: 5),
+            .init(id: "blanket", name: "Blanket", blurb: "Move your pointer under it and watch her pounce on the bump.", price: 5, kind: .toy, uses: 0),
+            .init(id: "feeder", name: "Puzzle feeder", blurb: "She paws kibble out of it a bit at a time.", price: 7, kind: .toy, uses: 0),
+            // home
+            .init(id: "fountain", name: "Water fountain", blurb: "She drinks, bats the stream, and dunks a paw.", price: 8, kind: .home, uses: 0),
+            .init(id: "stool", name: "Step stool", blurb: "For an older cat who can't jump as high as she used to.", price: 6, kind: .home, uses: 0),
+            .init(id: "bed", name: "Heated bed", blurb: "Her favourite place to sleep, especially when it snows.", price: 15, kind: .home, uses: 0),
+            .init(id: "trash", name: "Kitchen bin", blurb: "She'll tip it over. You'll tidy it up.", price: 3, kind: .home, uses: 0),
+            .init(id: "plant", name: "Houseplant", blurb: "It grows over the days. She nibbles it.", price: 10, kind: .home, uses: 0),
+            .init(id: "grass", name: "Cat grass", blurb: "Three trays. She grazes. (Expect a hairball.)", price: 5, kind: .home, uses: 3),
+            .init(id: "birdfeeder", name: "Bird feeder", blurb: "Hung outside her window: more birds to chatter at.", price: 12, kind: .home, uses: 0, minAge: 4),
+            .init(id: "hammock", name: "Hammock", blurb: "Slung under a window, for swinging naps.", price: 18, kind: .home, uses: 0, minAge: 8),
+            .init(id: "cattree", name: "Cat tree", blurb: "Three platforms to climb, perch on and nap at the top of.", price: 30, kind: .home, uses: 0, minAge: 10),
+            .init(id: "tank", name: "Fish tank", blurb: "She watches, paws the glass, and dips a paw in.", price: 25, kind: .home, uses: 0, minAge: 12),
+            // wardrobe
+            .init(id: "collar", name: "Collar and bell", blurb: "It jingles when she runs (and the birds hear her coming).", price: 6, kind: .wear, uses: 0),
+            .init(id: "bow", name: "Bow", blurb: "Very smart.", price: 6, kind: .wear, uses: 0),
+            .init(id: "bandana", name: "Bandana", blurb: "Jaunty.", price: 6, kind: .wear, uses: 0),
+            .init(id: "hat", name: "Knit hat", blurb: "Cosy.", price: 8, kind: .wear, uses: 0),
+            // supplies
+            .init(id: "shampoo", name: "Shampoo", blurb: "Three baths. She will not thank you.", price: 4, kind: .supply, uses: 3),
         ]
         for g in GuestCat.roster where !g.starter {
             items.append(.init(id: "card_" + g.name, name: "\(g.name)'s calling card",
@@ -153,6 +183,9 @@ public struct Economy: Codable, Equatable, Sendable {
 
     public func owns(_ id: String) -> Bool { everythingUnlocked || owned.contains(id) }
     public func uses(_ id: String) -> Int { everythingUnlocked ? max(stock[id] ?? 0, 9) : (stock[id] ?? 0) }
+
+    /// Too young for it yet (a milestone)?
+    public func tooYoung(_ id: String, age: Int) -> Bool { !everythingUnlocked && (Economy.item(id)?.minAge ?? 0) > age }
 
     public func canBuy(_ id: String) -> Bool {
         guard let it = Economy.item(id) else { return false }
