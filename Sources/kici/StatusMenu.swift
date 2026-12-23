@@ -366,6 +366,9 @@ struct MenuSectionView: View {
         return m.petState.rawValue
     }
 
+    @Environment(\.onBoard) private var onBoard
+
+    @ViewBuilder
     private func meter(_ label: String, _ v: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
@@ -373,7 +376,20 @@ struct MenuSectionView: View {
                 Spacer()
                 Text(v.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(.secondary).monospacedDigit()
             }
-            ProgressView(value: min(max(v, 0), 1))
+            if onBoard {
+                // on a signboard: a bar in the game's colours
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Board.cream).overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1.3))
+                        Capsule().fill(label == "Hunger" ? Board.pink : Board.lilac)
+                            .frame(width: max(10, g.size.width * min(max(v, 0), 1)))
+                            .overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1.3))
+                    }
+                }
+                .frame(height: 10)
+            } else {
+                ProgressView(value: min(max(v, 0), 1))
+            }
         }
     }
 

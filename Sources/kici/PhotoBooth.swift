@@ -10,9 +10,9 @@ enum PhotoBooth {
 
     /// `frame` is her current sprite frame (whole, square). Returns where it was saved.
     @discardableResult
-    static func take(frame: CGImage, facingRight: Bool, name: String, doing: String, night: Bool,
+    static func take(frame: CGImage, facingRight: Bool, name: String, age: String, notes: [String], doing: String, night: Bool,
                      palette: (fur: NSColor, ink: NSColor), toClipboard: Bool) -> URL? {
-        let W = 600, H = 720
+        let W = 600, H = 800
         guard let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
@@ -25,7 +25,7 @@ enum PhotoBooth {
         ctx.fillPath()
         ctx.restoreGState()
         // the picture: a sky, a floor line
-        let pic = CGRect(x: card.minX + 30, y: card.minY + 150, width: card.width - 60, height: card.height - 180)
+        let pic = CGRect(x: card.minX + 30, y: card.minY + 230, width: card.width - 60, height: card.height - 260)
         ctx.saveGState()
         ctx.addPath(CGPath(roundedRect: pic, cornerWidth: 8, cornerHeight: 8, transform: nil))
         ctx.clip()
@@ -63,10 +63,17 @@ enum PhotoBooth {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = ns
         let ink = palette.ink
-        (name as NSString).draw(at: CGPoint(x: card.minX + 34, y: card.minY + 84),
-                                withAttributes: [.font: rounded(40, .heavy), .foregroundColor: ink])
-        ("\(doing) · \(date)" as NSString).draw(at: CGPoint(x: card.minX + 36, y: card.minY + 46),
-                                               withAttributes: [.font: rounded(22, .medium), .foregroundColor: ink.withAlphaComponent(0.65)])
+        let nameAttrs: [NSAttributedString.Key: Any] = [.font: rounded(40, .heavy), .foregroundColor: ink]
+        (name as NSString).draw(at: CGPoint(x: card.minX + 34, y: card.minY + 168), withAttributes: nameAttrs)
+        let nameW = (name as NSString).size(withAttributes: nameAttrs).width
+        (age as NSString).draw(at: CGPoint(x: card.minX + 34 + nameW + 14, y: card.minY + 178),
+                               withAttributes: [.font: rounded(22, .bold), .foregroundColor: ink.withAlphaComponent(0.75)])
+        for (i, note) in notes.prefix(2).enumerated() {
+            ("✦ " + note as NSString).draw(at: CGPoint(x: card.minX + 38, y: card.minY + 128 - CGFloat(i) * 32),
+                                           withAttributes: [.font: rounded(22, .medium), .foregroundColor: ink])
+        }
+        ("\(doing) · \(date)" as NSString).draw(at: CGPoint(x: card.minX + 36, y: card.minY + 40),
+                                               withAttributes: [.font: rounded(19, .medium), .foregroundColor: ink.withAlphaComponent(0.6)])
         NSGraphicsContext.restoreGraphicsState()
         guard let img = ctx.makeImage() else { return nil }
         let rep = NSBitmapImageRep(cgImage: img)

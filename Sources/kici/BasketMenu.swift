@@ -15,6 +15,12 @@ final class BasketRig {
     private let rope = CAShapeLayer()
     private let basketBack = CALayer()
     private let basketFront = CALayer()
+    private let sign = CALayer()
+    private let signStrings = CAShapeLayer()
+    private let signSize = CGSize(width: 70, height: 34)
+    private var hovering = false
+    /// A kitten sits lower in it: lift her seat so she still sees over the rim.
+    var seatLift: CGFloat = 0
     private let size = CGSize(width: 260, height: 380)
     private let basketSize = CGSize(width: 120, height: 96)
     private let ropeLength: CGFloat = 130
@@ -52,6 +58,10 @@ final class BasketRig {
         back.contentView?.layer?.addSublayer(arm)
         back.contentView?.layer?.addSublayer(basketBack)
         front.contentView?.layer?.addSublayer(basketFront)
+        signStrings.strokeColor = ink.cgColor; signStrings.fillColor = nil; signStrings.lineWidth = 1.5
+        signStrings.actions = none; sign.actions = none; sign.contentsScale = 2; sign.contentsGravity = .resize
+        front.contentView?.layer?.addSublayer(signStrings)
+        front.contentView?.layer?.addSublayer(sign)
         reloadImages()
     }
 
@@ -59,6 +69,7 @@ final class BasketRig {
         if let (img, _) = library.prop("hookarm") { arm.contents = img } else { arm.contents = Self.drawnArm(ink: ink) }
         if let (img, _) = library.prop("basketback") { basketBack.contents = img } else { basketBack.contents = Self.drawnBasket(front: false, ink: ink) }
         if let (img, _) = library.prop("basketfront") { basketFront.contents = img } else { basketFront.contents = Self.drawnBasket(front: true, ink: ink) }
+        sign.contents = Self.drawnSign(signSize, ink: ink, board: nil, lit: hovering)
     }
 
     // where it hangs (screen points)
@@ -77,13 +88,22 @@ final class BasketRig {
     /// Where her paws go, in screen points.
     var seat: CGPoint {
         let c = basketCentre, o = origin
-        return CGPoint(x: o.x + c.x, y: o.y + c.y - basketSize.height * 0.30)
+        return CGPoint(x: o.x + c.x, y: o.y + c.y - basketSize.height * 0.30 + seatLift)
     }
-    /// Where you can drop her in (generous).
+    /// Where you can drop her in: a big area round the basket (most of the right side of the screen
+    /// around it), so you can't miss.
     var dropRect: CGRect {
-        let c = basketCentre, o = origin
-        return CGRect(x: o.x + c.x - basketSize.width * 0.75, y: o.y + c.y - basketSize.height * 0.7,
-                      width: basketSize.width * 1.5, height: basketSize.height * 1.8)
+        let c = basketCentre, o = origin, s = screen
+        let r = CGRect(x: o.x + c.x - 230, y: o.y + c.y - 200, width: 460, height: 460)
+        return r.intersection(s.insetBy(dx: -40, dy: 0))
+    }
+
+    /// She's being carried over the drop area: the sign lights up and the basket gives a little jiggle.
+    func hover(_ over: Bool) {
+        guard over != hovering else { return }
+        hovering = over
+        if over { spin += 0.35 }
+        sign.contents = Self.drawnSign(signSize, ink: ink, board: nil, lit: over)
     }
     /// The basket on screen, for placing the menu beside it.
     var basketFrame: CGRect {
@@ -146,6 +166,21 @@ final class BasketRig {
             l.position = CGPoint(x: r.midX, y: r.midY)
             l.setAffineTransform(CGAffineTransform(rotationAngle: angle))
         }
+        // the sign hangs from the bottom of the basket on two strings, and swings a little more than it
+        let rot = CGAffineTransform(rotationAngle: angle)
+        func onBasket(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint {
+            let v = CGPoint(x: dx, y: dy).applying(rot); return CGPoint(x: c.x + v.x, y: c.y + v.y)
+        }
+        let a1 = onBasket(-22, -basketSize.height / 2 + 14), a2 = onBasket(22, -basketSize.height / 2 + 14)
+        let signTop = CGPoint(x: (a1.x + a2.x) / 2 + sin(angle * 1.4) * 14, y: (a1.y + a2.y) / 2 - 22)
+        sign.bounds = CGRect(origin: .zero, size: signSize)
+        sign.anchorPoint = CGPoint(x: 0.5, y: 1)
+        sign.position = signTop
+        sign.setAffineTransform(CGAffineTransform(rotationAngle: angle * 1.4))
+        let sp = CGMutablePath()
+        sp.move(to: a1); sp.addLine(to: CGPoint(x: signTop.x - 22, y: signTop.y - 4))
+        sp.move(to: a2); sp.addLine(to: CGPoint(x: signTop.x + 22, y: signTop.y - 4))
+        signStrings.path = sp
         CATransaction.commit()
     }
 
@@ -179,6 +214,30 @@ final class BasketRig {
             }
         }
     }
+    /// The little "menu" sign: a plank (the board art if it's in) with the word on it.
+    static func drawnSign(_ s: CGSize, ink: NSColor, board: CGImage?, lit: Bool) -> CGImage? {
+        draw(s) { ctx in
+            let r = CGRect(origin: .zero, size: s).insetBy(dx: 2, dy: 2)
+            if let board, !lit {
+                ctx.draw(board, in: r)
+            } else {
+                let path = CGPath(roundedRect: r, cornerWidth: 7, cornerHeight: 7, transform: nil)
+                ctx.setFillColor((lit ? NSColor(red: 0.81, green: 0.78, blue: 0.93, alpha: 1) : NSColor(red: 0.93, green: 0.82, blue: 0.66, alpha: 1)).cgColor)
+                ctx.addPath(path); ctx.fillPath()
+                ctx.setStrokeColor(ink.cgColor); ctx.setLineWidth(2)
+                ctx.addPath(path); ctx.strokePath()
+            }
+            let f = NSFont.systemFont(ofSize: 15, weight: .heavy)
+            let font = f.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 15) } ?? f
+            let text = NSAttributedString(string: "menu", attributes: [.font: font, .foregroundColor: ink])
+            let ns = NSGraphicsContext(cgContext: ctx, flipped: false)
+            NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = ns
+            let z = text.size()
+            text.draw(at: CGPoint(x: (s.width - z.width) / 2, y: (s.height - z.height) / 2 + 1))
+            NSGraphicsContext.restoreGraphicsState()
+        }
+    }
+
     private static func draw(_ s: CGSize, _ f: (CGContext) -> Void) -> CGImage? {
         guard let ctx = CGContext(data: nil, width: Int(s.width * 2), height: Int(s.height * 2), bitsPerComponent: 8,
                                   bytesPerRow: Int(s.width * 2) * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -435,7 +494,7 @@ struct BoardsView: View {
                     .tint(Board.lilac)
                     .fontDesign(.rounded)
                     .foregroundStyle(Board.ink)
-                    .padding(16)
+                    .padding(.horizontal, 18).padding(.top, 26).padding(.bottom, 18)
             }
             .frame(width: 340)
             .frame(maxHeight: 360)

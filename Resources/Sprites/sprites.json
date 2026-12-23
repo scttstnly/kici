@@ -50,6 +50,56 @@
    "frames": 24,
    "loop": true
   },
+  "basket_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 15,
+   "file": "basket_frail.png",
+   "frames": 15,
+   "loop": true
+  },
+  "basket_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 15,
+   "file": "basket_kitten.png",
+   "frames": 15,
+   "loop": true
+  },
+  "basket_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 15,
+   "file": "basket_normal.png",
+   "frames": 15,
+   "loop": true
+  },
+  "basket_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 15,
+   "file": "basket_overweight.png",
+   "frames": 15,
+   "loop": true
+  },
+  "basket_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 15,
+   "file": "basket_senior.png",
+   "frames": 15,
+   "loop": true
+  },
   "bat_frail": {
    "anchor": [
     0.5,
@@ -11329,6 +11379,73 @@
    "loop": false,
    "radiusPt": 9.0
   },
+  "basketback": {
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "cols": 1,
+   "file": "basketback.png",
+   "frameSize": 240,
+   "frames": 1,
+   "frontLipPt": 38,
+   "handleTopPt": [
+    0,
+    42.0
+   ],
+   "loop": false,
+   "note": "anchor = the canvas centre; points relative to it. The rope ties to handleTopPt; her paws (her sprite's anchor) go at seatPt.",
+   "seatPt": [
+    0,
+    -28.8
+   ],
+   "sizePt": [
+    120,
+    96
+   ]
+  },
+  "basketfront": {
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "cols": 1,
+   "file": "basketfront.png",
+   "frameSize": 240,
+   "frames": 1,
+   "frontLipPt": 38,
+   "handleTopPt": [
+    0,
+    42.0
+   ],
+   "loop": false,
+   "note": "anchor = the canvas centre; points relative to it. The rope ties to handleTopPt; her paws (her sprite's anchor) go at seatPt.",
+   "seatPt": [
+    0,
+    -28.8
+   ],
+   "sizePt": [
+    120,
+    96
+   ]
+  },
+  "board": {
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "capInsetsPt": 28,
+   "cols": 1,
+   "file": "board.png",
+   "frameSize": 512,
+   "frames": 1,
+   "loop": false,
+   "note": "9-slice: stretch with 28 pt caps on every side",
+   "sizePt": [
+    256,
+    192
+   ]
+  },
   "bowl": {
    "anchor": [
     0.5,
@@ -11396,6 +11513,27 @@
    "frameSize": 256,
    "frames": 1,
    "loop": false
+  },
+  "hookarm": {
+   "anchor": [
+    0.0577,
+    0.4545
+   ],
+   "cols": 1,
+   "file": "hookarm.png",
+   "frameSize": 208,
+   "frames": 1,
+   "hookPt": [
+    6.0,
+    20.0
+   ],
+   "loop": false,
+   "note": "anchor = the hook's cradle, where the rope hangs",
+   "screenEdgePt": 80,
+   "sizePt": [
+    104,
+    44
+   ]
   },
   "kioskawning": {
    "anchor": [

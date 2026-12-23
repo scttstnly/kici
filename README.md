@@ -91,7 +91,12 @@ item. Completely silent: all feedback is visual.
   her in it and the menu assembles on signboards above and to the left of it, while her head follows
   your pointer. Everything in the menu bar's menu is there (one board per section, tabs to swap). It
   folds away when you lift her out, click somewhere else, press its close button, or leave it alone
-  for the idle time set in Appearance. The menu bar menu stays as it is.
+  for the idle time set in Appearance. The menu bar menu stays as it is. A little "menu" sign hangs
+  under the basket, and lights up while you're carrying her over it.
+- **Her brain.** The brain button opens one big board with everything about her at a glance: her
+  portrait, age on the kitten-to-senior track, ring gauges, the world, every trait as a slider, what
+  she's learned as badges, trick progress, the guest cats as portraits with hearts, and every behaviour
+  as a chip you can switch, set off, or set the chance of.
 - **Moods you can read.** She chases her tail when she's bored (and pretends she meant to), nods off
   late at night or after dinner, forgets her tongue (the blep), sits like a person, naps with a paw over
   her eyes somewhere bright, arches and sidles away when something gives her a fright, licks her lips
@@ -108,7 +113,7 @@ item. Completely silent: all feedback is visual.
 - **The mirror** (in the shop): a strange cat in there! She hisses at it at first, then gets curious,
   then it's old news.
 - **Photo booth.** Photo in the menu puts her, as she is right now, in a little photo card (saved to
-  Pictures/kici and copied to the clipboard). With candid shots on, she gets caught in a moment worth
+  Pictures/kici and copied to the clipboard), with her age and a couple of notes about her. With candid shots on, she gets caught in a moment worth
   keeping at most once a day.
 - **The shop.** Junior's kiosk comes up from below the bottom of the screen and assembles itself; click
   Junior behind the counter and kici runs down to it and the shop opens, in four tabs: Toys, Treats,

@@ -276,9 +276,11 @@ final class PetController: ObservableObject {
             self.lastInteraction = Date()
             self.brain.hold(at: p, now: Date())
             self.basket.swingOut()                                   // the basket swings out while she's held
+            self.basket.hover(self.basket.dropRect.contains(NSEvent.mouseLocation))
         }
         view.onDragEnd = { [weak self] v in
             guard let self else { return }
+            self.basket.hover(false)
             if self.basket.isOut, self.basket.dropRect.contains(NSEvent.mouseLocation) {
                 self.putInBasket()
             } else {
@@ -643,6 +645,7 @@ final class PetController: ObservableObject {
     private func basketTick(dt: Double) {
         basket.update(dt: dt)
         let inBasket = brain.isInBasket
+        basket.seatLift = mind.stage == .kitten ? 10 : 0
         if inBasket {
             brain.basketMoved(to: basket.seat)
             basket.order(around: panel)
@@ -723,11 +726,55 @@ final class PetController: ObservableObject {
             lastCandidDay = day; settings.set(day, forKey: "lastCandidDay")
         }
         let url = PhotoBooth.take(frame: full, facingRight: out.facingRight, name: activeCat,
+                                  age: "age \(mind.age) · \(mind.stage.rawValue)", notes: photoNotes(),
                                   doing: PhotoBooth.caption(anim: out.anim, state: out.state), night: clock.night,
                                   palette: (library.palette.line, library.palette.line), toClipboard: !candid)
         lastPhoto = url
         if !candid { particles.emit(.sparkle, at: headPoint(dy: 6), rise: 20, duration: 0.8) }
     }
+    // MARK: - portraits (the Brain window)
+
+    private var portraitCache: [String: NSImage] = [:]
+    private static func frameImage(_ s: SpriteSheet, _ i: Int) -> NSImage? {
+        let r = s.contentsRect(i)
+        let px = CGRect(x: r.minX * CGFloat(s.image.width), y: r.minY * CGFloat(s.image.height),
+                        width: r.width * CGFloat(s.image.width), height: r.height * CGFloat(s.image.height))
+        guard let c = s.image.cropping(to: px) else { return nil }
+        return NSImage(cgImage: c, size: CGSize(width: c.width / 2, height: c.height / 2))
+    }
+    /// Her, sitting, as she looks now.
+    func portrait() -> NSImage? {
+        let variant = lastOut?.variant ?? "normal"
+        let key = "\(activeCat)#\(variant)#\(mind.stage)"
+        if let p = portraitCache[key] { return p }
+        let s: SpriteSheet? = activeCat == "kici" ? library.sheet("sit", variant: variant)
+            : GuestCat.named(activeCat).flatMap { library.guestSheet("sit", guest: $0, age: mind.stage) }
+        let img = s.flatMap { Self.frameImage($0, 0) }
+        portraitCache[key] = img
+        return img
+    }
+    /// A guest cat, sitting.
+    func guestPortrait(_ name: String) -> NSImage? {
+        if let p = portraitCache["guest#" + name] { return p }
+        let img = GuestCat.named(name).flatMap { library.guestSheet("sit", guest: $0, age: .adult) }.flatMap { Self.frameImage($0, 0) }
+        portraitCache["guest#" + name] = img
+        return img
+    }
+
+    /// For the photo card: a couple of the most telling things about her, right now.
+    private func photoNotes() -> [String] {
+        var n: [String] = []
+        if let t = Tricks.all.last(where: { mind.knows("trick_" + $0.id) }) { n.append("knows \(t.name.lowercased())") }
+        if let best = mind.friendships.filter({ $0.value >= 0.7 && GuestCat.named($0.key) != nil }).max(by: { $0.value < $1.value }) { n.append("best friends with \(best.key)") }
+        if let t = favouriteToy { n.append("loves the \((PetController.toyNames[t] ?? t).lowercased())") }
+        if mind.knows("vacuumRider") { n.append("rides the vacuum") }
+        if let s = favouriteSpot { n.append("naps on \(s)") }
+        if mind.knows("mirror") { n.append("unimpressed by mirrors") }
+        if mind.knows("fetcher") { n.append("plays fetch") }
+        if n.isEmpty { n.append(mind.stage == .kitten ? "still finding her paws" : "her own cat") }
+        return Array(n.prefix(2))
+    }
+
     /// The Treats tab in the shop: just looking makes her lick her lips.
     func treatsShown() { brain.lickLips(now: Date()) }
 
@@ -1614,6 +1661,14 @@ final class PetController: ObservableObject {
             case "snapbasket":
                 basket.snapshot(to: probe.dir.appendingPathComponent("basket.png"))
                 boards.snapshot(to: probe.dir.appendingPathComponent("boards.png"))
+            case "snapbrain":
+                let v = NSHostingView(rootView: BrainView(pet: self))
+                v.frame = CGRect(origin: .zero, size: BrainWindowController.size)
+                v.layoutSubtreeIfNeeded()
+                if let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                    v.cacheDisplay(in: v.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: probe.dir.appendingPathComponent("brain.png"))
+                }
             case "board": if parts.count > 1, let s = MenuSection.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(String(parts[1])) }) { boards.show(s) }
             case "unlock": setEverythingUnlocked(parts.count < 2 || parts[1] == "on")
             case "run": if parts.count > 1 { behaviourRows.first { $0.id == String(parts[1]) }?.run?() }
