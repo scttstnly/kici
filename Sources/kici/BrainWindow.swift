@@ -15,9 +15,16 @@ struct BehaviourRow: Identifiable {
 }
 
 /// The Brain window: how this kici has developed, and every dial, on one big board in the game's style.
-final class BrainWindowController {
+final class BrainWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
-    static let size = CGSize(width: 1640, height: 960)
+    static let size = CGSize(width: 1780, height: 1040)
+    /// Closed (its close button, Close, Esc...).
+    var onClose: (() -> Void)?
+    var isShown: Bool { window?.isVisible ?? false }
+    var frame: CGRect { window?.frame ?? .zero }
+
+    func close() { window?.close() }
+    func windowWillClose(_ notification: Notification) { onClose?() }
 
     func show(pet: PetController) {
         if window == nil {
@@ -30,6 +37,7 @@ final class BrainWindowController {
             w.contentViewController = NSHostingController(rootView: BrainView(pet: pet))
             w.setContentSize(Self.size)
             w.center()
+            w.delegate = self
             window = w
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -163,13 +171,31 @@ struct BrainView: View {
     @ObservedObject var pet: PetController
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            herColumn.frame(width: 320)
-            traitsColumn.frame(width: 290)
-            knowledgeColumn.frame(width: 395)
-            behavioursColumn.frame(width: 570)
+        HStack(alignment: .top, spacing: 12) {
+            herColumn.frame(width: 280)
+            VStack(spacing: 12) {
+                traitsColumn
+                Card(title: "Appearance", icon: "eye.fill") { MenuSectionView(pet: pet, section: .look) }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 250)
+            knowledgeColumn.frame(width: 360)
+            doingColumn.frame(width: 352)
+            behavioursColumn.frame(width: 458)
         }
-        .padding(.horizontal, 16).padding(.top, 34).padding(.bottom, 14)
+        .environment(\.sectionTitles, false)
+        .padding(.horizontal, 14).padding(.top, 34).padding(.bottom, 12)
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 6) {
+                Button { pet.closeBrain() } label: { Label("Close", systemImage: "xmark") }
+                    .keyboardShortcut(.cancelAction)
+                    .help("Close (Esc)")
+                Button { NSApp.terminate(nil) } label: { Label("Quit kici", systemImage: "power") }
+                    .help("Quit kici altogether")
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .padding(.top, 5).padding(.trailing, 14)
+        }
         .frame(width: BrainWindowController.size.width, height: BrainWindowController.size.height, alignment: .topLeading)
         .background(Board.cream)
         .foregroundStyle(Board.ink)
@@ -231,7 +257,8 @@ struct BrainView: View {
                 HStack(spacing: 6) {
                     peg("sun.max.fill", on: !pet.clock.night) { pet.setWorld(night: false, held: true) }
                     peg("moon.fill", on: pet.clock.night) { pet.setWorld(night: true, held: true) }
-                    Divider().frame(height: 22)
+                }
+                HStack(spacing: 5) {
                     ForEach(WorldClock.Weather.allCases, id: \.self) { w in
                         peg(weatherIcon(w), on: pet.clock.weather == w) { pet.setWorld(weather: w, held: true) }
                             .help(w.rawValue.capitalized)
@@ -308,12 +335,25 @@ struct BrainView: View {
         .frame(height: 34)
     }
 
+    // MARK: things to do with her
+
+    private var doingColumn: some View {
+        VStack(spacing: 12) {
+            Card(title: "Care", icon: "fork.knife") { MenuSectionView(pet: pet, section: .care) }
+            Card(title: "Play", icon: "tennisball.fill") { MenuSectionView(pet: pet, section: .play) }
+            Card(title: "Tricks, photos, bedtime", icon: "star.fill") { MenuSectionView(pet: pet, section: .tricks) }
+            Card(title: "Pomodoro", icon: "timer") { MenuSectionView(pet: pet, section: .pomodoro) }
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 12, design: .rounded))
+    }
+
     // MARK: temperament
 
     private var traitsColumn: some View {
         let mind = pet.mind
         return Card(title: mind.isFixed ? "Temperament (from birth)" : "Temperament", icon: "dial.medium") {
-            VStack(spacing: 9) {
+            VStack(spacing: 4) {
                 ForEach(Mind.traitCatalog, id: \.id) { t in
                     let v = mind.trait(t.id)
                     VStack(alignment: .leading, spacing: 2) {

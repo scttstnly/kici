@@ -7,7 +7,7 @@ import KiciCore
 /// Owns the pet: metrics (1 Hz), window polling (2 Hz), the brain and the sprite/particle rendering
 /// driven by the view's display link (which macOS pauses when the panel isn't on screen).
 final class PetController: ObservableObject {
-    // published for the menu bar popover (updated at 1-2 Hz, never per frame)
+    // published for the Brain view (updated at 1-2 Hz, never per frame)
     @Published private(set) var metrics: PetMetrics
     @Published private(set) var diagnostics = Diagnostics()
 
@@ -110,7 +110,7 @@ final class PetController: ObservableObject {
     private let input = InputWatcher()
     // rev 16: the basket menu
     private var basket: BasketRig!
-    private lazy var boards = BoardsController(pet: self)
+    private var basketActivity = Date()
     private var wasInBasket = false
     private var clickAway: Any?
     @Published var basketIdleMinutes: Double = 2 { didSet { settings.set(basketIdleMinutes, forKey: "basketIdleMinutes") } }
@@ -618,25 +618,25 @@ final class PetController: ObservableObject {
         brain.putInBasket(at: basket.seat, now: Date())
         basket.bump()
         basket.order(around: panel)
-        boards.assemble(beside: basket.basketFrame)
-        // clicking anywhere else (in another app) folds it away
+        basketActivity = Date()
+        openBrain()                                                  // the menu: her Brain view
+        // clicking anywhere else (in another app) closes it
         if clickAway == nil {
             clickAway = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
                 guard let self, self.brain.isInBasket else { return }
-                let p = NSEvent.mouseLocation
-                if !self.boards.frame.contains(p) && !self.basket.dropRect.contains(p) { self.closeBasketMenu() }
+                if !self.basket.dropRect.contains(NSEvent.mouseLocation) { self.closeBasketMenu() }
             }
         }
     }
 
-    /// Close the basket menu: she hops out, the boards go back up, the basket swings away.
+    /// Close the basket menu: she hops out, the Brain view closes, the basket swings away.
     func closeBasketMenu() {
         brain.hopOutOfBasket(now: Date())
         basketClosed()
     }
 
     private func basketClosed() {
-        boards.disassemble()
+        if brainWindow.isShown { brainWindow.close() }
         if let m = clickAway { NSEvent.removeMonitor(m); clickAway = nil }
         if !(lastOut?.held ?? false) { basket.swingAway(after: 0.8) }
     }
@@ -650,9 +650,9 @@ final class PetController: ObservableObject {
             brain.basketMoved(to: basket.seat)
             basket.order(around: panel)
             let m = NSEvent.mouseLocation, b = basket.basketFrame
-            if hypot(m.x - b.midX, m.y - b.midY) < 160 { boards.lastActivity = Date() }
+            if hypot(m.x - b.midX, m.y - b.midY) < 160 || brainWindow.frame.contains(m) { basketActivity = Date() }
             // left alone long enough, she gets bored and hops out
-            if basketIdleMinutes > 0, Date().timeIntervalSince(boards.lastActivity) > basketIdleMinutes * 60 { closeBasketMenu() }
+            if basketIdleMinutes > 0, Date().timeIntervalSince(basketActivity) > basketIdleMinutes * 60 { closeBasketMenu() }
         } else if wasInBasket {
             basketClosed()                                           // lifted out (or out on her own)
         }
@@ -1168,7 +1168,15 @@ final class PetController: ObservableObject {
     private func learn(_ id: String) { if !mind.knows(id) { mind.learn(id) } }
 
     private let brainWindow = BrainWindowController()
-    func openBrain() { brainWindow.show(pet: self) }
+    func openBrain() {
+        brainWindow.onClose = { [weak self] in self?.brainClosed() }
+        brainWindow.show(pet: self)
+    }
+    func closeBrain() { brainWindow.close() }
+    /// The menu bar icon: open the Brain view, or close it if it's already open.
+    func toggleBrain() { brainWindow.isShown ? closeBrain() : openBrain() }
+    /// However the Brain view was closed: if she's in the basket, out she hops.
+    private func brainClosed() { if brain.isInBasket { closeBasketMenu() } }
 
     /// The guest cats she can know (one stray for now).
     var guestNames: [String] { GuestCat.roster.map(\.name) }
@@ -1660,7 +1668,6 @@ final class PetController: ObservableObject {
             case "basketclose": closeBasketMenu()
             case "snapbasket":
                 basket.snapshot(to: probe.dir.appendingPathComponent("basket.png"))
-                boards.snapshot(to: probe.dir.appendingPathComponent("boards.png"))
             case "snapbrain":
                 let v = NSHostingView(rootView: BrainView(pet: self))
                 v.frame = CGRect(origin: .zero, size: BrainWindowController.size)
@@ -1669,7 +1676,6 @@ final class PetController: ObservableObject {
                     v.cacheDisplay(in: v.bounds, to: rep)
                     try? rep.representation(using: .png, properties: [:])?.write(to: probe.dir.appendingPathComponent("brain.png"))
                 }
-            case "board": if parts.count > 1, let s = MenuSection.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(String(parts[1])) }) { boards.show(s) }
             case "unlock": setEverythingUnlocked(parts.count < 2 || parts[1] == "on")
             case "run": if parts.count > 1 { behaviourRows.first { $0.id == String(parts[1]) }?.run?() }
             case "battery":     // battery LEVEL 0|1 (on power) | battery real

@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 import KiciCore
 
-/// Menu bar extra: SF Symbol "cat" (template) that opens a popover with status, inventory
-/// (meals, litter scoop) and diagnostics.
+/// Menu bar extra: SF Symbol "cat" (template). Clicking it opens (or closes) her Brain view, which is the
+/// whole menu.
 final class StatusMenu: NSObject {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let popover = NSPopover()
+    private weak var controller: PetController?
 
     init(controller: PetController) {
         super.init()
@@ -20,90 +20,23 @@ final class StatusMenu: NSObject {
         item.isVisible = true
         item.button?.target = self
         item.button?.action = #selector(toggle(_:))
-        popover.behavior = .transient
-        popover.animates = false
-        popover.contentViewController = NSHostingController(rootView: StatusView(pet: controller))
+        self.controller = controller
     }
 
-    @objc private func toggle(_ sender: NSStatusBarButton) {
-        if popover.isShown {
-            popover.performClose(sender)
-        } else {
-            popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
-        }
-    }
+    @objc private func toggle(_ sender: NSStatusBarButton) { controller?.toggleBrain() }
 }
 
-struct StatusView: View {
-    @ObservedObject var pet: PetController
-    @State private var showDiagnostics = false
-
-    var body: some View {
-        let m = pet.metrics
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(pet.activeCat).font(.headline)
-                Button { pet.openBrain() } label: { Image(systemName: "brain") }
-                    .buttonStyle(.borderless)
-                    .help("Her brain: how she has developed, and every dial")
-                Text("Age \(pet.mind.age)  ·  \(pet.economy.fish) fish").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text(stateLabel(m)).font(.subheadline).foregroundStyle(.secondary)
-            }
-
-            ForEach(MenuSection.allCases, id: \.self) { MenuSectionView(pet: pet, section: $0) }
-
-            DisclosureGroup("Diagnostics", isExpanded: $showDiagnostics) {
-                VStack(alignment: .leading, spacing: 4) {
-                    row("State", m.petState.rawValue)
-                    row("Animation", pet.diagnostics.anim)
-                    row("Active window", pet.diagnostics.activeWindow)
-                    row("Window poll", "2 Hz · \(pet.diagnostics.lastPoll)")
-                    row("Render", pet.diagnostics.frameRate)
-                    row("Hunger / engagement", String(format: "%.3f / %.3f", m.hunger, m.engagement))
-                }
-                .font(.caption.monospacedDigit())
-                .padding(.top, 4)
-            }
-            .font(.caption)
-
-            Divider()
-            Button("Quit kici") { NSApp.terminate(nil) }
-                .buttonStyle(.borderless)
-        }
-        .padding(16)
-        .frame(width: 300)
-    }
-
-    private func stateLabel(_ m: PetMetrics) -> String {
-        if m.weightStatus == .sick { return "sick" }
-        if m.isSad { return "sad" }
-        return m.petState.rawValue
-    }
-
-    private func meter(_ label: String, _ v: Double) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(label)
-                Spacer()
-                Text(v.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(.secondary).monospacedDigit()
-            }
-            ProgressView(value: min(max(v, 0), 1))
-        }
-    }
-
-    private func row(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-            Spacer()
-            Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-        }
-    }
+/// The menu's sections (the Brain view shows them on its boards).
+/// A section's small title (hidden inside the Brain view, whose boards have their own).
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    @Environment(\.sectionTitles) private var show
+    var body: some View { if show { Text(text).font(.caption).foregroundStyle(.secondary) } }
 }
+private struct SectionTitlesKey: EnvironmentKey { static let defaultValue = true }
+extension EnvironmentValues { var sectionTitles: Bool { get { self[SectionTitlesKey.self] } set { self[SectionTitlesKey.self] = newValue } } }
 
-/// The menu's sections, shared by the menu bar popover (all of them, one after another) and the basket
-/// menu's signboards (one at a time).
 enum MenuSection: String, CaseIterable {
     case status = "Status", care = "Care", play = "Play", tricks = "Tricks", look = "Appearance"
     case pomodoro = "Pomodoro", ownWay = "On her own"
@@ -156,7 +89,7 @@ struct MenuSectionView: View {
         switch section {
         case .status:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Status").font(.caption).foregroundStyle(.secondary)
+                SectionTitle("Status")
                 meter("Hunger", m.hunger)
                 meter("Engagement", m.engagement)
                 row("Weight", m.weightStatus.rawValue.capitalized)
@@ -175,7 +108,7 @@ struct MenuSectionView: View {
             }
         case .care:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Inventory").font(.caption).foregroundStyle(.secondary)
+                SectionTitle("Inventory")
                 HStack {
                     Button("Full Meal") { pet.feed(.full) }
                         .disabled(!pet.canFeed(.full))
@@ -189,7 +122,7 @@ struct MenuSectionView: View {
             }
         case .play:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Play").font(.caption).foregroundStyle(.secondary)
+                SectionTitle("Play")
                 HStack {
                     Button("Treat (\(pet.treatsLeft))") { pet.giveTreat() }
                         .disabled(m.weightStatus == .sick)
@@ -248,11 +181,11 @@ struct MenuSectionView: View {
             }
         case .tricks:
             VStack(alignment: .leading, spacing: 6) {
-                Text("Tricks").font(.caption).foregroundStyle(.secondary)
+                SectionTitle("Tricks")
                 ForEach(Tricks.all, id: \.id) { t in
                     HStack(spacing: 8) {
                         Text(t.name).frame(width: 64, alignment: .leading)
-                        ProgressView(value: pet.trickProgress(t.id)).frame(width: 70)
+                        progressBar(pet.trickProgress(t.id), tint: Board.pink).frame(width: 70)
                             .help(pet.knowsTrick(t.id) ? "She knows it" : "Teach it: click her each time she does it")
                         if pet.lessonTrick == t.id {
                             Button("Stop") { pet.endLesson() }
@@ -285,7 +218,7 @@ struct MenuSectionView: View {
             }
         case .look:
             VStack(alignment: .leading, spacing: 5) {
-                Text("Appearance").font(.caption).foregroundStyle(.secondary)
+                SectionTitle("Appearance")
                 HStack {
                     Text("Opacity").frame(width: 62, alignment: .leading)
                     Slider(value: Binding(get: { pet.look.opacity }, set: { pet.setLook(opacity: $0) }), in: 0.15...1)
@@ -302,7 +235,7 @@ struct MenuSectionView: View {
                 Stepper(value: $pet.basketIdleMinutes, in: 0...30, step: 1) {
                     Text(pet.basketIdleMinutes == 0 ? "Basket menu stays open" : "Basket menu closes after \(Int(pet.basketIdleMinutes)) min idle")
                 }
-                .help("Pick her up and drop her in the basket that swings out on the right: the menu, on signboards. Left alone this long, she hops out")
+                .help("Pick her up and drop her in the basket that swings out on the right: this menu opens. Left alone this long, she hops out")
                 Toggle("Hide everything (⌃⌥H)", isOn: Binding(get: { pet.look.hidden }, set: { pet.setLook(hidden: $0) }))
                     .help("She carries on unseen, and nothing of hers takes a click, until you switch it back")
             }
@@ -311,7 +244,7 @@ struct MenuSectionView: View {
         case .pomodoro:
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Pomodoro").font(.caption).foregroundStyle(.secondary)
+                    SectionTitle("Pomodoro")
                     Spacer()
                     Text("\(pet.pomo.phase == .work ? "Work" : "Break") \(pet.pomo.clock)\(pet.pomo.running ? "" : " (stopped)")")
                         .font(.caption.monospacedDigit())
@@ -345,7 +278,7 @@ struct MenuSectionView: View {
             }
         case .ownWay:
             VStack(alignment: .leading, spacing: 6) {
-                Text("On her own").font(.caption).foregroundStyle(.secondary)
+                SectionTitle("On her own")
                 auto("Mice", $pet.miceOn, now: pet.mouseNow)
                 auto("Birds", $pet.birdsOn, now: pet.birdNow)
                 auto("Vacuum", $pet.vacuumOn, now: pet.vacuumNow, help: "She rides it")
@@ -368,6 +301,23 @@ struct MenuSectionView: View {
 
     @Environment(\.onBoard) private var onBoard
 
+    /// A progress bar: the game's on a board, the system's otherwise.
+    @ViewBuilder
+    private func progressBar(_ v: Double, tint: Color) -> some View {
+        if onBoard {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Board.cream).overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1.2))
+                    Capsule().fill(tint).frame(width: max(8, g.size.width * min(max(v, 0), 1)))
+                        .overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1.2))
+                }
+            }
+            .frame(height: 9)
+        } else {
+            ProgressView(value: min(max(v, 0), 1))
+        }
+    }
+
     @ViewBuilder
     private func meter(_ label: String, _ v: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -377,7 +327,7 @@ struct MenuSectionView: View {
                 Text(v.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(.secondary).monospacedDigit()
             }
             if onBoard {
-                // on a signboard: a bar in the game's colours
+                // on a board: a bar in the game's colours
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Board.cream).overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1.3))

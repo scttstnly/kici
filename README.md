@@ -87,16 +87,14 @@ item. Completely silent: all feedback is visual.
   when an app opens. On a low battery she lies flat and slows down; plug in and she perks up and goes to
   the warm spot by the charger. Past your bedtime (set in the menu) she yawns, then lies across your
   window, then comes to get you; click her for half an hour's peace. None of this needs any permissions.
-- **The basket menu.** Pick her up and a basket swings out on a hook at the right of the screen; drop
-  her in it and the menu assembles on signboards above and to the left of it, while her head follows
-  your pointer. Everything in the menu bar's menu is there (one board per section, tabs to swap). It
-  folds away when you lift her out, click somewhere else, press its close button, or leave it alone
-  for the idle time set in Appearance. The menu bar menu stays as it is. A little "menu" sign hangs
-  under the basket, and lights up while you're carrying her over it.
-- **Her brain.** The brain button opens one big board with everything about her at a glance: her
-  portrait, age on the kitten-to-senior track, ring gauges, the world, every trait as a slider, what
-  she's learned as badges, trick progress, the guest cats as portraits with hearts, and every behaviour
-  as a chip you can switch, set off, or set the chance of.
+- **The menu is her Brain view.** Click the cat in the menu bar, or pick her up and drop her in the
+  basket that swings out on a hook at the right of the screen (a little "menu" sign hangs under it, and
+  lights up as you carry her over), and one big board opens with everything: her portrait and age, ring
+  gauges, the world, every trait as a slider, what she's learned, tricks, the guest cats with hearts,
+  care, toys, photos, bedtime, the pomodoro, appearance, and every behaviour as a chip you can switch,
+  set off, or set the chance of. Close it with Close (or Esc), and quit kici from it. From the basket, her
+  head follows your pointer while it's open, and it closes when you lift her out, click somewhere else,
+  or leave it alone for the idle time set in Appearance.
 - **Moods you can read.** She chases her tail when she's bored (and pretends she meant to), nods off
   late at night or after dinner, forgets her tongue (the blep), sits like a person, naps with a paw over
   her eyes somewhere bright, arches and sidles away when something gives her a fright, licks her lips

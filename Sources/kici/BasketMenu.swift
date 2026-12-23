@@ -258,72 +258,7 @@ func basketFrame(head: CGPoint, mouse: CGPoint, frames: Int) -> Int {
     return row * 5 + col
 }
 
-// MARK: - the signboards
-
-/// The menu, as signboards hanging on strings above and to the left of the basket. One board per section
-/// (the tabs swap them), a header board with her name, and a close button.
-final class BoardsController {
-    private var panel: NSPanel?
-    private let model = BoardsModel()
-    private weak var pet: PetController?
-    var isShown: Bool { panel?.isVisible ?? false }
-    /// Last time you did anything with the boards (for closing after an idle time).
-    var lastActivity = Date()
-    var frame: CGRect { panel?.frame ?? .zero }
-
-    init(pet: PetController) { self.pet = pet }
-
-    func assemble(beside basket: CGRect) {
-        guard let pet else { return }
-        if panel == nil {
-            let p = KeyPanel(contentRect: CGRect(x: 0, y: 0, width: 380, height: 560),
-                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            p.isOpaque = false
-            p.backgroundColor = .clear
-            p.hasShadow = false
-            p.level = .floating
-            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-            p.contentViewController = NSHostingController(rootView: BoardsView(pet: pet, model: model,
-                                                                               touched: { [weak self] in self?.lastActivity = Date() }))
-            panel = p
-        }
-        guard let p = panel else { return }
-        let s = NSScreen.main?.visibleFrame ?? .zero
-        let w: CGFloat = 380, h: CGFloat = 560
-        let x = max(s.minX + 8, basket.minX - w + 30)
-        let y = min(max(s.minY + 8, basket.midY - 60), s.maxY - h)
-        p.setFrame(CGRect(x: x, y: y, width: w, height: h), display: true)
-        lastActivity = Date()
-        model.assembled = false
-        p.orderFrontRegardless()
-        p.makeKey()
-        DispatchQueue.main.async { self.model.assembled = true }          // and down they come
-    }
-
-    /// Up and away (the boards fly back up), then gone.
-    func disassemble() {
-        guard isShown else { return }
-        model.assembled = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
-            if self?.model.assembled == false { self?.panel?.orderOut(nil) }
-        }
-    }
-
-    /// (debug probe) what the boards look like right now.
-    func snapshot(to url: URL) {
-        guard let v = panel?.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
-        v.cacheDisplay(in: v.bounds, to: rep)
-        if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: url) }
-    }
-    func show(_ s: MenuSection) { model.section = s }
-
-    private final class KeyPanel: NSPanel { override var canBecomeKey: Bool { true } }
-}
-
-final class BoardsModel: ObservableObject {
-    @Published var assembled = false
-    @Published var section: MenuSection = .status
-}
+// MARK: - the board style (the Brain view)
 
 /// Board colours: the shop's.
 enum Board {
@@ -356,25 +291,12 @@ struct Nail: View {
     var body: some View { Circle().fill(Board.lilac).overlay(Circle().strokeBorder(Board.ink, lineWidth: 1.5)).frame(width: 8, height: 8) }
 }
 
-/// Strings from the top of the panel down to a board's nails.
-struct Strings: View {
-    var inset: CGFloat = 24
-    var body: some View {
-        GeometryReader { g in
-            Path { p in
-                p.move(to: CGPoint(x: inset, y: 0)); p.addLine(to: CGPoint(x: inset, y: g.size.height))
-                p.move(to: CGPoint(x: g.size.width - inset, y: 0)); p.addLine(to: CGPoint(x: g.size.width - inset, y: g.size.height))
-            }
-            .stroke(Board.ink.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-        }
-    }
-}
-
 /// Buttons on a board: little wooden pegs.
 struct BoardButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .lineLimit(1).fixedSize()
             .foregroundStyle(Board.ink)
             .padding(.horizontal, 9).padding(.vertical, 4)
             .background(Capsule().fill(configuration.isPressed ? Board.pink : Board.cream))
@@ -383,11 +305,11 @@ struct BoardButtonStyle: ButtonStyle {
     }
 }
 
-/// Where a section's controls are drawn (the popover, or a board): the toggles look the part.
+/// Where a section's controls are drawn (a board, in the Brain view): the toggles look the part.
 private struct OnBoardKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues { var onBoard: Bool { get { self[OnBoardKey.self] } set { self[OnBoardKey.self] = newValue } } }
 
-/// A toggle that's a system switch / checkbox / button in the popover, and a wooden one on a board.
+/// A toggle that's a system switch / checkbox / button normally, and a wooden one on a board.
 struct KiciToggleStyle: ToggleStyle {
     enum Kind { case button, toggle, checkbox }
     let kind: Kind
@@ -439,82 +361,6 @@ extension ToggleStyle where Self == KiciToggleStyle {
     static var kiciButton: KiciToggleStyle { KiciToggleStyle(kind: .button) }
     static var kiciSwitch: KiciToggleStyle { KiciToggleStyle(kind: .toggle) }
     static var kiciCheckbox: KiciToggleStyle { KiciToggleStyle(kind: .checkbox) }
-}
-
-struct BoardsView: View {
-    @ObservedObject var pet: PetController
-    @ObservedObject var model: BoardsModel
-    let touched: () -> Void
-
-    private func drop(_ i: Int) -> Animation { .spring(response: 0.5, dampingFraction: 0.62).delay(Double(i) * 0.08) }
-
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            // the header board, on its strings
-            Strings(inset: 30).frame(height: 18)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(pet.activeCat).font(.system(size: 20, weight: .heavy, design: .rounded))
-                Text("age \(pet.mind.age) · \(pet.economy.fish) fish").font(.system(size: 12, design: .rounded)).opacity(0.75)
-                Spacer()
-                Button { pet.openBrain(); touched() } label: { Image(systemName: "brain") }.help("Her brain")
-                Button { pet.toggleShop(); touched() } label: { Image(systemName: "bag") }.help("Junior's shop")
-                Button { pet.closeBasketMenu(); touched() } label: { Image(systemName: "xmark") }.help("Close")
-            }
-            .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 12)
-            .background(Plank())
-            .rotationEffect(.degrees(model.assembled ? -1 : -14), anchor: .topTrailing)
-            .offset(y: model.assembled ? 0 : -700)
-            .animation(drop(0), value: model.assembled)
-
-            // the tabs: small boards, two rows
-            Strings(inset: 60).frame(height: 10)
-            VStack(alignment: .trailing, spacing: 6) {
-                ForEach([Array(MenuSection.allCases.prefix(4)), Array(MenuSection.allCases.dropFirst(4))], id: \.self) { row in
-                    HStack(spacing: 6) {
-                        ForEach(row, id: \.self) { s in
-                            Button { model.section = s; touched() } label: { Text(s.rawValue) }
-                                .buttonStyle(BoardPegStyle(on: model.section == s))
-                                .offset(y: model.section == s ? 3 : 0)
-                        }
-                    }
-                }
-            }
-            .padding(10)
-            .background(Plank(light: true))
-            .rotationEffect(.degrees(model.assembled ? 1 : 18), anchor: .top)
-            .offset(y: model.assembled ? 0 : -700)
-            .animation(drop(1), value: model.assembled)
-
-            // the section's board
-            Strings(inset: 40).frame(height: 10)
-            ScrollView {
-                MenuSectionView(pet: pet, section: model.section)
-                    .environment(\.onBoard, true)
-                    .buttonStyle(BoardButtonStyle())
-                    .tint(Board.lilac)
-                    .fontDesign(.rounded)
-                    .foregroundStyle(Board.ink)
-                    .padding(.horizontal, 18).padding(.top, 26).padding(.bottom, 18)
-            }
-            .frame(width: 340)
-            .frame(maxHeight: 360)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(Plank())
-            .rotationEffect(.degrees(model.assembled ? 0 : -10), anchor: .top)
-            .offset(y: model.assembled ? 0 : -700)
-            .animation(drop(2), value: model.assembled)
-            Spacer(minLength: 0)
-        }
-        .buttonStyle(BoardButtonStyle())
-        .foregroundStyle(Board.ink)
-        .environment(\.colorScheme, .light)
-        .padding(.horizontal, 10)
-        .frame(width: 380, height: 560, alignment: .topTrailing)
-        .contentShape(Rectangle())
-        .onHover { _ in touched() }
-        .opacity(model.assembled ? 1 : 0.0001)
-        .animation(.easeOut(duration: 0.25), value: model.assembled)
-    }
 }
 
 extension SpriteLibrary {
