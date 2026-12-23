@@ -39,6 +39,80 @@ struct StatusView: View {
     @ObservedObject var pet: PetController
     @State private var showDiagnostics = false
 
+    var body: some View {
+        let m = pet.metrics
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(pet.activeCat).font(.headline)
+                Button { pet.openBrain() } label: { Image(systemName: "brain") }
+                    .buttonStyle(.borderless)
+                    .help("Her brain: how she has developed, and every dial")
+                Text("Age \(pet.mind.age)  ·  \(pet.economy.fish) fish").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text(stateLabel(m)).font(.subheadline).foregroundStyle(.secondary)
+            }
+
+            ForEach(MenuSection.allCases, id: \.self) { MenuSectionView(pet: pet, section: $0) }
+
+            DisclosureGroup("Diagnostics", isExpanded: $showDiagnostics) {
+                VStack(alignment: .leading, spacing: 4) {
+                    row("State", m.petState.rawValue)
+                    row("Animation", pet.diagnostics.anim)
+                    row("Active window", pet.diagnostics.activeWindow)
+                    row("Window poll", "2 Hz · \(pet.diagnostics.lastPoll)")
+                    row("Render", pet.diagnostics.frameRate)
+                    row("Hunger / engagement", String(format: "%.3f / %.3f", m.hunger, m.engagement))
+                }
+                .font(.caption.monospacedDigit())
+                .padding(.top, 4)
+            }
+            .font(.caption)
+
+            Divider()
+            Button("Quit kici") { NSApp.terminate(nil) }
+                .buttonStyle(.borderless)
+        }
+        .padding(16)
+        .frame(width: 300)
+    }
+
+    private func stateLabel(_ m: PetMetrics) -> String {
+        if m.weightStatus == .sick { return "sick" }
+        if m.isSad { return "sad" }
+        return m.petState.rawValue
+    }
+
+    private func meter(_ label: String, _ v: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(label)
+                Spacer()
+                Text(v.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(.secondary).monospacedDigit()
+            }
+            ProgressView(value: min(max(v, 0), 1))
+        }
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+        }
+    }
+}
+
+/// The menu's sections, shared by the menu bar popover (all of them, one after another) and the basket
+/// menu's signboards (one at a time).
+enum MenuSection: String, CaseIterable {
+    case status = "Status", care = "Care", play = "Play", tricks = "Tricks", look = "Appearance"
+    case pomodoro = "Pomodoro", ownWay = "On her own"
+}
+
+struct MenuSectionView: View {
+    @ObservedObject var pet: PetController
+    let section: MenuSection
+
     /// A toggle for something that happens on its own, with a button to make it happen right now.
     private func auto(_ title: String, _ on: Binding<Bool>, now: @escaping () -> Void, help: String? = nil) -> some View {
         HStack {
@@ -57,7 +131,7 @@ struct StatusView: View {
         let price = Economy.item(id)?.price ?? 0
         if let on {
             Toggle(isOn: Binding(get: { on }, set: { _ in action() })) { Label(title, systemImage: owned ? "" : "lock.fill").labelStyle(Lockable(locked: !owned)) }
-                .toggleStyle(.button)
+                .toggleStyle(.kiciButton)
                 .disabled(!owned)
                 .help(owned ? help : "In the shop: \(price) fish")
         } else {
@@ -79,17 +153,8 @@ struct StatusView: View {
 
     var body: some View {
         let m = pet.metrics
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(pet.activeCat).font(.headline)
-                Button { pet.openBrain() } label: { Image(systemName: "brain") }
-                    .buttonStyle(.borderless)
-                    .help("Her brain: how she has developed, and every dial")
-                Text("Age \(pet.mind.age)  ·  \(pet.economy.fish) fish").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text(stateLabel(m)).font(.subheadline).foregroundStyle(.secondary)
-            }
-
+        switch section {
+        case .status:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Status").font(.caption).foregroundStyle(.secondary)
                 meter("Hunger", m.hunger)
@@ -108,7 +173,7 @@ struct StatusView: View {
                     .help("Guests she's best friends with can be played: each starts as a kitten with her own nature")
                 }
             }
-
+        case .care:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Inventory").font(.caption).foregroundStyle(.secondary)
                 HStack {
@@ -122,7 +187,7 @@ struct StatusView: View {
                         .disabled(!m.pendingPoop)
                 }
             }
-
+        case .play:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Play").font(.caption).foregroundStyle(.secondary)
                 HStack {
@@ -143,7 +208,7 @@ struct StatusView: View {
                 }
                 HStack {
                     Toggle("Box", isOn: Binding(get: { pet.boxOn }, set: { _ in pet.toggleBox() }))
-                        .toggleStyle(.button)
+                        .toggleStyle(.kiciButton)
                         .help("A cardboard box on the floor")
                     toy("Post", "post", on: pet.postOn, action: pet.togglePost,
                         help: "A scratching post: drag it to move it, click it to call her over")
@@ -155,11 +220,11 @@ struct StatusView: View {
                 }
                 HStack {
                     Toggle("Shop", isOn: Binding(get: { pet.shopOpen }, set: { _ in pet.toggleShop() }))
-                        .toggleStyle(.button)
+                        .toggleStyle(.kiciButton)
                         .help("Junior's kiosk comes up from below. Click Junior and she runs down to the counter")
                     if pet.economy.owns("bag") {
                         Toggle("Bag", isOn: Binding(get: { pet.bagOn }, set: { _ in pet.toggleBag() }))
-                            .toggleStyle(.button)
+                            .toggleStyle(.kiciButton)
                     }
                     toy("Mirror", "mirror", on: pet.mirrorOn, action: pet.toggleMirror,
                         help: "A floor mirror: drag it to move it. There's another cat in there")
@@ -181,7 +246,7 @@ struct StatusView: View {
                     Spacer()
                 }
             }
-
+        case .tricks:
             VStack(alignment: .leading, spacing: 6) {
                 Text("Tricks").font(.caption).foregroundStyle(.secondary)
                 ForEach(Tricks.all, id: \.id) { t in
@@ -218,7 +283,7 @@ struct StatusView: View {
                     Spacer()
                 }
             }
-
+        case .look:
             VStack(alignment: .leading, spacing: 5) {
                 Text("Appearance").font(.caption).foregroundStyle(.secondary)
                 HStack {
@@ -234,12 +299,16 @@ struct StatusView: View {
                     Toggle("Fade near pointer", isOn: Binding(get: { pet.look.fadeNear }, set: { pet.setLook(fadeNear: $0) }))
                         .help("Anything of hers fades right down while your pointer is close to it")
                 }
+                Stepper(value: $pet.basketIdleMinutes, in: 0...30, step: 1) {
+                    Text(pet.basketIdleMinutes == 0 ? "Basket menu stays open" : "Basket menu closes after \(Int(pet.basketIdleMinutes)) min idle")
+                }
+                .help("Pick her up and drop her in the basket that swings out on the right: the menu, on signboards. Left alone this long, she hops out")
                 Toggle("Hide everything (⌃⌥H)", isOn: Binding(get: { pet.look.hidden }, set: { pet.setLook(hidden: $0) }))
                     .help("She carries on unseen, and nothing of hers takes a click, until you switch it back")
             }
-            .toggleStyle(.checkbox)
+            .toggleStyle(.kiciCheckbox)
             .controlSize(.small)
-
+        case .pomodoro:
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Pomodoro").font(.caption).foregroundStyle(.secondary)
@@ -274,7 +343,7 @@ struct StatusView: View {
                 }
                 .controlSize(.small)
             }
-
+        case .ownWay:
             VStack(alignment: .leading, spacing: 6) {
                 Text("On her own").font(.caption).foregroundStyle(.secondary)
                 auto("Mice", $pet.miceOn, now: pet.mouseNow)
@@ -287,28 +356,8 @@ struct StatusView: View {
                 auto("Hide and seek", $pet.hideSeekOn, now: pet.hideNow, help: "After 20 minutes without attention")
                 auto("Break reminders", $pet.breakBuddyOn, now: pet.breakNow, help: "After 50 minutes of typing")
             }
-            .toggleStyle(.switch).controlSize(.small)
-
-            DisclosureGroup("Diagnostics", isExpanded: $showDiagnostics) {
-                VStack(alignment: .leading, spacing: 4) {
-                    row("State", m.petState.rawValue)
-                    row("Animation", pet.diagnostics.anim)
-                    row("Active window", pet.diagnostics.activeWindow)
-                    row("Window poll", "2 Hz · \(pet.diagnostics.lastPoll)")
-                    row("Render", pet.diagnostics.frameRate)
-                    row("Hunger / engagement", String(format: "%.3f / %.3f", m.hunger, m.engagement))
-                }
-                .font(.caption.monospacedDigit())
-                .padding(.top, 4)
-            }
-            .font(.caption)
-
-            Divider()
-            Button("Quit kici") { NSApp.terminate(nil) }
-                .buttonStyle(.borderless)
+            .toggleStyle(.kiciSwitch).controlSize(.small)
         }
-        .padding(16)
-        .frame(width: 300)
     }
 
     private func stateLabel(_ m: PetMetrics) -> String {

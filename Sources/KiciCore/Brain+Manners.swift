@@ -78,6 +78,7 @@ public extension PetBrain {
         if state == .napping { wake(now: now) }
         life.m.grudgeUntil = now.addingTimeInterval(minutes * 60)
         hunt = nil; callTarget = nil; life.fetch = nil
+        annoyed(now: now)                                     // the tail says it first
     }
     var isSulking: Bool { life.m.grudgeUntil != nil || life.m.huffUntil != nil || life.m.packingUntil != nil }
     func forgive(now: Date) { life.m.grudgeUntil = nil; life.m.huffUntil = nil; life.m.packingUntil = nil }
@@ -88,6 +89,7 @@ public extension PetBrain {
         life.m.huffUntil = now.addingTimeInterval(20 + 50 * mind.trait("pride"))
         life.m.huffSpot = nil
         hunt = nil
+        annoyed(now: now)
     }
 
     /// You're not looking: she gets up to something. `caught` when you come back.

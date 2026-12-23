@@ -1,5 +1,55 @@
 {
  "anims": {
+  "arch_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "arch_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "arch_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "arch_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "arch_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "arch_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "arch_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "arch_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "arch_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "arch_senior.png",
+   "frames": 24,
+   "loop": true
+  },
   "bat_frail": {
    "anchor": [
     0.5,
@@ -445,6 +495,56 @@
    "cols": 24,
    "file": "bird_preen.png",
    "frameSize": 128,
+   "frames": 24,
+   "loop": true
+  },
+  "blep_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "blep_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "blep_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "blep_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "blep_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "blep_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "blep_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "blep_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "blep_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "blep_senior.png",
    "frames": 24,
    "loop": true
   },
@@ -2418,6 +2518,106 @@
    "frames": 48,
    "loop": true
   },
+  "dustmotes_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "dustmotes_frail.png",
+   "frames": 32,
+   "loop": true
+  },
+  "dustmotes_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "dustmotes_kitten.png",
+   "frames": 32,
+   "loop": true
+  },
+  "dustmotes_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "dustmotes_normal.png",
+   "frames": 32,
+   "loop": true
+  },
+  "dustmotes_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "dustmotes_overweight.png",
+   "frames": 32,
+   "loop": true
+  },
+  "dustmotes_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "dustmotes_senior.png",
+   "frames": 32,
+   "loop": true
+  },
+  "earswivel_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "earswivel_frail.png",
+   "frames": 32,
+   "loop": true
+  },
+  "earswivel_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "earswivel_kitten.png",
+   "frames": 32,
+   "loop": true
+  },
+  "earswivel_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "earswivel_normal.png",
+   "frames": 32,
+   "loop": true
+  },
+  "earswivel_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "earswivel_overweight.png",
+   "frames": 32,
+   "loop": true
+  },
+  "earswivel_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "earswivel_senior.png",
+   "frames": 32,
+   "loop": true
+  },
   "eat_frail": {
    "anchor": [
     0.5,
@@ -3828,6 +4028,56 @@
    "frames": 24,
    "loop": true
   },
+  "headtilt_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headtilt_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headtilt_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headtilt_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headtilt_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headtilt_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headtilt_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headtilt_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "headtilt_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "headtilt_senior.png",
+   "frames": 24,
+   "loop": true
+  },
   "highfive_frail": {
    "anchor": [
     0.5,
@@ -4046,6 +4296,56 @@
    "cols": 12,
    "file": "hiss_visitorold.png",
    "frames": 12,
+   "loop": true
+  },
+  "humansit_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "humansit_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "humansit_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "humansit_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "humansit_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "humansit_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "humansit_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "humansit_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "humansit_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "humansit_senior.png",
+   "frames": 24,
    "loop": true
   },
   "keeper_idle": {
@@ -4446,6 +4746,56 @@
    "cols": 8,
    "file": "leap_visitorold.png",
    "frames": 8,
+   "loop": true
+  },
+  "liplick_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "liplick_frail.png",
+   "frames": 16,
+   "loop": true
+  },
+  "liplick_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "liplick_kitten.png",
+   "frames": 16,
+   "loop": true
+  },
+  "liplick_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "liplick_normal.png",
+   "frames": 16,
+   "loop": true
+  },
+  "liplick_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "liplick_overweight.png",
+   "frames": 16,
+   "loop": true
+  },
+  "liplick_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 16,
+   "file": "liplick_senior.png",
+   "frames": 16,
    "loop": true
   },
   "lookaround_frail": {
@@ -5397,6 +5747,56 @@
    "frames": 48,
    "loop": true
   },
+  "nodoff_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nodoff_frail.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nodoff_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nodoff_kitten.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nodoff_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nodoff_normal.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nodoff_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nodoff_overweight.png",
+   "frames": 48,
+   "loop": true
+  },
+  "nodoff_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 48,
+   "file": "nodoff_senior.png",
+   "frames": 48,
+   "loop": true
+  },
   "oneeye_frail": {
    "anchor": [
     0.5,
@@ -5567,6 +5967,56 @@
    "frames": 48,
    "loop": true
   },
+  "paweyes_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "paweyes_frail.png",
+   "frames": 32,
+   "loop": true
+  },
+  "paweyes_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "paweyes_kitten.png",
+   "frames": 32,
+   "loop": true
+  },
+  "paweyes_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "paweyes_normal.png",
+   "frames": 32,
+   "loop": true
+  },
+  "paweyes_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "paweyes_overweight.png",
+   "frames": 32,
+   "loop": true
+  },
+  "paweyes_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "paweyes_senior.png",
+   "frames": 32,
+   "loop": true
+  },
   "pawlift_frail": {
    "anchor": [
     0.5,
@@ -5734,6 +6184,56 @@
    ],
    "cols": 24,
    "file": "pawlift_visitorold.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawshake_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawshake_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawshake_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawshake_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawshake_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawshake_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawshake_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawshake_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "pawshake_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "pawshake_senior.png",
    "frames": 24,
    "loop": true
   },
@@ -9567,6 +10067,156 @@
    "frames": 12,
    "loop": true
   },
+  "tailcaught_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailcaught_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailcaught_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailcaught_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailcaught_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailcaught_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailcaught_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailcaught_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailcaught_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "tailcaught_senior.png",
+   "frames": 24,
+   "loop": true
+  },
+  "tailchase_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "tailchase_frail.png",
+   "frames": 32,
+   "loop": true
+  },
+  "tailchase_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "tailchase_kitten.png",
+   "frames": 32,
+   "loop": true
+  },
+  "tailchase_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "tailchase_normal.png",
+   "frames": 32,
+   "loop": true
+  },
+  "tailchase_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "tailchase_overweight.png",
+   "frames": 32,
+   "loop": true
+  },
+  "tailchase_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "tailchase_senior.png",
+   "frames": 32,
+   "loop": true
+  },
+  "taillash_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "taillash_frail.png",
+   "frames": 24,
+   "loop": true
+  },
+  "taillash_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "taillash_kitten.png",
+   "frames": 24,
+   "loop": true
+  },
+  "taillash_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "taillash_normal.png",
+   "frames": 24,
+   "loop": true
+  },
+  "taillash_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "taillash_overweight.png",
+   "frames": 24,
+   "loop": true
+  },
+  "taillash_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 24,
+   "file": "taillash_senior.png",
+   "frames": 24,
+   "loop": true
+  },
   "tailup_frail": {
    "anchor": [
     0.5,
@@ -9896,6 +10546,56 @@
    "cols": 36,
    "file": "vomit_visitorold.png",
    "frames": 36,
+   "loop": true
+  },
+  "wantout_frail": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "wantout_frail.png",
+   "frames": 32,
+   "loop": true
+  },
+  "wantout_kitten": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "wantout_kitten.png",
+   "frames": 32,
+   "loop": true
+  },
+  "wantout_normal": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "wantout_normal.png",
+   "frames": 32,
+   "loop": true
+  },
+  "wantout_overweight": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "wantout_overweight.png",
+   "frames": 32,
+   "loop": true
+  },
+  "wantout_senior": {
+   "anchor": [
+    0.5,
+    0.1125
+   ],
+   "cols": 32,
+   "file": "wantout_senior.png",
+   "frames": 32,
    "loop": true
   },
   "wiggle_frail": {

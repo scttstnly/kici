@@ -93,7 +93,7 @@ extension PetBrain {
             return false
         case .cover:
             life.anim = "bury"
-            if now >= t.until { life.litter = nil }
+            if now >= t.until { life.litter = nil; if mind.isOn("pawshake") { oneShotQueue.append(("pawshake", 1.4)) } }   // ugh, litter
             return false
         case .fetch:
             // come and get you

@@ -70,6 +70,13 @@ public struct Mind: Codable, Equatable, Sendable {
     public var ageOverride: Int?
     /// Things on their way to being learned (trick lessons, mirror meetings). Doesn't count toward age.
     public var progress: [String: Double]?
+    /// How likely she is to take an interest each time (the things set off by what you do with the mouse).
+    public var chances: [String: Double]?
+    public static let defaultChance: [String: Double] = ["dragbat": 0.25, "scrollwatch": 0.5, "dockpounce": 0.6]
+    public func chance(_ id: String) -> Double { min(1, max(0, chances?[id] ?? Mind.defaultChance[id] ?? 1)) }
+    public mutating func setChance(_ id: String, _ v: Double) {
+        var c = chances ?? [:]; c[id] = min(1, max(0, v)); chances = c
+    }
     /// A cat born with her nature set (the guest cats, once you can play as them): the dials don't move,
     /// and don't count toward age. `baseline` is where each dial started.
     public var fixedTraits: Bool?

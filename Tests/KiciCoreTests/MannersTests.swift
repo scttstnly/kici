@@ -38,7 +38,10 @@ final class MannersTests: XCTestCase {
         XCTAssertTrue(b.isSulking)
         b.call(to: CGPoint(x: 900, y: 100), ignore: false, now: t0.addingTimeInterval(1))
         let (_, sulk) = run(b, seconds: 4, start: 0.5, world: floor)
-        XCTAssertTrue(sulk.dropFirst(10).allSatisfy { $0.anim == "sitback" }, "back turned, deaf to calls")
+        XCTAssertTrue(sulk.contains { $0.anim == "taillash" }, "the tail says it first (rev 15)")
+        let rest = sulk.dropFirst(10).drop { $0.anim == "taillash" }
+        XCTAssertFalse(rest.isEmpty)
+        XCTAssertTrue(rest.allSatisfy { $0.anim == "sitback" }, "back turned, deaf to calls")
         XCTAssertFalse(sulk.last!.facingRight, "facing away from you")
         let (_, after) = run(b, seconds: 6, start: 4.5, world: floor)
         XCTAssertTrue(after.contains { $0.events.contains(.forgave) })

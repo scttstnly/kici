@@ -173,6 +173,8 @@ final class SpriteLibrary {
         let sickFallback = variant.hasPrefix("sick") && manifest.anims["\(anim)_sick"] != nil ? "\(anim)_sick" : nil
         let name = manifest.anims["\(anim)_\(variant)"] != nil ? "\(anim)_\(variant)"
             : sickFallback ?? (manifest.anims[anim] != nil ? anim : "\(anim)_normal")
+        // (an animation whose art isn't in yet shows as her plain sit rather than freezing on the last frame)
+        if manifest.anims[name] == nil && anim != "sit" { return sheet("sit", variant: variant, recolour: spec) }
         let key = spec.map { "\(name)#\($0.key)" } ?? name
         if let s = cache[key] {
             order.removeAll { $0 == key }; order.append(key)

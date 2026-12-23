@@ -87,6 +87,21 @@ item. Completely silent: all feedback is visual.
   when an app opens. On a low battery she lies flat and slows down; plug in and she perks up and goes to
   the warm spot by the charger. Past your bedtime (set in the menu) she yawns, then lies across your
   window, then comes to get you; click her for half an hour's peace. None of this needs any permissions.
+- **The basket menu.** Pick her up and a basket swings out on a hook at the right of the screen; drop
+  her in it and the menu assembles on signboards above and to the left of it, while her head follows
+  your pointer. Everything in the menu bar's menu is there (one board per section, tabs to swap). It
+  folds away when you lift her out, click somewhere else, press its close button, or leave it alone
+  for the idle time set in Appearance. The menu bar menu stays as it is.
+- **Moods you can read.** She chases her tail when she's bored (and pretends she meant to), nods off
+  late at night or after dinner, forgets her tongue (the blep), sits like a person, naps with a paw over
+  her eyes somewhere bright, arches and sidles away when something gives her a fright, licks her lips
+  after food, shakes a paw that's stepped in something, turns her ears to sounds without waking, tilts
+  her head at anything new, lashes her tail with her back to you when you've annoyed her, bats at dust in
+  the sunbeam, and, bored for long enough, asks to be let out at the edge of the screen (click her: off
+  she goes, and comes back in a few minutes with something she found).
+- **How often she reacts to what you do.** In the Brain window, batting at what you drag, watching you
+  scroll and pouncing at the Dock each have a chance slider (25%, 50% and 60% to start): how likely she is
+  to bother, each time.
 - **Tricks.** Sit, high five, spin and lie down, taught with the clicker: start a lesson from the menu
   and she offers things; click her the moment she does the one you want. Once she knows a trick, Ask
   and she (mostly) obliges. Each learned trick counts toward her age.

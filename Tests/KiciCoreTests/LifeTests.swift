@@ -142,7 +142,7 @@ final class LifeTests: XCTestCase {
             return w
         }) { $0.state == .napping }
         XCTAssertEqual(o.state, .napping)
-        XCTAssertEqual(o.anim, "sunbathe")
+        XCTAssertTrue(["sunbathe", "paweyes"].contains(o.anim), "belly up, or a paw over her eyes (rev 15)")
         XCTAssertTrue((1000...1200).contains(o.position.x))
     }
 

@@ -245,7 +245,7 @@ struct ShopView: View {
             // the tabs
             HStack(spacing: 5) {
                 ForEach(Economy.Category.allCases, id: \.self) { c in
-                    Button { tab = c } label: {
+                    Button { tab = c; if c == .treats { pet.treatsShown() } } label: {
                         Text(c.rawValue).font(.system(size: 12, weight: .bold, design: .rounded))
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(Capsule().fill(tab == c ? pink : Color.white.opacity(0.7)))

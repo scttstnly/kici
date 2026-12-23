@@ -74,6 +74,8 @@ public struct WorldSnapshot: Sendable {
     public var pastBedtime = false
     /// -1: the charger's on the left of the screen (MagSafe), 1: right.
     public var chargerSide: CGFloat = -1
+    /// Rev 15: a guest's puddle on the floor (its x), if there is one.
+    public var puddle: CGFloat?
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -124,6 +126,10 @@ public enum BrainEvent: Equatable, Sendable {
     case dockPounce, warmSpot, rolledOff, pouncedDrop, pouncedScroll, bedtimeNudge
     case mirrorHiss, mirrorCurious, mirrorKnown
     case trickRewarded(String), trickLearned(String), trickMissed, trickDone(String), trickRefused
+    // rev 15
+    case tailChase, blep, humanSit, spooked, tailLash, dustMotes, wantsOut, wentOut, cameBackIn
+    // rev 16
+    case inBasket, outOfBasket
     case mealEaten                     // she got to the bowl and started on it
     case bowlRefused                   // she won't eat with the bowl there
     case usedLitter(protest: Bool, at: CGPoint)
@@ -204,6 +210,8 @@ public final class PetBrain {
         case boxed(windowID: Int, offset: CGFloat, until: Date)
         /// Curled up asleep on the cursor.
         case curled(at: CGPoint)
+        /// Sitting in the basket (the basket menu is open).
+        case basket(at: CGPoint)
     }
 
     public struct Tuning: Sendable {
@@ -396,6 +404,7 @@ public final class PetBrain {
     public var mind = Mind()
     static let vacuumID = -2           // windowID tag for a jump aimed at the vacuum's lid
     var habits = Habits()
+    var moods = Moods()
     var habitsEngaged = false
     var lowBattery = false
     var chargerSide: CGFloat = -1
@@ -649,6 +658,7 @@ public final class PetBrain {
         }
 
         updateToy(map: map, now: now, dt: dt)
+        moodsNotice(world: world, now: now)
 
         switch place {
         case .held:
@@ -656,6 +666,9 @@ public final class PetBrain {
 
         case .curled(let at):
             curledTick(at: at, world: world, now: now)
+
+        case .basket(let at):
+            position = at
 
         case .cardboard(let until):
             cardboardTick(until: until, world: world, map: map, now: now)
@@ -874,9 +887,11 @@ public final class PetBrain {
         }()
         lifeTick(world: world, map: map, now: now, dt: dt)
         mannersTick(world: world, map: map, now: now)
+        moodsTick(world: world, map: map, now: now)
         if !stepped { groundSpeed = 0 }
         var anim = animName(now: now, metrics: metrics, moving: moving)
         if lowBattery && (anim == "sit" || anim == "wrapsit" || anim == "rest") { anim = "sploot" }     // the battery's low: flat out
+        moods.lastAnim = anim
         var animRate = 1.0
         if ["run", "zoom", "carry"].contains(anim) && stepped { animRate = Double(min(max(groundSpeed / tuning.nav.runSpeed, 0.45), 2.6)) }
         if anim == "climb" && rushing { animRate = 1.7 }
@@ -894,7 +909,7 @@ public final class PetBrain {
                            animRate: animRate,
                            engaged: laser != nil || chasingMouse || chasingBird || hunt != nil || callTarget != nil
                                || toy != nil || place == .held || rubTarget != nil || hide != nil || boxTarget != nil
-                               || { if case .vacuum = place { return true }; return false }() || lifeEngaged || habitsEngaged,
+                               || { if case .vacuum = place { return true }; return false }() || lifeEngaged || habitsEngaged || isInBasket,
                            knick: life.knick.map { PropOutput(kind: $0.kind, position: $0.pos) },
                            ball: life.ball.map { BallOutput(position: $0.pos, angle: $0.angle,
                                                              moving: $0.held || $0.surface == nil || $0.vel.dx != 0) },
@@ -1812,6 +1827,7 @@ public final class PetBrain {
         switch place {
         case .held: return "dangle"
         case .curled: return "nap"
+        case .basket: return "basket"
         case .vacuum: return spinUntil != nil ? "spin" : "sit"
         case .cardboard: return life.anim ?? "sit"
         case .boxed: return "rest"
@@ -1846,8 +1862,10 @@ public final class PetBrain {
         switch state {
         case .napping:
             if life.m.oneEyeUntil != nil { return "oneeye" }                    // called while asleep: one eye
-            return life.sunbathing ? "sunbathe" : life.dreamUntil != nil ? "dream"
-                : life.hot && mind.isOn("sprawl") ? "sprawl" : "nap"
+            if moods.earUntil != nil { return "earswivel" }                     // a sound: her ears go to it
+            if life.dreamUntil != nil { return "dream" }
+            if moods.pawEyes { return "paweyes" }                               // somewhere bright: a paw over her eyes
+            return life.sunbathing ? "sunbathe" : life.hot && mind.isOn("sprawl") ? "sprawl" : "nap"
         case .idleAction: return idleAnim ?? "groom"
         case .climbing: return "climb"
         default: break

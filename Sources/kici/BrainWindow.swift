@@ -9,6 +9,8 @@ struct BehaviourRow: Identifiable {
     let group: String
     var help: String = ""
     var isOn: Binding<Bool>?
+    /// How likely she is to bother, each time (0...1), for things set off by what you do.
+    var chance: Binding<Double>?
     var run: (() -> Void)?
 }
 
@@ -184,6 +186,11 @@ struct BrainView: View {
                             HStack {
                                 if let on = r.isOn { Toggle(r.title, isOn: on) } else { Text(r.title) }
                                 Spacer()
+                                if let c = r.chance {
+                                    Slider(value: c, in: 0...1).frame(width: 80)
+                                        .help("How likely she is to bother, each time")
+                                    Text("\(Int((c.wrappedValue * 100).rounded()))%").monospacedDigit().frame(width: 34, alignment: .trailing)
+                                }
                                 if let run = r.run {
                                     Button(action: run) { Image(systemName: "play.fill") }
                                         .buttonStyle(.borderless).help("Now")

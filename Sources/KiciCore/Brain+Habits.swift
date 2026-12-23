@@ -16,6 +16,8 @@ struct Habits {
     var nextCursorNapAt: Date?
     // dragging
     var dragging = false
+    var dragInterest: Bool?                       // rolled once per drag
+    var scrollInterest: Bool?                     // rolled once per bout of scrolling
     var drop: (point: CGPoint, at: Date)?
     // the Dock
     var dockPounce: (dir: CGFloat, at: Date)?
@@ -65,13 +67,14 @@ extension PetBrain {
     public func appLaunched(dock side: DockSide, now: Date) {
         guard mind.isOn("dockpounce"), now >= habits.nextDockAt, state != .sick, side != .hidden else { return }
         habits.nextDockAt = now.addingTimeInterval(25)
-        if state == .napping { oneShotGlance("lookaround", 1.0, now: now); return }
+        if state == .napping { earTwitch(now: now); return }
         guard case .surface(let id, _) = place, hunt == nil, toy == nil, laser == nil else { return }
         let screen = cachedMap?.screen ?? CGRect(x: 0, y: 0, width: 1000, height: 800)
         let dir: CGFloat = side == .left ? -1 : side == .right ? 1 : (screen.midX >= position.x ? 1 : -1)
         facingRight = dir > 0
         // on the floor, and the Dock's below her: a pounce at it. Otherwise a hard stare in its direction.
-        if id == 0 && random(0...1) < 0.6 {
+        guard random(0...1) < mind.chance("dockpounce") else { return }
+        if id == 0 {
             oneShot = ("crouch", now.addingTimeInterval(0.5)); oneShotQueue = [("wiggle", 0.5)]
             habits.dockPounce = (dir, now.addingTimeInterval(1.0))
         } else {
@@ -178,6 +181,7 @@ extension PetBrain {
     /// before her own pastimes. Nil = nothing to do.
     func habitsStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
         guard state != .sick else { return nil }
+        if let m = archStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }       // a fright first
         // a pounce at the Dock (after the crouch and wiggle)
         if let d = habits.dockPounce {
             if now < d.at { return false }
@@ -241,7 +245,9 @@ extension PetBrain {
             events.append(.pouncedDrop)
             return true
         }
-        if mind.isOn("dragbat"), let d = world.drag, !world.perchTracked, case .surface = place {
+        if world.drag == nil { habits.dragInterest = nil }
+        else if habits.dragInterest == nil { habits.dragInterest = random(0...1) < mind.chance("dragbat") }
+        if mind.isOn("dragbat"), habits.dragInterest == true, let d = world.drag, !world.perchTracked, case .surface = place {
             habits.dragging = true
             habitsEngaged = true
             hunt = nil
@@ -272,7 +278,9 @@ extension PetBrain {
             return true
         }
         // the page scrolling by
-        if mind.isOn("scrollwatch"), let sp = world.scrollPoint, case .surface = place, hunt == nil {
+        if world.scrollPoint == nil && habits.scrollSeenAt == nil { habits.scrollInterest = nil }
+        else if world.scrollPoint != nil && habits.scrollInterest == nil { habits.scrollInterest = random(0...1) < mind.chance("scrollwatch") }
+        if mind.isOn("scrollwatch"), habits.scrollInterest == true, let sp = world.scrollPoint, case .surface = place, hunt == nil {
             let s = currentSurface(id, map: map)
             let below = s.y - sp.y, beside = abs(sp.x - position.x)
             let inView = (below > 20 && below < 520 && sp.x > s.x0 - 60 && sp.x < s.x1 + 60) || (beside < 420 && abs(below) < 520)
@@ -324,6 +332,7 @@ extension PetBrain {
         if let m = mirrorStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = warmSpotStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         if let m = cursorNapStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = moodsStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         return nil
     }
 

@@ -64,6 +64,7 @@ final class PetController: ObservableObject {
     private var oscCount = 0
     private var lastNight: Bool?
     private var shareAnswer: Bool?
+    private var puddleX: CGFloat?
     private var eatingAtBowl = false
     private var skyWindowUntil: Date?
     private var hideKey: HotKey?
@@ -107,6 +108,12 @@ final class PetController: ObservableObject {
     private var postPanel: PoopPanel?
     // rev 14: what you're doing at the Mac, the mirror, tricks, bedtime, photos
     private let input = InputWatcher()
+    // rev 16: the basket menu
+    private var basket: BasketRig!
+    private lazy var boards = BoardsController(pet: self)
+    private var wasInBasket = false
+    private var clickAway: Any?
+    @Published var basketIdleMinutes: Double = 2 { didSet { settings.set(basketIdleMinutes, forKey: "basketIdleMinutes") } }
     private var mirrorPanel: PoopPanel?
     @Published private(set) var mirrorOn = false
     private var mirrorX: CGFloat?
@@ -264,8 +271,21 @@ final class PetController: ObservableObject {
         }
         view.onMouseDown = { [weak self] in self?.squash() }
         view.onClick = { [weak self] in self?.petTapped() }
-        view.onDrag = { [weak self] p in self?.lastInteraction = Date(); self?.brain.hold(at: p, now: Date()) }
-        view.onDragEnd = { [weak self] v in self?.brain.release(velocity: v, now: Date()) }
+        view.onDrag = { [weak self] p in
+            guard let self else { return }
+            self.lastInteraction = Date()
+            self.brain.hold(at: p, now: Date())
+            self.basket.swingOut()                                   // the basket swings out while she's held
+        }
+        view.onDragEnd = { [weak self] v in
+            guard let self else { return }
+            if self.basket.isOut, self.basket.dropRect.contains(NSEvent.mouseLocation) {
+                self.putInBasket()
+            } else {
+                self.brain.release(velocity: v, now: Date())
+                if !self.brain.isInBasket { self.basket.swingAway(after: 0.6) }
+            }
+        }
         toyPanel?.onClear = { [weak self] in self?.brain.acceptGift(now: Date()) }
         toyPanel?.onDrag = { [weak self] p in self?.lastInteraction = Date(); self?.brain.holdToy(at: p, now: Date()) }
         toyPanel?.onThrow = { [weak self] v in self?.brain.throwToy(velocity: v, now: Date()) }
@@ -289,6 +309,9 @@ final class PetController: ObservableObject {
         postPanel?.onClear = { [weak self] in self?.lastInteraction = Date(); self?.brain.scratchPost(now: Date()) }
         postPanel?.onDrag = { [weak self] p in self?.movePost(to: p.x) }
         postPanel?.onThrow = { _ in }
+        SpriteLibrary.shared = library
+        basket = BasketRig(library: library)
+        if settings.object(forKey: "basketIdleMinutes") != nil { basketIdleMinutes = settings.double(forKey: "basketIdleMinutes") }
         mirrorPanel = PoopPanel(library: library, prop: "mirror")
         mirrorPanel?.staysOnClick = true
         mirrorPanel?.onClear = { [weak self] in self?.lastInteraction = Date() }
@@ -586,6 +609,53 @@ final class PetController: ObservableObject {
 
     // MARK: - rev 14: the mirror, tricks, bedtime, photos
 
+    // MARK: - rev 16: the basket menu
+
+    private func putInBasket() {
+        lastInteraction = Date()
+        brain.putInBasket(at: basket.seat, now: Date())
+        basket.bump()
+        basket.order(around: panel)
+        boards.assemble(beside: basket.basketFrame)
+        // clicking anywhere else (in another app) folds it away
+        if clickAway == nil {
+            clickAway = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                guard let self, self.brain.isInBasket else { return }
+                let p = NSEvent.mouseLocation
+                if !self.boards.frame.contains(p) && !self.basket.dropRect.contains(p) { self.closeBasketMenu() }
+            }
+        }
+    }
+
+    /// Close the basket menu: she hops out, the boards go back up, the basket swings away.
+    func closeBasketMenu() {
+        brain.hopOutOfBasket(now: Date())
+        basketClosed()
+    }
+
+    private func basketClosed() {
+        boards.disassemble()
+        if let m = clickAway { NSEvent.removeMonitor(m); clickAway = nil }
+        if !(lastOut?.held ?? false) { basket.swingAway(after: 0.8) }
+    }
+
+    /// Once a frame: the swing, her seat in it, and the ways it closes.
+    private func basketTick(dt: Double) {
+        basket.update(dt: dt)
+        let inBasket = brain.isInBasket
+        if inBasket {
+            brain.basketMoved(to: basket.seat)
+            basket.order(around: panel)
+            let m = NSEvent.mouseLocation, b = basket.basketFrame
+            if hypot(m.x - b.midX, m.y - b.midY) < 160 { boards.lastActivity = Date() }
+            // left alone long enough, she gets bored and hops out
+            if basketIdleMinutes > 0, Date().timeIntervalSince(boards.lastActivity) > basketIdleMinutes * 60 { closeBasketMenu() }
+        } else if wasInBasket {
+            basketClosed()                                           // lifted out (or out on her own)
+        }
+        wasInBasket = inBasket
+    }
+
     /// "23:30" for 23.5 (past 24 wraps to the small hours).
     static func clockLabel(_ h: Double) -> String {
         let t = h.truncatingRemainder(dividingBy: 24)
@@ -658,6 +728,9 @@ final class PetController: ObservableObject {
         lastPhoto = url
         if !candid { particles.emit(.sparkle, at: headPoint(dy: 6), rise: 20, duration: 0.8) }
     }
+    /// The Treats tab in the shop: just looking makes her lick her lips.
+    func treatsShown() { brain.lickLips(now: Date()) }
+
     func openAlbum() {
         try? FileManager.default.createDirectory(at: PhotoBooth.folder, withIntermediateDirectories: true)
         NSWorkspace.shared.open(PhotoBooth.folder)
@@ -974,6 +1047,7 @@ final class PetController: ObservableObject {
                 brain.play("glare", for: 2.0, now: Date())
             case .vomited(let at):
                 puddlePanel?.show(at: at)
+                puddleX = at.x
             case .tattled:
                 think("litter")
             case .broughtFish(let n):
@@ -1061,6 +1135,9 @@ final class PetController: ObservableObject {
         func m(_ id: String) -> Binding<Bool> {
             Binding(get: { [unowned self] in self.mind.isOn(id) }, set: { [unowned self] in self.mind.setOn(id, $0) })
         }
+        func ch(_ id: String) -> Binding<Double> {
+            Binding(get: { [unowned self] in self.mind.chance(id) }, set: { [unowned self] in self.mind.setChance(id, $0); self.mindDirty = true })
+        }
         let now = { Date() }
         let own = "On her own", care = "Care", play = "Play", pomodoro = "Pomodoro"
         let manners = "Mannerisms", traits = "Temperament", people = "With you", cats = "With other cats", world = "The world"
@@ -1138,18 +1215,31 @@ final class PetController: ObservableObject {
             .init(id: "baggame", title: "The bag game with a friend", group: cats, isOn: m("baggame")),
             .init(id: "mousedish", title: "A mouse shares her dish", group: care, isOn: m("mousedish"),
                   run: { [unowned self] in self.mice.shareDish(x: self.bowlX + 34, now: now()) }),
-            .init(id: "scrollwatch", title: "Watches you scroll", group: manners, isOn: m("scrollwatch"),
+            .init(id: "scrollwatch", title: "Watches you scroll", group: manners, isOn: m("scrollwatch"), chance: ch("scrollwatch"),
                   run: { [unowned self] in self.input.fakeScroll = (CGPoint(x: (self.lastOut?.position.x ?? 400) + 120, y: (self.lastOut?.position.y ?? 200) - 120), 900, now().addingTimeInterval(4)) }),
             .init(id: "cursornap", title: "Sleeps on the cursor", group: manners, isOn: m("cursornap"),
                   run: { [unowned self] in self.brain.cursorNapSoon(now: now()) }),
-            .init(id: "dragbat", title: "Bats at what you drag", group: manners, isOn: m("dragbat")),
-            .init(id: "dockpounce", title: "Pounces when an app opens", group: manners, isOn: m("dockpounce"),
+            .init(id: "dragbat", title: "Bats at what you drag", group: manners, isOn: m("dragbat"), chance: ch("dragbat")),
+            .init(id: "dockpounce", title: "Pounces when an app opens", group: manners, isOn: m("dockpounce"), chance: ch("dockpounce"),
                   run: { [unowned self] in self.brain.appLaunched(dock: InputWatcher.dockSide, now: now()) }),
             .init(id: "battery", title: "Feels the battery", group: care, isOn: m("battery"),
                   run: { [unowned self] in self.brain.pluggedIn(now: now()) }),
             .init(id: "bedtime", title: "Bedtime nudges", group: care, isOn: m("bedtime")),
             .init(id: "mirror", title: "The cat in the mirror", group: manners, isOn: m("mirror"),
                   run: { [unowned self] in self.brain.mirrorSoon() }),
+            .init(id: "tailchase", title: "Chases her tail", group: manners, isOn: m("tailchase"), run: { [unowned self] in self.brain.moodNow("tailchase", now: now()) }),
+            .init(id: "nodoff", title: "Nods off (late, or after dinner)", group: manners, isOn: m("nodoff"), run: { [unowned self] in self.brain.moodNow("nodoff", now: now()) }),
+            .init(id: "blep", title: "The blep", group: manners, isOn: m("blep"), run: { [unowned self] in self.brain.moodNow("blep", now: now()) }),
+            .init(id: "humansit", title: "Sits like a person", group: manners, isOn: m("humansit"), run: { [unowned self] in self.brain.moodNow("humansit", now: now()) }),
+            .init(id: "paweyes", title: "Paw over her eyes when it's bright", group: manners, isOn: m("paweyes"), run: { [unowned self] in self.brain.moodNow("paweyes", now: now()) }),
+            .init(id: "arch", title: "Halloween arch when spooked", group: manners, isOn: m("arch"), run: { [unowned self] in self.brain.moodNow("arch", now: now()) }),
+            .init(id: "liplick", title: "Licks her lips after food", group: care, isOn: m("liplick"), run: { [unowned self] in self.brain.moodNow("liplick", now: now()) }),
+            .init(id: "pawshake", title: "Shakes a wet or dirty paw", group: care, isOn: m("pawshake"), run: { [unowned self] in self.brain.moodNow("pawshake", now: now()) }),
+            .init(id: "earswivel", title: "Ears turn to sounds while she sleeps", group: manners, isOn: m("earswivel"), run: { [unowned self] in self.brain.moodNow("earswivel", now: now()) }),
+            .init(id: "headtilt", title: "Head tilt at something new", group: manners, isOn: m("headtilt"), run: { [unowned self] in self.brain.moodNow("headtilt", now: now()) }),
+            .init(id: "taillash", title: "Tail lash when annoyed", group: people, isOn: m("taillash"), run: { [unowned self] in self.brain.moodNow("taillash", now: now()) }),
+            .init(id: "dustmotes", title: "Bats at dust in the sunbeam", group: world, isOn: m("dustmotes"), run: { [unowned self] in self.brain.moodNow("dustmotes", now: now()) }),
+            .init(id: "wantout", title: "Asks to be let out when bored", group: people, isOn: m("wantout"), run: { [unowned self] in self.brain.moodNow("wantout", now: now()) }),
             .init(id: "showoff", title: "Kitten showing off", group: manners, isOn: m("showoff"), run: { [unowned self] in self.brain.showOffNow(now: now()) }),
 
             .init(id: "skywatch", title: "Watches bad weather from her window", group: world, isOn: m("skywatch"), run: { [unowned self] in self.brain.skyWatchNow(now: now()) }),
@@ -1179,6 +1269,10 @@ final class PetController: ObservableObject {
     private func petTapped() {
         let now = Date()
         lastInteraction = now
+        if brain.isWantingOut {                                      // let her out
+            brain.letOut(now: now)
+            return
+        }
         if brain.trainingTrick != nil {                              // the clicker
             if brain.trainingClick(now: now) { metrics.hunger = max(0, metrics.hunger - 0.02); dirty = true }
             return
@@ -1248,6 +1342,7 @@ final class PetController: ObservableObject {
             }
         case .irritated:
             brain.play("hiss", for: 1.4, now: now)
+            brain.annoyed(now: now)
             shake()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
                 self.particles.emit(.vein, at: self.headPoint(dx: 16, dy: 18), rise: 6, duration: 1.4,
@@ -1512,6 +1607,14 @@ final class PetController: ObservableObject {
                 } else if parts.count >= 3, let x = Double(parts[1]), let y = Double(parts[2]) { debugDrag = CGPoint(x: x, y: y) }
                 else { debugDrag = nil }
             case "launch": brain.appLaunched(dock: InputWatcher.dockSide, now: Date())
+            case "mood": if parts.count > 1 { brain.moodNow(String(parts[1]), now: Date()) }
+            case "chance": if parts.count > 2, let v = Double(parts[2]) { mind.setChance(String(parts[1]), v) }
+            case "basket": basket.swingOut(); DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.putInBasket() }
+            case "basketclose": closeBasketMenu()
+            case "snapbasket":
+                basket.snapshot(to: probe.dir.appendingPathComponent("basket.png"))
+                boards.snapshot(to: probe.dir.appendingPathComponent("boards.png"))
+            case "board": if parts.count > 1, let s = MenuSection.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(String(parts[1])) }) { boards.show(s) }
             case "unlock": setEverythingUnlocked(parts.count < 2 || parts[1] == "on")
             case "run": if parts.count > 1 { behaviourRows.first { $0.id == String(parts[1]) }?.run?() }
             case "battery":     // battery LEVEL 0|1 (on power) | battery real
@@ -1664,6 +1767,7 @@ final class PetController: ObservableObject {
 
     private func render(dt: Double) {
         let now = Date()
+        basketTick(dt: dt)
         world.cursor = debugCursor ?? NSEvent.mouseLocation
         // While the mouse button is down (or a drag just ended) follow her perch window every frame,
         // so a dragged window carries her without the 2 Hz poll's lag.
@@ -1727,6 +1831,7 @@ final class PetController: ObservableObject {
         world.battery = input.battery; world.onPower = input.onPower
         world.pastBedtime = pastBedtime
         world.mirror = mirrorOn ? mirrorX : nil
+        world.puddle = puddlePanel?.isShown == true ? puddleX : nil
         if lessonTrick != nil && brain.trainingTrick == nil { lessonTrick = nil }
         world.boxRim = boxRim
         let kOut = lastOut
@@ -1853,8 +1958,11 @@ final class PetController: ObservableObject {
         }
         animTime += dt * out.animRate
         guard let sheet else { return }
-        let f = sheet.loop ? Int(animTime * library.manifest.fps) % sheet.frames
+        var f = sheet.loop ? Int(animTime * library.manifest.fps) % sheet.frames
                            : min(Int(animTime * library.manifest.fps), sheet.frames - 1)
+        if out.anim == "basket" {                                    // in the basket: her head follows the pointer
+            f = basketFrame(head: CGPoint(x: out.position.x, y: out.position.y + 40), mouse: NSEvent.mouseLocation, frames: sheet.frames)
+        }
         if f != frame || facingRight != out.facingRight {
             frame = f
             facingRight = out.facingRight
@@ -1863,7 +1971,7 @@ final class PetController: ObservableObject {
             view.spriteLayer.contents = sheet.image
             view.spriteLayer.contentsRect = sheet.contentsRect(f)
             view.spriteLayer.anchorPoint = sheet.anchor
-            view.spriteLayer.transform = CATransform3DMakeScale(facingRight ? 1 : -1, 1, 1)
+            view.spriteLayer.transform = CATransform3DMakeScale(facingRight || out.anim == "basket" ? 1 : -1, 1, 1)
             CATransaction.commit()
         }
 
@@ -2104,6 +2212,32 @@ final class PetController: ObservableObject {
                 if t == "highfive" { takePhoto(candid: true) }
             case .trickRefused:
                 break
+            // rev 15
+            case .tailChase:
+                if Double.random(in: 0...1) < 0.1 { DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { self.takePhoto(candid: true) } }
+            case .blep:
+                if Double.random(in: 0...1) < 0.25 { DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.takePhoto(candid: true) } }
+            case .humanSit:
+                if Double.random(in: 0...1) < 0.2 { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.takePhoto(candid: true) } }
+            case .spooked:
+                particles.emit(.exclaim, at: headPoint(dy: 12), rise: 16, duration: 0.8, startScale: 0.4, endScale: 1.2)
+                particles.emit(.sweat, at: headPoint(dx: 14, dy: 6), rise: -6, duration: 0.9)
+            case .tailLash:
+                particles.emit(.vein, at: headPoint(dx: 14, dy: 14), rise: 6, duration: 1.4, startScale: 0.3, endScale: 1.0, hold: true)
+            case .dustMotes:
+                for i in 0..<6 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.45) {
+                        self.particles.emit(.sparkle, at: self.headPoint(dx: CGFloat.random(in: -24...24), dy: CGFloat.random(in: 26...56)),
+                                            rise: CGFloat.random(in: -6...10), drift: CGFloat.random(in: -10...10), duration: 1.1,
+                                            startScale: 0.4, endScale: 0.7)
+                    }
+                }
+            case .wantsOut:
+                particles.emit(.note, at: headPoint(dy: 8), rise: 20, duration: 1.2)
+            case .wentOut, .cameBackIn:
+                break
+            case .inBasket, .outOfBasket:
+                break                                                 // (the basket menu follows brain.isInBasket)
             case .scratched:
                 learn("postScratcher")
                 metrics.engagement = min(1, metrics.engagement + 0.02); dirty = true
@@ -2239,6 +2373,7 @@ final class PetController: ObservableObject {
             }
             if let s = brushSessionStart, now.timeIntervalSince(s) > 8 {
                 brain.nip(now: now)
+                brain.annoyed(now: now)
                 shake()
                 particles.emit(.vein, at: headPoint(dx: 16, dy: 18), rise: 6, duration: 1.0, startScale: 0.3, hold: true)
                 toggleBrush()
