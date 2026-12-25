@@ -337,7 +337,7 @@ final class LifeTests: XCTestCase {
         let world: (Double) -> WorldSnapshot = { _ in WorldSnapshot(screen: self.screen, active: nil, cursor: c) }
         run(b, seconds: 0.5, world: world)
         b.giveBall(now: t0.addingTimeInterval(0.5))
-        b.holdBall(at: c)
+        b.holdBall(at: CGPoint(x: 20, y: screen.minY + 40))                     // (let go right at the edge)
         b.throwBall(velocity: CGVector(dx: -1800, dy: 100), now: t0.addingTimeInterval(0.5))
         // (rev 20, Scott: tossing a toy off the screen puts it back in her inventory; when she bats it off
         // herself, it's lost and she goes looking)

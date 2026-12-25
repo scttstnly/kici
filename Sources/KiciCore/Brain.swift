@@ -395,7 +395,16 @@ public final class PetBrain {
     var nextGiftAt: Date?
     var giftForced = false
     struct Toy { var windowID: Int; var offset: CGFloat; var air: CGVector?; var pos: CGPoint
-                         var offeredAt: Date; var batted = false; var removeAt: Date? }
+                         var offeredAt: Date; var batted = false; var removeAt: Date?
+                         /// Let go right at the edge of the screen, moving out: it's going away (rev 22).
+                         var tossedAway = false }
+
+    /// You let go of something at `p` moving at `v`: was that throwing it off the screen? Only if you let
+    /// go right at the edge (or beyond it), moving outward. Anything else stays on the screen.
+    public func throwsAway(at p: CGPoint, velocity v: CGVector, screen s: CGRect) -> Bool {
+        if p.x < s.minX || p.x > s.maxX { return true }
+        return (p.x < s.minX + 40 && v.dx < -250) || (p.x > s.maxX - 40 && v.dx > 250)
+    }
     var toy: Toy?
     var batPending = false
     var nextMopeAt: Date?
@@ -1602,10 +1611,16 @@ public final class PetBrain {
                 t.pos = CGPoint(x: nx, y: s.y); t.air = nil
                 t.windowID = s.windowID; t.offset = s.isFloor ? nx : nx - (map.rects[s.windowID]?.minX ?? 0)
                 if t.batted { t.removeAt = now.addingTimeInterval(1.5) }
-            } else if nx < map.screen.minX - 80 || nx > map.screen.maxX + 80 {
-                toy = nil; life.fetch = nil; events.append(.toyPutAway); return            // tossed off the screen: put away
+            } else if t.tossedAway && (nx < map.screen.minX - 80 || nx > map.screen.maxX + 80) {
+                toy = nil; life.fetch = nil; events.append(.toyPutAway); return            // thrown off the screen: put away
             } else {
-                t.pos = CGPoint(x: nx, y: ny); t.air = v
+                var x = nx
+                if !t.tossedAway {                                                      // the screen's edges are walls
+                    if x < map.screen.minX + 8 { x = map.screen.minX + 8; v.dx = abs(v.dx) * 0.5 }
+                    if x > map.screen.maxX - 8 { x = map.screen.maxX - 8; v.dx = -abs(v.dx) * 0.5 }
+                }
+                t.pos = CGPoint(x: x, y: max(ny, map.screen.minY)); t.air = v
+                if ny < map.screen.minY { t.pos.y = map.screen.minY; t.air = nil; t.windowID = 0; t.offset = x }   // (never through the floor)
             }
         } else if t.windowID != 0 {
             guard let r = map.rects[t.windowID], let top = map.perchY(t.windowID) else {

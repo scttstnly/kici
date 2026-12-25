@@ -12,6 +12,7 @@ final class PoopPanel {
     /// A prop is being dragged (keep taking clicks until it's let go).
     static var dragging = false
     private(set) var isFading = false
+    private(set) var isFalling = false
 
     private let panel: OverlayPanel
     private let view: ClickView
@@ -126,6 +127,19 @@ final class PoopPanel {
         }
         view.layer?.add(fade, forKey: "fadeout")
         CATransaction.commit()
+    }
+
+    /// Let go in mid-air: it drops (under gravity) onto `ground`.
+    func fall(to ground: CGPoint) {
+        let end = CGPoint(x: (ground.x - view.anchor.x).rounded(), y: (ground.y - view.anchor.y).rounded())
+        let h = max(0, panel.frame.origin.y - end.y)
+        guard panel.isVisible, h > 4 || abs(panel.frame.origin.x - end.x) > 4 else { move(to: ground); return }
+        isFalling = true
+        NSAnimationContext.runAnimationGroup({ c in
+            c.duration = min(0.7, max(0.12, sqrt(2 * Double(h) / 2600)))
+            c.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().setFrameOrigin(end)
+        }, completionHandler: { [weak self] in self?.isFalling = false })
     }
 
     /// Tossed off the screen: off it flies (then `done`).

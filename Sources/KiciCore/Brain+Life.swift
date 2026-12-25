@@ -75,6 +75,7 @@ struct Ball {
     /// Rev 20: you threw it (off the screen = put away, not lost); how much yarn has unravelled (pt);
     /// when she last touched it.
     var thrownByYou = false
+    var tossedAway = false
     var unravelled: CGFloat = 0
     var touchedAt = Date()
     static let yarnLength: CGFloat = 9000
@@ -221,6 +222,9 @@ public extension PetBrain {
         guard toy?.windowID == Self.heldToy else { return }
         toy?.windowID = 0                       // out of your hand (where it lands is set on landing)
         toy?.air = CGVector(dx: max(-1600, min(1600, v.dx)), dy: max(-900, min(1400, v.dy)))
+        let at = toy?.pos ?? position
+        let away = cachedMap.map { throwsAway(at: at, velocity: v, screen: $0.screen) } ?? false
+        toy?.tossedAway = away
         toy?.batted = false
         toy?.removeAt = nil
         toy?.offeredAt = now
@@ -848,6 +852,9 @@ public extension PetBrain {
         life.ball?.held = false
         life.ball?.vel = CGVector(dx: max(-1800, min(1800, v.dx)), dy: max(-1000, min(1400, v.dy)))
         life.ball?.thrownByYou = true
+        let at = life.ball?.pos ?? position
+        let away = cachedMap.map { throwsAway(at: at, velocity: v, screen: $0.screen) } ?? false
+        life.ball?.tossedAway = away
         life.ball?.touchedAt = now
         life.ballPlayUntil = now.addingTimeInterval(random(60...120))
     }
@@ -894,6 +901,12 @@ extension PetBrain {
         if let m = b.meltAt, now >= m {                                                          // the ice is gone
             life.ball = nil; life.ballPlayUntil = nil; events.append(.ballMelted); return
         }
+        if b.thrownByYou && !b.tossedAway {
+            // you threw it, but not off the screen: the edges are walls, and it lands
+            if b.pos.x < map.screen.minX + r { b.pos.x = map.screen.minX + r; b.vel.dx = abs(b.vel.dx) * 0.5 }
+            if b.pos.x > map.screen.maxX - r { b.pos.x = map.screen.maxX - r; b.vel.dx = -abs(b.vel.dx) * 0.5 }
+            if b.surface == 0 { b.offset = b.pos.x }
+        }
         if b.kind == "yarn" {
             // it unravels as it goes; all unravelled (or left alone a while), it's done
             b.unravelled += abs(b.vel.dx * dt) + abs(b.vel.dy * dt) * 0.5
@@ -908,7 +921,7 @@ extension PetBrain {
             }
         }
         if b.pos.x < map.screen.minX - r - 2 || b.pos.x > map.screen.maxX + r + 2 || b.pos.y < map.screen.minY - 200 {
-            if b.thrownByYou {                                                                   // you tossed it away: put away
+            if b.tossedAway {                                                                    // you threw it off: put away
                 life.ball = nil; life.ballPlayUntil = nil; events.append(.ballPutAway); return
             }
             // gone: off the edge of the screen

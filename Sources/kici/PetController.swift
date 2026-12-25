@@ -397,7 +397,9 @@ final class PetController: ObservableObject {
                 else { self.homeProps.put(id, at: nil) }
                 return
             }
-            self.homeProps.move(id, to: self.dropProp(id, at: m, floorOnly: ["cattree", "stool"].contains(id)))
+            let x = self.dropProp(id, at: m, floorOnly: ["cattree", "stool"].contains(id))
+            self.homeProps.shownPanel(id)?.fall(to: self.ground(id, x: x))
+            self.homeProps.move(id, to: x)
         }
         toyMode = settings.bool(forKey: "toyMode")
         floatField = FloatField(library: library)
@@ -708,7 +710,7 @@ final class PetController: ObservableObject {
         postX = cx
         settings.set(Double(cx), forKey: "postX")
         let wasShown = postPanel?.isShown ?? false
-        postPanel?.move(to: CGPoint(x: cx, y: s.minY))
+        if postPanel?.isShown != true { postPanel?.move(to: CGPoint(x: cx, y: s.minY)) }    // (once out, placeToysFrame moves it)
         if !wasShown { panel.orderFrontRegardless() }      // she stands in front of it
     }
 
@@ -901,11 +903,9 @@ final class PetController: ObservableObject {
         placedOn[key] = nil
         return clampFloorX(p.x)
     }
-    /// Thrown off the edge of the screen (or let go beyond it).
+    /// Thrown off the screen: let go right at its edge (or beyond it) moving outward. Anything else lands.
     private func tossedOff(_ v: CGVector, at p: CGPoint) -> Bool {
-        let s = world.screen
-        if p.x < s.minX + 6 || p.x > s.maxX - 6 || p.y < s.minY - 20 { return true }
-        return abs(v.dx) > 1500 && (v.dx < 0 ? p.x < s.minX + 260 : p.x > s.maxX - 260)
+        brain.throwsAway(at: p, velocity: v, screen: world.screen)
     }
     /// Drag it anywhere (it follows your pointer); let go and it lands; toss it off the screen and it's put away.
     private func makePlaceable(_ p: PoopPanel?, _ key: String, set: @escaping (CGFloat) -> Void, putAway: @escaping () -> Void) {
@@ -918,7 +918,9 @@ final class PetController: ObservableObject {
                 if let p { p.flyOff(v) { putAway() } } else { putAway() }
                 return
             }
-            set(self.dropProp(key, at: m))
+            let x = self.dropProp(key, at: m)
+            set(x)
+            p?.fall(to: self.ground(key, x: x))                               // down it drops, onto whatever's below
         }
     }
     /// Once a frame: toys up on windows go where their windows go; tell her where they all are.
@@ -927,10 +929,11 @@ final class PetController: ObservableObject {
         if want != PoopPanel.interactive { PoopPanel.interactive = want }
         world.surfaceOf = placedOn.mapValues(\.sid)
         guard !PoopPanel.dragging else { return }
-        if postOn, let x = postX { let g = ground("post", x: x); postPanel?.move(to: g); world.post = g.x }
-        if mirrorOn, let x = mirrorX { let g = ground("mirror", x: x); mirrorPanel?.move(to: g); world.mirror = g.x }
-        if let x = boxX { let g = ground("box", x: x); boxPanel?.move(to: g); world.box = g.x }
-        if bagOn { let g = ground("bag", x: bagX); bagPanel?.move(to: g); world.bag = g.x }
+        func put(_ p: PoopPanel?, _ g: CGPoint) { if p?.isFalling == false { p?.move(to: g) } }
+        if postOn, let x = postX { let g = ground("post", x: x); put(postPanel, g); world.post = g.x }
+        if mirrorOn, let x = mirrorX { let g = ground("mirror", x: x); put(mirrorPanel, g); world.mirror = g.x }
+        if let x = boxX { let g = ground("box", x: x); put(boxPanel, g); world.box = g.x }
+        if bagOn { let g = ground("bag", x: bagX); put(bagPanel, g); world.bag = g.x }
         var props = world.props
         for (k, x) in homeProps.placed { props[k] = ground(k, x: x).x }
         world.props = props
@@ -1086,7 +1089,7 @@ final class PetController: ObservableObject {
         mirrorX = cx
         settings.set(Double(cx), forKey: "mirrorX")
         let wasShown = mirrorPanel?.isShown ?? false
-        mirrorPanel?.move(to: CGPoint(x: cx, y: s.minY))
+        if mirrorPanel?.isShown != true { mirrorPanel?.move(to: CGPoint(x: cx, y: s.minY)) }
         if !wasShown { panel.orderFrontRegardless() }
     }
 

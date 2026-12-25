@@ -78,7 +78,7 @@ final class HomeProps {
             guard let p = panel(id) else { continue }
             showing.insert(art(id))
             let g = groundFor?(id, x) ?? CGPoint(x: x, y: screen.minY)
-            if !p.isShown { p.show(at: g) } else if !PoopPanel.dragging { p.move(to: g) }
+            if !p.isShown { p.show(at: g) } else if !PoopPanel.dragging && !p.isFalling { p.move(to: g) }
         }
         for (key, p) in panels where !showing.contains(key) && p.isShown { p.hide() }
     }
