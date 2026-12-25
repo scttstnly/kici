@@ -131,7 +131,11 @@ item. Completely silent: all feedback is visual.
   traits now too: dominance, territoriality, energy, vocality, food and hunting drive, independence,
   adaptability, skittishness, handling and nurturing. Housemates come out on the screen (up to the limit,
   taking turns), each with a mind of her own, in her own coat and at her age; click one to pet her. Cats
-  near each other get to know each other. (Shared meals and how they get on with each other come next.)
+  near each other get to know each other. One Feed puts a portion in the bowl for everyone: the boss
+  (or a cat who dislikes whoever's eating) waits her turn, and the bowl's empty once all have eaten. They
+  share the tray, so it fills faster. Friends go and see each other for a headbump; when one likes the
+  other and it isn't returned, she comes asking and gets the cold shoulder; two who dislike each other
+  keep apart, and if one's cornered or surprised, it's an arched back and a hiss.
 - **Keepsakes** (the Brain view's Keepsakes page): a sticker book of firsts, a one-line diary for each
   day, graphs of the last week, her photo album, a daily wish (grant it for fish), streaks of days you
   fed and played with her (with rewards), and her birthday (a party hat, a cake, and her best friend).

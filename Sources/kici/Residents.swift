@@ -58,11 +58,13 @@ final class ResidentsDirector {
         }
     }
 
-    /// Once a frame: each of them thinks and moves.
-    func update(dt: Double, now: Date, world: WorldSnapshot) {
+    /// Once a frame: each of them thinks and moves (each sees the world her own way: her portion in the
+    /// bowl, the other cats).
+    func update(dt: Double, now: Date, worldFor: (String) -> WorldSnapshot, events: (String, [BrainEvent]) -> Void) {
         for c in cats.values {
-            let o = c.brain.update(dt: dt, now: now, world: world, metrics: c.metrics)
+            let o = c.brain.update(dt: dt, now: now, world: worldFor(c.name), metrics: c.metrics)
             c.last = o
+            if !o.events.isEmpty { events(c.name, o.events) }
             c.panel.update(kind: "", anim: o.anim, position: o.position, facingRight: o.facingRight, clipBelow: o.clipBelow,
                            dt: dt, variant: "visitor", rate: o.animRate, guest: c.guest, age: c.brain.mind.stage)
             c.panel.updateHit(mouse: NSEvent.mouseLocation)

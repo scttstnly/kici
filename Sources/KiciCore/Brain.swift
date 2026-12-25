@@ -95,6 +95,8 @@ public struct WorldSnapshot: Sendable {
     /// Rev 20: where her toys are standing (a window top or ledge id; missing = the floor), by name:
     /// "box", "post", "mirror", "bag", "blanket", and her home things by their shop id.
     public var surfaceOf: [String: Int] = [:]
+    /// Rev 24: the other cats of the household who are out (for waiting at the bowl, and getting on).
+    public var others: [OtherCat] = []
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -113,6 +115,22 @@ public struct WorldSnapshot: Sendable {
     public mutating func update(id: Int, frame: CGRect) {
         if let i = windows.firstIndex(where: { $0.id == id }) { windows[i].frame = frame }
         if active?.id == id { active?.frame = frame }
+    }
+}
+
+/// Another cat of the household, as this one sees it.
+public struct OtherCat: Equatable, Sendable {
+    public var name: String
+    public var position: CGPoint
+    public var dominance: Double
+    /// How this cat feels about her (-1...1), and how she feels about this cat.
+    public var myAffinity: Double
+    public var herAffinity: Double
+    public var eating: Bool
+    public var moving: Bool
+    public init(name: String, position: CGPoint, dominance: Double, myAffinity: Double, herAffinity: Double, eating: Bool, moving: Bool) {
+        self.name = name; self.position = position; self.dominance = dominance
+        self.myAffinity = myAffinity; self.herAffinity = herAffinity; self.eating = eating; self.moving = moving
     }
 }
 
@@ -154,6 +172,8 @@ public enum BrainEvent: Equatable, Sendable {
     case clappedAtFly(CGPoint)
     case tugWon, tugLost, foundTreat
     case ballPutAway, yarnDone, toyPutAway
+    // rev 24: with the other cats
+    case hissedAt(String), beckoned(String), rebuffed(String), groomedWith(String)
     case ballMelted, drank, kibble, tankPaw, nibbled, spilledSoil, hairball, tippedTrash, rummaged, pouncedBump
     case caughtWindup, poppedBubble(CGPoint)
     case mealEaten                     // she got to the bowl and started on it
@@ -450,6 +470,7 @@ public final class PetBrain {
     var lastFacingOut = true
     var lastFlipAt = Date.distantPast
     var home = Home()
+    var social = Social()
     static let hammockID = -42
     var habitsEngaged = false
     var lowBattery = false

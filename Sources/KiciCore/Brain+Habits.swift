@@ -182,6 +182,7 @@ extension PetBrain {
     func habitsStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
         guard state != .sick else { return nil }
         if let m = archStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }       // a fright first
+        if let m = socialStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = quirksStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = homeGames(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         // a pounce at the Dock (after the crouch and wiggle)
@@ -335,6 +336,7 @@ extension PetBrain {
         if let m = warmSpotStep(id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         if let m = cursorNapStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = homeVisits(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = socialVisits(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = quirksIdle(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         if let m = moodsStep(id: id, map: map, world: world, now: now, dt: dt, speedK: speedK) { return m }
         return nil

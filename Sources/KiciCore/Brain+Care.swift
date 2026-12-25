@@ -47,6 +47,15 @@ extension PetBrain {
         hunt = nil; rubTarget = nil
         let side: CGFloat = position.x <= bowl.x ? -1 : 1
         if life.hunger < 0.35 { rushUntil = now.addingTimeInterval(0.3); rushing = true }      // starving: she runs
+        // someone's already eating: wait her turn if the other cat outranks her or she doesn't like it
+        if let b = world.others.first(where: { $0.eating && abs($0.position.x - bowl.x) < 70 &&
+                                                ($0.dominance > mind.trait("dominance") || $0.myAffinity < -0.15) }) {
+            let wait = bowl.x + (position.x <= bowl.x ? -110 : 110)
+            if let m = goTo(0, x: wait, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+            facingRight = bowl.x >= position.x
+            life.anim = b.myAffinity < -0.15 ? "airplane" : "sit"
+            return false
+        }
         if let m = goTo(0, x: bowl.x + side * 38, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         facingRight = bowl.x >= position.x
         if bowlTooCloseToLitter(world) {
