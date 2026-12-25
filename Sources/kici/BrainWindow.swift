@@ -174,7 +174,7 @@ struct BrainView: View {
 
     var body: some View {
         Group {
-            if page == 0 { herPage } else if page == 1 { KeepsakesPage(pet: pet) } else { HomePage(pet: pet) }
+            if page == 0 { herPage } else if page == 1 { KeepsakesPage(pet: pet) } else if page == 2 { HomePage(pet: pet) } else { HouseholdPage(pet: pet) }
         }
         .padding(.horizontal, 14).padding(.top, 34).padding(.bottom, 12)
         .frame(width: BrainWindowController.size.width, height: BrainWindowController.size.height, alignment: .topLeading)
@@ -191,6 +191,7 @@ struct BrainView: View {
                 Button { page = 0 } label: { Label("Her", systemImage: "pawprint.fill") }.buttonStyle(BoardPegStyle(on: page == 0))
                 Button { page = 1 } label: { Label("Keepsakes", systemImage: "book.closed.fill") }.buttonStyle(BoardPegStyle(on: page == 1))
                 Button { page = 2 } label: { Label("Home", systemImage: "house.fill") }.buttonStyle(BoardPegStyle(on: page == 2))
+                Button { page = 3 } label: { Label("Household", systemImage: "person.3.fill") }.buttonStyle(BoardPegStyle(on: page == 3))
             }
             .font(.system(size: 11, weight: .semibold))
             .padding(.top, 5)
@@ -852,6 +853,158 @@ private struct HomePage: View {
             }
             .frame(width: 260)
             Spacer(minLength: 0)
+        }
+    }
+}
+
+// MARK: - the Household page
+
+private struct HouseholdPage: View {
+    @ObservedObject var pet: PetController
+    @State private var selected = Household.kici
+
+    var body: some View {
+        let h = pet.household
+        let cats = pet.knownCats
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 12) {
+                Card(title: "The cats", icon: "pawprint.fill") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(70), spacing: 4), count: 4), spacing: 6) {
+                        ForEach(cats, id: \.self) { c in
+                            Button { selected = c } label: {
+                                VStack(spacing: 2) {
+                                    ZStack(alignment: .topTrailing) {
+                                        Circle().fill(selected == c ? Board.lilac : Board.woodLight)
+                                            .overlay(Circle().strokeBorder(Board.ink, lineWidth: selected == c ? 2.4 : 1.2))
+                                        if let img = c == Household.kici ? pet.portrait() : pet.guestPortrait(c) {
+                                            Image(nsImage: img).resizable().scaledToFill().frame(width: 64, height: 64).offset(y: 8)
+                                                .frame(width: 46, height: 46).clipShape(Circle())
+                                        }
+                                        if h.lives(c) { Image(systemName: "house.fill").font(.system(size: 8)).padding(3).background(Circle().fill(Board.pink)) }
+                                    }
+                                    .frame(width: 46, height: 46)
+                                    Text(c).font(.system(size: 10, weight: .bold)).lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    HStack {
+                        Stepper(value: Binding(get: { h.visibleLimit }, set: { pet.setVisibleLimit($0) }), in: 0...8) {
+                            Text("Out at once: \(h.visibleLimit) besides kici").font(.system(size: 11))
+                        }
+                        .help("How many of the cats who live here are out on the screen at a time; the rest are elsewhere in the house")
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 330)
+            catCard(selected, h).frame(width: 520)
+            VStack(spacing: 12) {
+                matrix("Familiarity", cats, h, icon: "hands.sparkles.fill") { a, b in h.familiarity(a, b) } colour: { v in
+                    Board.lilac.opacity(0.15 + 0.85 * v) }
+                matrix("Affinity (row's feeling for column)", cats, h, icon: "heart.fill") { a, b in h.affinity(a, toward: b) ?? 0 } colour: { v in
+                    v >= 0 ? Color(red: 0.55, green: 0.85, blue: 0.7).opacity(0.15 + 0.85 * v) : Board.pink.opacity(0.15 + 0.85 * -v) }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 560)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func catCard(_ c: String, _ h: Household) -> some View {
+        let m = pet.guestMind(c) ?? Mind()
+        let editable = c == Household.kici || h.residents.contains(c)
+        return VStack(spacing: 12) {
+            Card(title: c + (h.lives(c) ? " · lives here" : " · visitor"), icon: h.lives(c) ? "house.fill" : "figure.walk") {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                    ForEach(Mind.traitCatalog + Mind.socialCatalog, id: \.id) { t in
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack { Text(t.name).font(.system(size: 10, weight: .bold)); Spacer(); Text("\(Int(m.trait(t.id) * 100))").font(.system(size: 9, weight: .heavy)).monospacedDigit() }
+                            if editable {
+                                Slider(value: Binding(get: { m.trait(t.id) }, set: { pet.setTrait(t.id, $0, of: c) }), in: 0...1).controlSize(.mini)
+                            } else {
+                                GeometryReader { g in
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(Board.cream).overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1))
+                                        Capsule().fill(Board.lilac).frame(width: max(6, g.size.width * m.trait(t.id)))
+                                    }
+                                }.frame(height: 7)
+                            }
+                        }
+                        .help(t.does)
+                    }
+                }
+            }
+            Card(title: "How \(c) gets on", icon: "person.2.fill") {
+                ForEach(h.everyone.filter { $0 != c }, id: \.self) { o in
+                    HStack(spacing: 8) {
+                        Text(o).font(.system(size: 11, weight: .bold)).frame(width: 74, alignment: .leading)
+                        bar(h.familiarity(c, o), Board.lilac).frame(width: 90).help("Familiarity \(Int(h.familiarity(c, o) * 100))%")
+                        Text(label(h.relation(c, o), c)).font(.system(size: 10)).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                if !h.lives(c) {
+                    Divider()
+                    Text("To move in, \(c) needs \(Int(Household.moveInFamiliarity * 100))% familiarity with every cat who lives here:").font(.system(size: 11))
+                    ForEach(h.moveInChecks(c), id: \.resident) { ch in
+                        HStack {
+                            Image(systemName: ch.ok ? "checkmark.circle.fill" : "circle")
+                            Text(ch.resident).font(.system(size: 11, weight: .semibold))
+                            bar(ch.familiarity, ch.ok ? Board.lilac : Board.pink).frame(width: 110)
+                            Text("\(Int(ch.familiarity * 100))%").font(.system(size: 10)).monospacedDigit()
+                        }
+                    }
+                    Button { pet.inviteToLive(c) } label: { Label("Invite to live here", systemImage: "house.fill") }
+                        .buttonStyle(BoardPegStyle(on: h.canMoveIn(c)))
+                        .disabled(!h.canMoveIn(c))
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func label(_ r: Household.Relation, _ me: String) -> String {
+        switch r {
+        case .friends: return "friends"
+        case .neutral: return "rub along"
+        case .rivals: return "can't stand each other"
+        case .oneSided(let liker): return liker == me ? "keen (it isn't returned)" : "would rather not (the other's keen)"
+        }
+    }
+
+    private func bar(_ v: Double, _ tint: Color) -> some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Board.cream).overlay(Capsule().strokeBorder(Board.ink, lineWidth: 1))
+                Capsule().fill(tint).frame(width: max(6, g.size.width * min(1, max(0, v))))
+            }
+        }.frame(height: 8)
+    }
+
+    private func matrix(_ title: String, _ cats: [String], _ h: Household, icon: String, value: @escaping (String, String) -> Double,
+                        colour: @escaping (Double) -> Color) -> some View {
+        let n = min(cats.count, 12)
+        let shown = Array(cats.prefix(n))
+        return Card(title: title, icon: icon) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 2) {
+                    Text("").frame(width: 70)
+                    ForEach(shown, id: \.self) { c in Text(String(c.prefix(3))).font(.system(size: 8, weight: .bold)).frame(width: 34) }
+                }
+                ForEach(shown, id: \.self) { a in
+                    HStack(spacing: 2) {
+                        Text(a).font(.system(size: 9, weight: .bold)).frame(width: 70, alignment: .leading).lineLimit(1)
+                        ForEach(shown, id: \.self) { b in
+                            let v = a == b ? 0 : value(a, b)
+                            RoundedRectangle(cornerRadius: 4).fill(a == b ? Board.ink.opacity(0.08) : colour(v))
+                                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Board.ink.opacity(0.25), lineWidth: 0.6))
+                                .frame(width: 34, height: 18)
+                                .help(a == b ? a : "\(a) → \(b): \(Int((v * 100).rounded()))")
+                        }
+                    }
+                }
+            }
         }
     }
 }

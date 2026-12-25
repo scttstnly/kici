@@ -368,6 +368,41 @@ final class SkyWindowPanel {
         }
     }
 
+    /// The moon as a sphere: lit from the upper left, shading to its limb, a soft shadow across one side,
+    /// a few craters, a faint glow and a thin outline (the game's ink).
+    static func drawMoon(_ ctx: CGContext, at p: CGPoint, radius r: CGFloat) {
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { NSColor(srgbRed: r, green: g, blue: b, alpha: a).cgColor }
+        // a faint glow
+        if let glow = CGGradient(colorsSpace: space, colors: [c(1, 0.96, 0.82, 0.38), c(1, 0.96, 0.82, 0)] as CFArray, locations: [0, 1]) {
+            ctx.drawRadialGradient(glow, startCenter: p, startRadius: r * 0.8, endCenter: p, endRadius: r * 2.2, options: [])
+        }
+        let disc = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
+        ctx.saveGState()
+        ctx.addEllipse(in: disc); ctx.clip()
+        // the sphere: brightest toward the light (upper left), greying out toward the limb
+        let light = CGPoint(x: p.x - r * 0.35, y: p.y + r * 0.35)
+        if let body = CGGradient(colorsSpace: space, colors: [c(1.0, 0.99, 0.90), c(0.94, 0.90, 0.76), c(0.68, 0.66, 0.70)] as CFArray,
+                                 locations: [0, 0.55, 1]) {
+            ctx.drawRadialGradient(body, startCenter: light, startRadius: 0, endCenter: p, endRadius: r * 1.15, options: [.drawsAfterEndLocation])
+        }
+        // craters: a darker dip with a lit lower rim
+        for (dx, dy, cr) in [(-0.25, 0.30, 0.22), (0.30, -0.15, 0.17), (-0.05, -0.45, 0.13)] as [(CGFloat, CGFloat, CGFloat)] {
+            let cp = CGPoint(x: p.x + dx * r, y: p.y + dy * r), rr = cr * r
+            ctx.setFillColor(c(0.78, 0.74, 0.66, 0.65)); ctx.fillEllipse(in: CGRect(x: cp.x - rr, y: cp.y - rr, width: rr * 2, height: rr * 2))
+            ctx.setFillColor(c(1, 0.98, 0.9, 0.55)); ctx.fillEllipse(in: CGRect(x: cp.x - rr * 0.6, y: cp.y - rr, width: rr * 1.2, height: rr * 0.6))
+        }
+        // the night side: a soft-edged shadow across the right (a waxing gibbous)
+        if let shade = CGGradient(colorsSpace: space, colors: [c(0.16, 0.18, 0.34, 0), c(0.16, 0.18, 0.34, 0.55), c(0.16, 0.18, 0.34, 0.85)] as CFArray,
+                                  locations: [0, 0.45, 1]) {
+            ctx.drawLinearGradient(shade, start: CGPoint(x: p.x + r * 0.15, y: p.y), end: CGPoint(x: p.x + r, y: p.y), options: [.drawsAfterEndLocation])
+        }
+        ctx.restoreGState()
+        // a thin outline, like the rest of the art
+        ctx.setStrokeColor(c(0.23, 0.14, 0.09, 0.45)); ctx.setLineWidth(0.9)
+        ctx.strokeEllipse(in: disc)
+    }
+
     /// The sky through the pane (only the pane area is drawn; the frame covers the rest).
     static func skyImage(_ size: CGSize, clock: WorldClock, step: Int) -> CGImage? {
         CursorToy.drawImage(size) { ctx, r in
@@ -387,10 +422,10 @@ final class SkyWindowPanel {
             ctx.setFillColor(sky); ctx.fill(pane)
             if clock.weather == .clear || clock.weather == .heat || clock.weather == .cloudy {
                 let big: CGFloat = clock.weather == .heat ? 11 : 8
-                let centre = CGPoint(x: pane.maxX - 14, y: pane.maxY - 14)
+                // (the moon sits in the top-right pane, clear of the bar and the curtain)
+                let centre = n ? CGPoint(x: pane.midX + 10, y: pane.maxY - 19) : CGPoint(x: pane.maxX - 14, y: pane.maxY - 14)
                 if n {
-                    ctx.setFillColor(c(1.0, 0.96, 0.78)); ctx.fillEllipse(in: CGRect(x: centre.x - 7, y: centre.y - 7, width: 14, height: 14))
-                    ctx.setFillColor(sky); ctx.fillEllipse(in: CGRect(x: centre.x - 3, y: centre.y - 5, width: 13, height: 13))
+                    SkyWindowPanel.drawMoon(ctx, at: centre, radius: 6.5)
                     ctx.setFillColor(c(1, 1, 1, 0.9))
                     for (sx, sy) in [(10.0, 20.0), (22.0, 34.0), (14.0, 44.0), (30.0, 18.0)] {
                         ctx.fillEllipse(in: CGRect(x: pane.minX + sx, y: pane.minY + sy, width: 2, height: 2))

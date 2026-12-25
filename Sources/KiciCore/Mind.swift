@@ -108,7 +108,7 @@ public struct Mind: Codable, Equatable, Sendable {
     /// How many entries have developed: traits that have moved at least 0.1 from the middle, things
     /// learned, and cats met.
     public var developed: Int {
-        (isFixed ? 0 : Mind.traitCatalog.filter { abs(trait($0.id) - (baseline?[$0.id] ?? 0.5)) >= 0.1 }.count)
+        (isFixed ? 0 : (Mind.traitCatalog + Mind.socialCatalog).filter { abs(trait($0.id) - (baseline?[$0.id] ?? 0.5)) >= 0.1 }.count)
             + learned.values.filter { $0 > 0 }.count
             + friendships.values.filter { $0 > 0 }.count
     }

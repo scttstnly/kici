@@ -31,6 +31,7 @@ public struct Keepsakes: Codable, Equatable, Sendable {
         .init(id: "streak30", name: "A month of care", icon: "flame.circle.fill"),
         .init(id: "bath", name: "Survived a bath", icon: "drop.fill"),
         .init(id: "wish", name: "Granted a wish", icon: "sparkles"),
+        .init(id: "movedin", name: "A new housemate", icon: "house.fill"),
     ]
     public var stickers: [String: Date] = [:]
     /// Award a sticker (once). True if it's new.

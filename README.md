@@ -123,6 +123,14 @@ item. Completely silent: all feedback is visual.
 - **Guests, socially.** Best friends play-fight with her and stay over on dark nights; rivals stare her
   down (who blinks first?); some rub their scent on her things (she puts hers back after); friends drop
   off toys; and the cats you can play as sometimes trot after her as kittens.
+- **The household.** Between every pair of cats there's a familiarity (how well they know each other)
+  and an affinity (how much one likes the other; it can be one-sided). Once a guest is familiar enough
+  (80%) with every cat who lives here, the Brain view's Household page lets you invite it to live here.
+  That page has a tab for every cat (traits, how it gets on with each housemate, the invite checklist),
+  colour grids of both, and how many of the household are out on the screen at once. Cats have more
+  traits now too: dominance, territoriality, energy, vocality, food and hunting drive, independence,
+  adaptability, skittishness, handling and nurturing. (Housemates appearing on the screen, shared meals
+  and how they get on with each other come next.)
 - **Keepsakes** (the Brain view's Keepsakes page): a sticker book of firsts, a one-line diary for each
   day, graphs of the last week, her photo album, a daily wish (grant it for fish), streaks of days you
   fed and played with her (with rewards), and her birthday (a party hat, a cake, and her best friend).

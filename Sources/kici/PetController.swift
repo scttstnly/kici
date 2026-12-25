@@ -117,6 +117,9 @@ final class PetController: ObservableObject {
     private var basketActivity = Date()
     // rev 19: keepsakes (stickers, diary, history, birthday, wish, streaks)
     @Published private(set) var keepsakes = Keepsakes()
+    // rev 23: the household
+    @Published private(set) var household = Household()
+    private var householdDirty = false
     private var keepsDirty = false
     private var wasInBasket = false
     private var clickAway: Any?
@@ -456,6 +459,7 @@ final class PetController: ObservableObject {
         economy.giveStarterIfNeeded()
         economyDirty = true
         if let d = settings.data(forKey: "keepsakes"), let k = try? JSONDecoder().decode(Keepsakes.self, from: d) { keepsakes = k }
+        if let d = settings.data(forKey: "household"), let h = try? JSONDecoder().decode(Household.self, from: d) { household = h }
         if keepsakes.bornOn == nil {
             // she arrived when her data folder was first made (the keepsakes came later)
             let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/kici")
@@ -1331,6 +1335,7 @@ final class PetController: ObservableObject {
         if testMode { economyDirty = false; keepsDirty = false; return }
         if let d = try? JSONEncoder().encode(economy) { settings.set(d, forKey: "economy") }
         if let d = try? JSONEncoder().encode(keepsakes) { settings.set(d, forKey: "keepsakes") }
+        if let d = try? JSONEncoder().encode(household) { settings.set(d, forKey: "household") }
         economyDirty = false; keepsDirty = false
     }
 
@@ -1352,6 +1357,38 @@ final class PetController: ObservableObject {
         keepsDirty = true; economyDirty = true
     }
     var todaysWish: Keepsakes.WishInfo? { keepsakes.wish.flatMap { w in Keepsakes.wishes.first { $0.id == w } } }
+
+    // MARK: - rev 23: the household
+
+    /// kici's familiarity with each guest is her friendship with it (kept in her mind, as always).
+    func syncHousehold() {
+        for (g, v) in mind.friendships where GuestCat.named(g) != nil {
+            household.setFamiliarity(Household.kici, g, v)
+            if let gm = guestMind(g) { household.introduce(Household.kici, mind, g, gm) }
+        }
+    }
+    /// A cat's mind: kici's, a resident's, or a guest's (as it was born).
+    func guestMind(_ name: String) -> Mind? {
+        if name == Household.kici { return mind }
+        if let m = household.minds[name] { return m }
+        return GuestCat.named(name).map { Mind(born: $0.fullBirthTraits) }
+    }
+    /// Every cat she's met (the household first).
+    var knownCats: [String] {
+        household.everyone + mind.friendships.keys.filter { GuestCat.named($0) != nil && !household.lives($0) }.sorted()
+    }
+    /// Welcome home.
+    func inviteToLive(_ name: String) {
+        syncHousehold()
+        guard let g = GuestCat.named(name) else { return }
+        var m = Mind(born: g.fullBirthTraits)
+        m.ageOverride = Mind.adultAt + 4                     // (a grown cat, not a kitten)
+        if household.moveIn(name, mind: m) { keep("movedin"); householdDirty = true; economyDirty = true }
+    }
+    func setTrait(_ id: String, _ v: Double, of cat: String) {
+        if cat == Household.kici { mind.setTrait(id, v) } else if household.minds[cat] != nil { household.minds[cat]!.setTrait(id, v); economyDirty = true }
+    }
+    func setVisibleLimit(_ n: Int) { household.visibleLimit = max(0, min(8, n)); economyDirty = true }
 
     /// Once a minute or so: today's wish, the graphs, her birthday, streak bookkeeping.
     private var lastKeepsTick = Date.distantPast
@@ -1995,6 +2032,7 @@ final class PetController: ObservableObject {
         }
         keepsTick(now: now)
         quirksSecond(now: now)
+        syncHousehold()
         lastMetricsTick = now
         metrics = m
         handle(events)
@@ -2243,6 +2281,8 @@ final class PetController: ObservableObject {
             case "fly": fly.spawnSoon()
             case "kittens": kittensNow()
             case "hidetreat": hideTreat()
+            case "familiarity": if parts.count >= 4, let v = Double(parts[3]) { household.setFamiliarity(String(parts[1]), String(parts[2]), v) }
+            case "invite": if parts.count > 1 { inviteToLive(String(parts[1])) }
             case "drop":        // drop post|mirror|box|bag X Y
                 if parts.count >= 4, let x = Double(parts[2]), let y = Double(parts[3]) {
                     let k = String(parts[1]), nx = dropProp(k, at: CGPoint(x: x, y: y))
