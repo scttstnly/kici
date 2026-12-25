@@ -119,7 +119,10 @@ final class RulesTests: XCTestCase {
     func testPersistenceRoundTripIsExact() {
         let suite = "kici.tests.\(UUID())"
         let d = UserDefaults(suiteName: suite)!
-        defer { d.removePersistentDomain(forName: suite) }            // (don't leave a plist behind in Preferences)
+        defer {                                                       // (don't leave a plist behind in Preferences)
+            d.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(atPath: NSHomeDirectory() + "/Library/Preferences/\(suite).plist")
+        }
         var m = fresh(at: date(18, 8))
         m.hunger = 0.123456789; m.engagement = 0.987654321; m.weightStatus = .overweight; m.dailyMealsFed = 1.5
         MetricsStore(defaults: d).save(m)
