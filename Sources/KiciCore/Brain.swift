@@ -436,6 +436,10 @@ public final class PetBrain {
     var habits = Habits()
     var moods = Moods()
     var quirks = Quirks()
+    /// She hopped out of the basket because food was put out (the menu stays open for you).
+    public internal(set) var leftBasketForFood = false
+    var lastFacingOut = true
+    var lastFlipAt = Date.distantPast
     var home = Home()
     static let hammockID = -42
     var habitsEngaged = false
@@ -705,6 +709,7 @@ public final class PetBrain {
 
         case .basket(let at):
             position = at
+            if world.bowlFull && state != .sick { hopOutOfBasket(now: now); leftBasketForFood = true }   // dinner!
 
         case .posed(let at, let anchor, _):
             posedTick(at: at, anchor: anchor, map: map, now: now)
@@ -938,6 +943,13 @@ public final class PetBrain {
         moodsTick(world: world, map: map, now: now)
         quirksTick(world: world, map: map, now: now)
         if !stepped { groundSpeed = 0 }
+        // (turning round needs a moment when she's barely moving: a pointer wobbling right above her
+        // shouldn't flick her head back and forth)
+        if facingRight != lastFacingOut {
+            let quick = moving && abs(groundSpeed) > 90
+            if !quick, case .surface = place, now.timeIntervalSince(lastFlipAt) < 0.35 { facingRight = lastFacingOut }
+            else { lastFlipAt = now; lastFacingOut = facingRight }
+        }
         var anim = animName(now: now, metrics: metrics, moving: moving)
         if lowBattery && (anim == "sit" || anim == "wrapsit" || anim == "rest") { anim = "sploot" }     // the battery's low: flat out
         anim = quirkAnim(anim, moving: moving)
@@ -1761,7 +1773,7 @@ public final class PetBrain {
         switch h.mode {
         case .windup:
             h.anim = "wiggle"
-            facingRight = dx >= 0
+            if adx > 24 { facingRight = dx >= 0 }                 // (straight overhead: don't flick back and forth)
             if now >= h.since {
                 if above || (c.y > top && adx < tuning.pounceReach + 40) {
                     hunt = nil
@@ -1776,7 +1788,8 @@ public final class PetBrain {
 
         case .crouch:
             // Hold the pose. Only the head/eyes follow; no chasing until the cursor is properly far.
-            h.anim = "crouch"
+            // (straight above her and higher than a pounce: she looks up at it instead)
+            h.anim = adx < 40 && c.y - top > tuning.pounceReach * 0.8 ? "lookup" : "crouch"
             if adx > 24 { facingRight = dx >= 0 }
             if above && now.timeIntervalSince(h.since) >= tuning.minCrouch {
                 h.mode = .windup
@@ -1823,7 +1836,8 @@ public final class PetBrain {
                 return true
             }
             if adx > 24 { facingRight = dx >= 0 }
-            h.anim = "sit"
+            // right above her, out of reach: she looks up at it
+            h.anim = adx < 50 && c.y - top > 70 ? "lookup" : "sit"
             hunt = h
             return false
         }
@@ -1899,7 +1913,7 @@ public final class PetBrain {
         case .air(_, let vy): return vy > 0 ? "leap" : "fall"
         case .jump(_, _, let t, _, _, _, _, _): return t < 0.75 ? "leap" : "fall"
         case .wallLeap: return "leap"
-        case .wall: return "climb"
+        case .wall: return now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) < 0.9 ? "climb" : "climbup"
         case .descend: return "climbdown"                                   // backwards, looking over her shoulder
         case .hang: return "scramble"
         case .surface: break

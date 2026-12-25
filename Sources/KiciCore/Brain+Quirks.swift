@@ -45,6 +45,7 @@ struct Quirks {
     var dreamOf: String?
     var remarkX: CGFloat?
     var tugUntil: Date?
+    var cursor: CGPoint?
     var tugAt: CGPoint?
     var treatSniffUntil: Date?
     var nextPeekabooAt: Date?
@@ -432,6 +433,7 @@ extension PetBrain {
     /// Once a frame: landings (claws), parkour, wet fur, holding a pose.
     func quirksTick(world: WorldSnapshot, map: SurfaceMap, now: Date) {
         quirks.now = now
+        quirks.cursor = world.cursor
         for e in events { if case .dream(let d) = e { quirks.dreamOf = d } }
         let airborne: Bool = { switch place { case .air, .jump, .wallLeap: return true; default: return false } }()
         if quirks.wasAirborne && !airborne {
@@ -488,6 +490,9 @@ extension PetBrain {
         if quirks.flyClap, base == "leap" || base == "fall" { return "clapjump" }
         if let p = quirks.parkour { return p.flipping || base == "fall" ? "backflip" : "wallrun" }
         if isWet && (base == "sit" || base == "rest") { return "wetsulk" }
+        // your pointer right above her (and lately moving): she looks up at it
+        if (base == "sit" || base == "rest"), !moving, let c = quirks.cursor, abs(c.x - position.x) < 50, c.y - position.y > 90,
+           c.y - position.y < 600, cursorStillSince.map({ quirks.now.timeIntervalSince($0) < 4 }) ?? false { return "lookup" }
         if life.weather == .snow && (base == "rest" || (base == "sit" && state == .resting)) { return "tuckloaf" }
         if moving, base == "run", callTarget != nil || rubTarget != nil, life.engagement > 0.6 { return "qtailrun" }
         if isKeyboardWalking, base == "run" { return "run" }

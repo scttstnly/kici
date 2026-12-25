@@ -739,7 +739,8 @@ final class PetController: ObservableObject {
     }
 
     private func basketClosed() {
-        if brainWindow.isShown { brainWindow.close() }
+        // (she hopped out because you'd just put food out: leave the menu open for you)
+        if brainWindow.isShown && !brain.leftBasketForFood { brainWindow.close() }
         if let m = clickAway { NSEvent.removeMonitor(m); clickAway = nil }
         if !(lastOut?.held ?? false) { basket.swingAway(after: 0.8) }
     }

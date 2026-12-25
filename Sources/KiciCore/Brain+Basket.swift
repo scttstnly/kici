@@ -11,6 +11,7 @@ extension PetBrain {
         place = .basket(at: p)
         position = p
         state = .resting
+        leftBasketForFood = false
         hunt = nil; plan = nil; oneShot = nil; oneShotQueue = []; rubTarget = nil; callTarget = nil
         events.append(.inBasket)
     }
