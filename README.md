@@ -129,8 +129,9 @@ item. Completely silent: all feedback is visual.
   That page has a tab for every cat (traits, how it gets on with each housemate, the invite checklist),
   colour grids of both, and how many of the household are out on the screen at once. Cats have more
   traits now too: dominance, territoriality, energy, vocality, food and hunting drive, independence,
-  adaptability, skittishness, handling and nurturing. (Housemates appearing on the screen, shared meals
-  and how they get on with each other come next.)
+  adaptability, skittishness, handling and nurturing. Housemates come out on the screen (up to the limit,
+  taking turns), each with a mind of her own, in her own coat and at her age; click one to pet her. Cats
+  near each other get to know each other. (Shared meals and how they get on with each other come next.)
 - **Keepsakes** (the Brain view's Keepsakes page): a sticker book of firsts, a one-line diary for each
   day, graphs of the last week, her photo album, a daily wish (grant it for fish), streaks of days you
   fed and played with her (with rewards), and her birthday (a party hat, a cake, and her best friend).

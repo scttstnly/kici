@@ -120,6 +120,8 @@ final class PetController: ObservableObject {
     // rev 23: the household
     @Published private(set) var household = Household()
     private var householdDirty = false
+    private var residents: ResidentsDirector!
+    private var nextRotationAt = Date().addingTimeInterval(1800)
     private var keepsDirty = false
     private var wasInBasket = false
     private var clickAway: Any?
@@ -388,6 +390,8 @@ final class PetController: ObservableObject {
             self.brain.dockStartle(now: Date())
         }
         flyPanels = ["fly1", "fly2"].compactMap { PoopPanel(library: library, prop: $0) }
+        residents = ResidentsDirector(library: library, art: art, spritePt: spritePt)
+        residents.onPet = { [weak self] n in self?.petResident(n) }
         homeProps = HomeProps(library: library, settings: settings)
         homeProps.onClick = { [weak self] id in self?.homeClicked(id) }
         homeProps.groundFor = { [weak self] id, x in self?.ground(id, x: x) ?? CGPoint(x: x, y: 0) }
@@ -1388,7 +1392,49 @@ final class PetController: ObservableObject {
     func setTrait(_ id: String, _ v: Double, of cat: String) {
         if cat == Household.kici { mind.setTrait(id, v) } else if household.minds[cat] != nil { household.minds[cat]!.setTrait(id, v); economyDirty = true }
     }
-    func setVisibleLimit(_ n: Int) { household.visibleLimit = max(0, min(8, n)); economyDirty = true }
+    func setVisibleLimit(_ n: Int) { household.visibleLimit = max(0, min(8, n)); economyDirty = true; residentsSecond(now: Date()) }
+
+    /// Petting one of the housemates.
+    private func petResident(_ n: String) {
+        guard let c = residents.cats[n] else { return }
+        lastInteraction = Date()
+        c.brain.wake(now: Date())
+        c.brain.play("happy", for: 1.0, now: Date())
+        c.metrics.engagement = min(1, c.metrics.engagement + PettingTracker.loveGain)
+        c.panel.particles.emit(.heart, at: c.panel.headPoint, rise: 36, duration: 1.1)
+    }
+
+    /// Once a second: who's out, everyone gets hungry, and cats near each other get to know each other.
+    private func residentsSecond(now: Date) {
+        if now >= nextRotationAt, household.residents.count > household.visibleLimit, household.visibleLimit > 0 {
+            nextRotationAt = now.addingTimeInterval(Double.random(in: 1500...2700))
+            residents.writeBack(into: &household)
+            let first = household.residents.removeFirst(); household.residents.append(first)     // someone else's turn
+        }
+        residents.sync(visible: household.visible, household: household, screen: world.screen)
+        for c in residents.cats.values {
+            var m = c.metrics
+            _ = rules.advance(&m, by: 1, now: now)
+            c.metrics = m
+        }
+        // familiarity: time spent near each other (an adaptable cat warms up faster)
+        var here: [(String, CGPoint)] = residents.positions.map { ($0.name, $0.p) }
+        if let o = lastOut { here.append((Household.kici, o.position)) }
+        if let v = lastVisitor { here.append((v.name, CGPoint(x: v.x, y: world.screen.minY))) }
+        for i in here.indices { for j in here.indices where j > i {
+            let (a, pa) = here[i], (b, pb) = here[j]
+            guard hypot(pa.x - pb.x, pa.y - pb.y) < 220 else { continue }
+            let k = 0.5 + ((guestMind(a)?.trait("adaptability") ?? 0.5) + (guestMind(b)?.trait("adaptability") ?? 0.5)) / 2
+            household.meet(a, b, by: 0.0006 * k)
+            if a == Household.kici || b == Household.kici {                 // (kici's side is her friendship)
+                let g = a == Household.kici ? b : a
+                if GuestCat.named(g) != nil { mind.friendships[g] = household.familiarity(a, b) }
+            }
+            if let ma = guestMind(a), let mb = guestMind(b) { household.introduce(a, ma, b, mb) }
+        } }
+        residents.writeBack(into: &household)
+        economyDirty = true
+    }
 
     /// Once a minute or so: today's wish, the graphs, her birthday, streak bookkeeping.
     private var lastKeepsTick = Date.distantPast
@@ -2033,6 +2079,7 @@ final class PetController: ObservableObject {
         keepsTick(now: now)
         quirksSecond(now: now)
         syncHousehold()
+        residentsSecond(now: now)
         lastMetricsTick = now
         metrics = m
         handle(events)
@@ -2244,6 +2291,7 @@ final class PetController: ObservableObject {
                 probe.snapshot(view.layer!)
                 for (k, p) in critterPanels { if let l = p.layer { probe.snapshot(l, name: "snap_\(k).png") } }
                 if let l = visitorPanel?.layer { probe.snapshot(l, name: "snap_guest.png") }
+                for (n, c) in residents.cats { if let l = c.panel.layer { probe.snapshot(l, name: "snap_res_\(n).png") } }
                 if let k = kiosk, k.isOpen { probe.snapshot(k.snapshotLayer, name: "snap_kiosk.png") }
                 if let s = skyPanel { probe.snapshot(s.snapshotLayer, name: "snap_sky.png") }
                 if let m = mirrorPanel, m.isShown, let l = m.snapshotLayer { probe.snapshot(l, name: "snap_mirror.png") }
@@ -2442,7 +2490,7 @@ final class PetController: ObservableObject {
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "toysTakeClicks": PoopPanel.interactive, "placed": placedOn.mapValues { [$0.sid, Int($0.offset)] }, "postAt": postOn ? [Double(ground("post", x: postX ?? 0).x), Double(ground("post", x: postX ?? 0).y)] : [], "curled": brain.isCurledOnCursor, "lesson": lessonTrick ?? "", "lowBatt": brain.isLowBattery, "nudging": brain.isNudgingBedtime, "photo": lastPhoto?.lastPathComponent ?? "", "mirror": mirrorOn ? (mirrorX ?? -1) : -1, "tricks": Tricks.all.map { brain.trickProgress($0.id) }, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": guestFriendship(lastVisitor?.name), "guest": lastVisitor?.name ?? "", "guestMood": lastVisitor?.demeanour.rawValue ?? "", "fish": economy.fish, "cat": activeCat, "testMode": testMode, "developed": mind.developed, "sulking": brain.isSulking, "hidden": lastOut?.hidden ?? false, "bagOn": bagOn, "shop": shopState, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "world": clock.label, "age": mind.age, "stage": mind.stage.rawValue, "bowl": [Double(bowlX), pendingMeal != nil ? 1 : 0], "tray": [Double(trayX), Double(metrics.litterCount), metrics.protestPile ? 1 : 0], "cross": crossReason ?? "", "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "residents": residents.cats.mapValues { c in [c.last?.anim ?? "", Int(c.last?.position.x ?? 0), Int(c.last?.position.y ?? 0)] as [Any] }, "toysTakeClicks": PoopPanel.interactive, "placed": placedOn.mapValues { [$0.sid, Int($0.offset)] }, "postAt": postOn ? [Double(ground("post", x: postX ?? 0).x), Double(ground("post", x: postX ?? 0).y)] : [], "curled": brain.isCurledOnCursor, "lesson": lessonTrick ?? "", "lowBatt": brain.isLowBattery, "nudging": brain.isNudgingBedtime, "photo": lastPhoto?.lastPathComponent ?? "", "mirror": mirrorOn ? (mirrorX ?? -1) : -1, "tricks": Tricks.all.map { brain.trickProgress($0.id) }, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": guestFriendship(lastVisitor?.name), "guest": lastVisitor?.name ?? "", "guestMood": lastVisitor?.demeanour.rawValue ?? "", "fish": economy.fish, "cat": activeCat, "testMode": testMode, "developed": mind.developed, "sulking": brain.isSulking, "hidden": lastOut?.hidden ?? false, "bagOn": bagOn, "shop": shopState, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "world": clock.label, "age": mind.age, "stage": mind.stage.rawValue, "bowl": [Double(bowlX), pendingMeal != nil ? 1 : 0], "tray": [Double(trayX), Double(metrics.litterCount), metrics.protestPile ? 1 : 0], "cross": crossReason ?? "", "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -2645,6 +2693,7 @@ final class PetController: ObservableObject {
         if let tp = out.toy { showBehindHer(toyPanel, at: tp) } else if toyPanel?.isShown == true { toyPanel?.hide() }
         lastOut = out
         updateReflection(out)
+        residents.update(dt: dt, now: now, world: world)
         quirksFrame(out, dt: dt, now: now)
 
         // Continuous motion (running, arcs, climbing, riding a dragged window) is applied directly;
