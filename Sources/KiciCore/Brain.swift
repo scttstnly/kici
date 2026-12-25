@@ -92,6 +92,9 @@ public struct WorldSnapshot: Sendable {
     public var hammock: (window: Int, seat: CGPoint)?
     /// A treat you've hidden somewhere for her to sniff out.
     public var hiddenTreat: CGPoint?
+    /// Rev 20: where her toys are standing (a window top or ledge id; missing = the floor), by name:
+    /// "box", "post", "mirror", "bag", "blanket", and her home things by their shop id.
+    public var surfaceOf: [String: Int] = [:]
 
     public init(screen: CGRect, active: TrackedWindow?, windows: [TrackedWindow] = [], cursor: CGPoint? = nil) {
         self.screen = screen
@@ -150,6 +153,7 @@ public enum BrainEvent: Equatable, Sendable {
     case mrrp, chirped(Int), booped, inNotch, lickedCursor(CGPoint), yowled, flopped, snagged, parkour, bathed
     case clappedAtFly(CGPoint)
     case tugWon, tugLost, foundTreat
+    case ballPutAway, yarnDone, toyPutAway
     case ballMelted, drank, kibble, tankPaw, nibbled, spilledSoil, hairball, tippedTrash, rummaged, pouncedBump
     case caughtWindup, poppedBubble(CGPoint)
     case mealEaten                     // she got to the bowl and started on it
@@ -1587,7 +1591,7 @@ public final class PetBrain {
                 t.windowID = s.windowID; t.offset = s.isFloor ? nx : nx - (map.rects[s.windowID]?.minX ?? 0)
                 if t.batted { t.removeAt = now.addingTimeInterval(1.5) }
             } else if nx < map.screen.minX - 80 || nx > map.screen.maxX + 80 {
-                toy = nil; return
+                toy = nil; life.fetch = nil; events.append(.toyPutAway); return            // tossed off the screen: put away
             } else {
                 t.pos = CGPoint(x: nx, y: ny); t.air = v
             }

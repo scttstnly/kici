@@ -72,6 +72,12 @@ struct Ball {
     var meltAt: Date?
     var born = Date()
     var friction: CGFloat { ["paper": 520, "yarn": 380, "ice": 220][kind] ?? 320 }
+    /// Rev 20: you threw it (off the screen = put away, not lost); how much yarn has unravelled (pt);
+    /// when she last touched it.
+    var thrownByYou = false
+    var unravelled: CGFloat = 0
+    var touchedAt = Date()
+    static let yarnLength: CGFloat = 9000
     var bounce: CGFloat { ["paper": 0.6, "ice": 0.2][kind] ?? 0.4 }
 }
 
@@ -632,6 +638,18 @@ extension PetBrain {
         }
     }
 
+    // MARK: where a toy is standing
+
+    /// The surface a toy stands on (a window top or ledge, or the floor) and its height.
+    func propSurface(_ key: String, _ world: WorldSnapshot, _ map: SurfaceMap) -> (id: Int, y: CGFloat) {
+        if let sid = world.surfaceOf[key], sid != 0, let s = map.surfaces.first(where: { $0.windowID == sid }) { return (sid, s.y) }
+        return (0, map.screen.minY)
+    }
+    /// Standing on surface `sid` at screen x.
+    func surfacePlace(_ sid: Int, x: CGFloat, map: SurfaceMap) -> Place {
+        .surface(windowID: sid, offset: sid == 0 ? x : x - (map.rects[sid]?.minX ?? 0))
+    }
+
     // MARK: the cardboard box
 
     func boxStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
@@ -639,17 +657,19 @@ extension PetBrain {
         if world.visitor?.inBox == true { return nil }                     // a guest has it: she leaves it to them
         if !life.boxSeen { life.boxSeen = true; life.nextBoxVisitAt = now }       // a box! go and look
         guard let n = life.nextBoxVisitAt, now >= n, state != .napping else { return nil }
-        if let m = goTo(0, x: bx, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+        let bs = propSurface("box", world, map)
+        if let m = goTo(bs.id, x: bx, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         life.nextBoxVisitAt = now.addingTimeInterval(random(150...400))
-        startJump(to: CGPoint(x: bx, y: map.screen.minY), cornerX: nil, windowID: Self.boxID, allowNearMiss: false)
+        startJump(to: CGPoint(x: bx, y: bs.y), cornerX: nil, windowID: Self.boxID, allowNearMiss: false)
         return true
     }
 
     /// In the box: peek out, ambush anything that comes past, then hop out.
     func cardboardTick(until: Date, world: WorldSnapshot, map: SurfaceMap, now: Date) {
-        guard let bx = world.box else { place = .surface(windowID: 0, offset: position.x); return }
+        let bs = propSurface("box", world, map)
+        guard let bx = world.box else { place = surfacePlace(bs.id, x: position.x, map: map); return }
         // sitting up inside it: ears and eyes (~42 pt of her) over the front rim
-        position = CGPoint(x: bx, y: map.screen.minY + max(0, world.boxRim - 42))
+        position = CGPoint(x: bx, y: bs.y + max(0, world.boxRim - 42))
         let floorMouse = world.mice.first { $0.visible && $0.windowID == 0 && abs($0.position.x - bx) < 300 }
         if let m = floorMouse {
             facingRight = m.position.x > bx
@@ -664,7 +684,9 @@ extension PetBrain {
         }
         if now >= until {
             let dir: CGFloat = bx < map.screen.midX ? 1 : -1
-            startJump(to: CGPoint(x: bx + dir * 80, y: map.screen.minY), cornerX: nil, windowID: 0, allowNearMiss: false)
+            let s = map.surfaces.first { $0.windowID == bs.id } ?? map.surfaces[0]
+            let ox = min(max(bx + dir * 80, s.x0 + 20), s.x1 - 20)
+            startJump(to: CGPoint(x: ox, y: bs.y), cornerX: nil, windowID: bs.id, allowNearMiss: false)
             return
         }
         // peek about now and then
@@ -825,6 +847,8 @@ public extension PetBrain {
         guard life.ball?.held == true else { return }
         life.ball?.held = false
         life.ball?.vel = CGVector(dx: max(-1800, min(1800, v.dx)), dy: max(-1000, min(1400, v.dy)))
+        life.ball?.thrownByYou = true
+        life.ball?.touchedAt = now
         life.ballPlayUntil = now.addingTimeInterval(random(60...120))
     }
 
@@ -870,7 +894,23 @@ extension PetBrain {
         if let m = b.meltAt, now >= m {                                                          // the ice is gone
             life.ball = nil; life.ballPlayUntil = nil; events.append(.ballMelted); return
         }
+        if b.kind == "yarn" {
+            // it unravels as it goes; all unravelled (or left alone a while), it's done
+            b.unravelled += abs(b.vel.dx * dt) + abs(b.vel.dy * dt) * 0.5
+            if b.unravelled >= Ball.yarnLength || (!b.held && now.timeIntervalSince(b.touchedAt) > 180) {
+                life.ball = nil; life.ballPlayUntil = nil; events.append(.yarnDone); return
+            }
+            // and it doesn't escape: the screen edges are walls
+            if !b.thrownByYou {
+                if b.pos.x < map.screen.minX + r { b.pos.x = map.screen.minX + r; b.vel.dx = abs(b.vel.dx) * 0.6 }
+                if b.pos.x > map.screen.maxX - r { b.pos.x = map.screen.maxX - r; b.vel.dx = -abs(b.vel.dx) * 0.6 }
+                if b.surface == 0 { b.offset = b.pos.x }
+            }
+        }
         if b.pos.x < map.screen.minX - r - 2 || b.pos.x > map.screen.maxX + r + 2 || b.pos.y < map.screen.minY - 200 {
+            if b.thrownByYou {                                                                   // you tossed it away: put away
+                life.ball = nil; life.ballPlayUntil = nil; events.append(.ballPutAway); return
+            }
             // gone: off the edge of the screen
             life.ball = nil
             life.ballPlayUntil = nil
@@ -914,9 +954,17 @@ extension PetBrain {
         if b.surface == id, abs(dx) < 26, abs(b.vel.dx) < 160, now >= (life.batCooldown ?? .distantPast) {
             // whack: mostly onward, sometimes back past her, now and then a big swat
             let away: CGFloat = dx == 0 ? (facingRight ? 1 : -1) : (dx > 0 ? 1 : -1)
-            let dir = random(0...1) < 0.25 ? -away : away
-            let speed = CGFloat(random(0...1) < 0.15 ? random(650...850) : random(200...520))
-            life.ball?.vel = CGVector(dx: dir * speed, dy: random(0...1) < 0.3 ? CGFloat(random(140...320)) : 0)
+            var dir = random(0...1) < 0.25 ? -away : away
+            // practice: the better she gets, the more she keeps it in play (toward the middle, less wild)
+            let skill = CGFloat(mind.progress?["ballSkill"] ?? 0)
+            if random(0...1) < Double(skill) * 0.8 { dir = b.pos.x < map.screen.midX ? 1 : -1 }
+            var speed = CGFloat(random(0...1) < 0.15 * Double(1 - skill) ? random(650...850) : random(200...520)) * (1 - 0.35 * skill)
+            var up: CGFloat = random(0...1) < 0.3 ? CGFloat(random(140...320)) : 0
+            if b.kind == "yarn" { speed *= 0.55; up = CGFloat(random(560...820)) }          // yarn: up it goes
+            life.ball?.vel = CGVector(dx: dir * speed, dy: up)
+            life.ball?.touchedAt = now
+            life.ball?.thrownByYou = false
+            setProgress("ballSkill", min(1, Double(skill) + 0.008))
             if (life.ball?.vel.dy ?? 0) > 0 { life.ball?.surface = nil }
             facingRight = dir > 0
             life.batCooldown = now.addingTimeInterval(0.6)
@@ -956,7 +1004,7 @@ extension PetBrain {
         // stand just in front of it, on whichever side she's coming from
         let side: CGFloat = position.x <= px ? -1 : 1
         let spot = px + side * PetBrain.postGap
-        if let m = goTo(0, x: spot, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = goTo(propSurface("post", world, map).id, x: spot, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         life.scratchWanted = false
         life.scratchUntil = now.addingTimeInterval(random(4...7))
         facingRight = px >= position.x

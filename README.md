@@ -95,6 +95,13 @@ item. Completely silent: all feedback is visual.
   set off, or set the chance of. Close it with Close (or Esc), and quit kici from it. From the basket, her
   head follows your pointer while it's open, and it closes when you lift her out, click somewhere else,
   or leave it alone for the idle time set in Appearance.
+- **Her toys stay out of your way.** Clicks go straight through her toys and props to whatever's
+  underneath. Hold ⌥ (Option) to grab one, or switch on "Toys take clicks" (⌃⌥T, or in Appearance).
+  Drag a toy anywhere and let go: it lands on whatever's below, a window top, a window's bottom edge or
+  the floor, and rides along if that window moves. Toss one off the edge of the screen and it goes back
+  into her things. (Kici and her guests still take clicks as always.) Yarn bounces off the screen's
+  edges, gets batted up high, trails a strand of fixed length, and fades away once it's all unravelled;
+  the more she plays with balls, the better she keeps them in play.
 - **Her little ways.** She chats ("mrrp?": click her and she answers), grooms your pointer, shadows it,
   sits on your window's close button until petted, gazes at the moon, gets hiccups as a kitten, flops for
   attention with her toe beans in the air, yowls at 3 am if you're up, watches the clock before dinner,

@@ -45,17 +45,18 @@ extension PetBrain {
         // something moving under the blanket
         if let bump = world.blanketBump, mind.isOn("blanket") {
             habitsEngaged = true
-            if id != 0 { return goTo(0, x: bump, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false }
+            let bsid = propSurface("blanket", world, map).id
+            if id != bsid { return goTo(bsid, x: bump, id: id, map: map, now: now, dt: dt, speedK: speedK) ?? false }
             let stand = bump + (position.x <= bump ? -70 : 70)
             if abs(stand - position.x) > 8, home.bumpPounceAt == nil {
                 life.runAnim = "stalk"
-                return goTo(0, x: stand, id: id, map: map, now: now, dt: dt, speedK: speedK, speed: tuning.stalkSpeed * speedK) ?? false
+                return goTo(bsid, x: stand, id: id, map: map, now: now, dt: dt, speedK: speedK, speed: tuning.stalkSpeed * speedK) ?? false
             }
             facingRight = bump >= position.x
             if home.bumpPounceAt == nil { home.bumpPounceAt = now.addingTimeInterval(1.3) }
             if now < home.bumpPounceAt! { life.anim = now < home.bumpPounceAt!.addingTimeInterval(-0.6) ? "crouch" : "wiggle"; return false }
             home.bumpPounceAt = nil
-            startJump(to: CGPoint(x: bump, y: map.screen.minY), cornerX: nil, windowID: 0, allowNearMiss: false)
+            startJump(to: CGPoint(x: bump, y: propSurface("blanket", world, map).y), cornerX: nil, windowID: bsid, allowNearMiss: false)
             events.append(.pouncedBump)
             return true
         }
@@ -95,7 +96,7 @@ extension PetBrain {
             let side: CGFloat = position.x <= x ? -1 : 1
             let stand = x + side * (v.id == "tank" ? 60 : v.id == "trash" ? 34 : 40)
             if v.step == 0 {
-                if let m = goTo(0, x: stand, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+                if let m = goTo(propSurface(v.id, world, map).id, x: stand, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
                 facingRight = x >= position.x
                 home.visit = (v.id, now.addingTimeInterval(PetBrain.homeVisits[v.id]?.stay ?? 4), 1)
                 switch v.id {

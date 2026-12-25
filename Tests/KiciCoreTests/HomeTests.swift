@@ -122,3 +122,58 @@ final class GuestSocialTests: XCTestCase {
         XCTAssertFalse(ev.contains { if case .left = $0 { return true }; return false }, "still here")
     }
 }
+
+/// Rev 20: yarn, practice, and tossing toys away.
+final class ToyTossTests: XCTestCase {
+    let screen = CGRect(x: 0, y: 80, width: 1512, height: 870)
+    let t0 = Date(timeIntervalSince1970: 2_000_000)
+    func brain(at x: CGFloat = 400) -> PetBrain {
+        let b = PetBrain(position: CGPoint(x: x, y: screen.minY), random: { $0.lowerBound })
+        b.zoomiesEnabled = false; b.knickEnabled = false; b.giftsEnabled = false; b.tuning.napChance = 0
+        return b
+    }
+    @discardableResult
+    func run(_ b: PetBrain, from: Double = 0, seconds: Double) -> [BrainOutput] {
+        var t = from, log: [BrainOutput] = []
+        while t < from + seconds { t += 1.0 / 60; log.append(b.update(dt: 1.0 / 60, now: t0.addingTimeInterval(t), world: WorldSnapshot(screen: screen, active: nil), metrics: PetMetrics())) }
+        return log
+    }
+
+    func testYarnStaysOnTheScreenAndGoesUp() {
+        let b = brain(at: 1400)
+        run(b, seconds: 0.5)
+        b.giveBall(now: t0.addingTimeInterval(0.5), kind: "yarn")
+        let log = run(b, from: 0.5, seconds: 30)
+        XCTAssertFalse(log.contains { $0.events.contains(.ballLost) }, "it bounces off the edges instead")
+        XCTAssertTrue(log.contains { ($0.ball?.position.y ?? 0) > screen.minY + 30 }, "batted up into the air")
+    }
+
+    func testYarnIsDoneWhenItsAllUnravelled() {
+        let b = brain(at: 700)
+        run(b, seconds: 0.5)
+        b.giveBall(now: t0.addingTimeInterval(0.5), kind: "yarn")
+        let log = run(b, from: 0.5, seconds: 240)
+        XCTAssertTrue(log.contains { $0.events.contains(.yarnDone) })
+        XCTAssertNil(log.last?.ball)
+    }
+
+    func testABallYouThrowOffTheScreenIsPutAway() {
+        let b = brain()
+        run(b, seconds: 0.5)
+        b.giveBall(now: t0.addingTimeInterval(0.5))
+        b.holdBall(at: CGPoint(x: 1450, y: 300))
+        b.throwBall(velocity: CGVector(dx: 1800, dy: 200), now: t0.addingTimeInterval(0.6))
+        let log = run(b, from: 0.6, seconds: 3)
+        XCTAssertTrue(log.contains { $0.events.contains(.ballPutAway) })
+        XCTAssertFalse(log.contains { $0.events.contains(.ballLost) }, "not lost: she doesn't go looking")
+    }
+
+    func testSheGetsBetterWithPractice() {
+        let b = brain(at: 700)
+        run(b, seconds: 0.5)
+        b.giveBall(now: t0.addingTimeInterval(0.5))
+        run(b, from: 0.5, seconds: 30)
+        XCTAssertGreaterThan(b.mind.progress?["ballSkill"] ?? 0, 0)
+        XCTAssertEqual(b.mind.developed, 0, "practice doesn't age her")
+    }
+}

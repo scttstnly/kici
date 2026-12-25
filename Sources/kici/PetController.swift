@@ -191,6 +191,10 @@ final class PetController: ObservableObject {
     private var windup: (p: CGPoint, vx: CGFloat, until: Date)?
     private var nextIceAt = Date().addingTimeInterval(1200)
     private var wasNapping = false
+    // rev 20: toys take clicks only when you want them to; toys on any surface
+    @Published var toyMode = false { didSet { settings.set(toyMode, forKey: "toyMode") } }
+    private var toyKey: HotKey?
+    private var placedOn: [String: (sid: Int, offset: CGFloat)] = [:]
     // kittens in tow
     private var kittens: [(panel: CritterPanel, guest: GuestCat, delay: Double)] = []
     private var trail: [(t: Double, p: CGPoint, right: Bool, moving: Bool)] = []
@@ -344,6 +348,7 @@ final class PetController: ObservableObject {
         bubble = BubblePanel(ink: library.palette.line)
         boxPanel = PoopPanel(library: library, prop: "box")
         boxPanel?.staysOnClick = true
+        makePlaceable(boxPanel, "box", set: { [weak self] x in self?.boxX = x }, putAway: { [weak self] in self?.toggleBox() })
         boxRim = CGFloat(library.manifest.props["box"]?.rimPt ?? 40)
         bigKici = BigKiciPanel(library: library, ink: library.palette.line)
         bigKici?.onClickHer = { [weak self] in self?.pomoEvents(self?.pomo.clickHer() ?? []) }
@@ -357,16 +362,14 @@ final class PetController: ObservableObject {
         postPanel = PoopPanel(library: library, prop: "post")
         postPanel?.staysOnClick = true
         postPanel?.onClear = { [weak self] in self?.lastInteraction = Date(); self?.brain.scratchPost(now: Date()) }
-        postPanel?.onDrag = { [weak self] p in self?.movePost(to: p.x) }
-        postPanel?.onThrow = { _ in }
+        makePlaceable(postPanel, "post", set: { [weak self] x in self?.movePost(to: x) }, putAway: { [weak self] in self?.togglePost() })
         SpriteLibrary.shared = library
         basket = BasketRig(library: library)
         if settings.object(forKey: "basketIdleMinutes") != nil { basketIdleMinutes = settings.double(forKey: "basketIdleMinutes") }
         mirrorPanel = PoopPanel(library: library, prop: "mirror")
         mirrorPanel?.staysOnClick = true
         mirrorPanel?.onClear = { [weak self] in self?.lastInteraction = Date() }
-        mirrorPanel?.onDrag = { [weak self] p in self?.moveMirror(to: p.x) }
-        mirrorPanel?.onThrow = { _ in }
+        makePlaceable(mirrorPanel, "mirror", set: { [weak self] x in self?.moveMirror(to: x) }, putAway: { [weak self] in self?.toggleMirror() })
         if let (img, _) = library.prop("mirror") {
             let s = CGFloat(Double(img.width) / library.manifest.scale)
             mirrorPanel?.enableReflection(glass: CGRect(x: s * Self.mirrorGlass.minX, y: s * Self.mirrorGlass.minY,
@@ -384,6 +387,19 @@ final class PetController: ObservableObject {
         flyPanels = ["fly1", "fly2"].compactMap { PoopPanel(library: library, prop: $0) }
         homeProps = HomeProps(library: library, settings: settings)
         homeProps.onClick = { [weak self] id in self?.homeClicked(id) }
+        homeProps.groundFor = { [weak self] id, x in self?.ground(id, x: x) ?? CGPoint(x: x, y: 0) }
+        homeProps.onDropped = { [weak self] id, v in
+            guard let self else { return }
+            let m = NSEvent.mouseLocation
+            if self.tossedOff(v, at: m) {
+                self.placedOn[id] = nil
+                if let p = self.homeProps.shownPanel(id) { p.flyOff(v) { [weak self] in self?.homeProps.put(id, at: nil); self?.homeVersion += 1 } }
+                else { self.homeProps.put(id, at: nil) }
+                return
+            }
+            self.homeProps.move(id, to: self.dropProp(id, at: m, floorOnly: ["cattree", "stool"].contains(id)))
+        }
+        toyMode = settings.bool(forKey: "toyMode")
         floatField = FloatField(library: library)
         for k in ["paper", "yarn", "ice"] {
             guard let p = PoopPanel(library: library, prop: k) else { continue }
@@ -448,9 +464,7 @@ final class PetController: ObservableObject {
         activeCat = settings.string(forKey: "activeCat") ?? "kici"
         bagPanel = PoopPanel(library: library, prop: "bag")
         bagPanel?.staysOnClick = true
-        bagPanel?.onDrag = { [weak self] pt in guard let self else { return }
-            self.bagX = self.clampFloorX(pt.x); self.showBehindHer(self.bagPanel, at: CGPoint(x: self.bagX, y: self.world.screen.minY)) }
-        bagPanel?.onThrow = { _ in }
+        makePlaceable(bagPanel, "bag", set: { [weak self] x in self?.bagX = x }, putAway: { [weak self] in self?.toggleBag() })
         catnipPanel = PoopPanel(library: library, prop: "catnip")
         catnipPanel?.staysOnClick = true
         skyPanel = SkyWindowPanel(ink: library.palette.line)
@@ -492,6 +506,7 @@ final class PetController: ObservableObject {
         hotKey = HotKey { [weak self] in self?.callHer() }             // ⌃⌥K
         hideKey = HotKey(keyCode: UInt32(kVK_ANSI_H), number: 2) { [weak self] in self?.toggleHidden() }   // ⌃⌥H
         findKey = HotKey(keyCode: UInt32(kVK_ANSI_W), number: 3) { [weak self] in self?.whereIsShe() }     // ⌃⌥W
+        toyKey = HotKey(keyCode: UInt32(kVK_ANSI_T), number: 4) { [weak self] in self?.toyMode.toggle() }  // ⌃⌥T
         pollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
         pollTimer?.tolerance = 0.05
         metricsTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.metricsTick() }
@@ -861,6 +876,64 @@ final class PetController: ObservableObject {
             layer.transform = t
             layer.isHidden = false
         }
+    }
+
+    // MARK: - rev 20: toys on any surface, tossed away
+
+    /// Where a toy's ground point is now: up on the window it was put on (which may have moved), or the floor.
+    private func ground(_ key: String, x: CGFloat) -> CGPoint {
+        if let pl = placedOn[key], let r = world.frames[SurfaceMap.window(of: pl.sid)] {
+            return CGPoint(x: r.minX + pl.offset, y: SurfaceMap.isLedge(pl.sid) ? r.minY : r.maxY)
+        }
+        placedOn[key] = nil
+        return CGPoint(x: x, y: world.screen.minY)
+    }
+    /// Let go at `p`: it lands on whatever's under it (a window top, a ledge, the floor). Returns its x.
+    private func dropProp(_ key: String, at p: CGPoint, floorOnly: Bool = false) -> CGFloat {
+        let map = SurfaceMap(world: world, tuning: NavTuning())
+        if !floorOnly, let s = map.landing(x: p.x, from: p.y + 12, to: world.screen.minY), s.windowID != 0,
+           !SurfaceMap.isFurniture(s.windowID), let r = map.rects[s.windowID] {
+            let x = min(max(p.x, s.x0 + 22), s.x1 - 22)
+            placedOn[key] = (s.windowID, x - r.minX)
+            return x
+        }
+        placedOn[key] = nil
+        return clampFloorX(p.x)
+    }
+    /// Thrown off the edge of the screen (or let go beyond it).
+    private func tossedOff(_ v: CGVector, at p: CGPoint) -> Bool {
+        let s = world.screen
+        if p.x < s.minX + 6 || p.x > s.maxX - 6 || p.y < s.minY - 20 { return true }
+        return abs(v.dx) > 1500 && (v.dx < 0 ? p.x < s.minX + 260 : p.x > s.maxX - 260)
+    }
+    /// Drag it anywhere (it follows your pointer); let go and it lands; toss it off the screen and it's put away.
+    private func makePlaceable(_ p: PoopPanel?, _ key: String, set: @escaping (CGFloat) -> Void, putAway: @escaping () -> Void) {
+        p?.onDrag = { [weak p] pt in p?.move(to: pt) }
+        p?.onThrow = { [weak self, weak p] v in
+            guard let self else { return }
+            let m = NSEvent.mouseLocation
+            if self.tossedOff(v, at: m) {
+                self.placedOn[key] = nil
+                if let p { p.flyOff(v) { putAway() } } else { putAway() }
+                return
+            }
+            set(self.dropProp(key, at: m))
+        }
+    }
+    /// Once a frame: toys up on windows go where their windows go; tell her where they all are.
+    private func placeToysFrame() {
+        let want = toyMode || NSEvent.modifierFlags.contains(.option) || PoopPanel.dragging
+        if want != PoopPanel.interactive { PoopPanel.interactive = want }
+        world.surfaceOf = placedOn.mapValues(\.sid)
+        guard !PoopPanel.dragging else { return }
+        if postOn, let x = postX { let g = ground("post", x: x); postPanel?.move(to: g); world.post = g.x }
+        if mirrorOn, let x = mirrorX { let g = ground("mirror", x: x); mirrorPanel?.move(to: g); world.mirror = g.x }
+        if let x = boxX { let g = ground("box", x: x); boxPanel?.move(to: g); world.box = g.x }
+        if bagOn { let g = ground("bag", x: bagX); bagPanel?.move(to: g); world.bag = g.x }
+        var props = world.props
+        for (k, x) in homeProps.placed { props[k] = ground(k, x: x).x }
+        world.props = props
+        homeProps.refresh()
     }
 
     // MARK: - rev 19: her home
@@ -2166,6 +2239,17 @@ final class PetController: ObservableObject {
             case "fly": fly.spawnSoon()
             case "kittens": kittensNow()
             case "hidetreat": hideTreat()
+            case "drop":        // drop post|mirror|box|bag X Y
+                if parts.count >= 4, let x = Double(parts[2]), let y = Double(parts[3]) {
+                    let k = String(parts[1]), nx = dropProp(k, at: CGPoint(x: x, y: y))
+                    switch k { case "post": movePost(to: nx); case "mirror": moveMirror(to: nx); case "box": boxX = nx; case "bag": bagX = nx; default: break }
+                }
+            case "toss":        // toss post|mirror|box|bag
+                if parts.count >= 2 {
+                    let k = String(parts[1]); placedOn[k] = nil
+                    switch k { case "post": togglePost(); case "mirror": toggleMirror(); case "box": toggleBox(); case "bag": toggleBag(); default: break }
+                }
+            case "toymode": toyMode = parts.count > 1 && parts[1] == "on"
             case "peekaboo": brain.peekaboo(now: Date())
             case "where": whereIsShe()
             case "wear": if parts.count > 1 { wear(String(parts[1])) }
@@ -2314,7 +2398,7 @@ final class PetController: ObservableObject {
             "ignoresMouse": panel.ignoresMouseEvents, "rate": idleRate ? 24 : 60,
             "riding": o?.riding ?? false, "hunting": o?.hunting ?? false, "perch": o?.perchWindowID ?? 0,
             "critters": critterPanels.map { "\($0.key):\($0.value.lastAnim)" }.sorted(),
-            "laser": laserOn, "curled": brain.isCurledOnCursor, "lesson": lessonTrick ?? "", "lowBatt": brain.isLowBattery, "nudging": brain.isNudgingBedtime, "photo": lastPhoto?.lastPathComponent ?? "", "mirror": mirrorOn ? (mirrorX ?? -1) : -1, "tricks": Tricks.all.map { brain.trickProgress($0.id) }, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": guestFriendship(lastVisitor?.name), "guest": lastVisitor?.name ?? "", "guestMood": lastVisitor?.demeanour.rawValue ?? "", "fish": economy.fish, "cat": activeCat, "testMode": testMode, "developed": mind.developed, "sulking": brain.isSulking, "hidden": lastOut?.hidden ?? false, "bagOn": bagOn, "shop": shopState, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "world": clock.label, "age": mind.age, "stage": mind.stage.rawValue, "bowl": [Double(bowlX), pendingMeal != nil ? 1 : 0], "tray": [Double(trayX), Double(metrics.litterCount), metrics.protestPile ? 1 : 0], "cross": crossReason ?? "", "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
+            "laser": laserOn, "toysTakeClicks": PoopPanel.interactive, "placed": placedOn.mapValues { [$0.sid, Int($0.offset)] }, "postAt": postOn ? [Double(ground("post", x: postX ?? 0).x), Double(ground("post", x: postX ?? 0).y)] : [], "curled": brain.isCurledOnCursor, "lesson": lessonTrick ?? "", "lowBatt": brain.isLowBattery, "nudging": brain.isNudgingBedtime, "photo": lastPhoto?.lastPathComponent ?? "", "mirror": mirrorOn ? (mirrorX ?? -1) : -1, "tricks": Tricks.all.map { brain.trickProgress($0.id) }, "laserDot": laserDot, "toyButton": toyButton?.isShown ?? false, "toggles": [miceOn, birdsOn, giftsOn, hideSeekOn, breakBuddyOn, vacuumOn], "vacuum": lastVacuum.map { [$0.x, $0.facingRight ? 1 : -1] } ?? [], "visitor": lastVisitor.map { [$0.x, $0.settled ? 1 : 0] } ?? [], "visitorAnim": visitorPanel?.lastAnim ?? "", "friendship": guestFriendship(lastVisitor?.name), "guest": lastVisitor?.name ?? "", "guestMood": lastVisitor?.demeanour.rawValue ?? "", "fish": economy.fish, "cat": activeCat, "testMode": testMode, "developed": mind.developed, "sulking": brain.isSulking, "hidden": lastOut?.hidden ?? false, "bagOn": bagOn, "shop": shopState, "feather": featherOn, "box": boxX ?? -1, "knick": lastOut?.knick.map { [$0.kind, $0.position.x, $0.position.y] as [Any] } ?? [], "hour": currentHour, "world": clock.label, "age": mind.age, "stage": mind.stage.rawValue, "bowl": [Double(bowlX), pendingMeal != nil ? 1 : 0], "tray": [Double(trayX), Double(metrics.litterCount), metrics.protestPile ? 1 : 0], "cross": crossReason ?? "", "sunbeam": world.sunbeam.map { [$0.lowerBound, $0.upperBound] } ?? [], "favToy": favouriteToy ?? "", "toy": lastOut?.toy.map { [$0.x, $0.y] } ?? [], "ball": lastOut?.ball.map { [$0.position.x, $0.position.y] } ?? [], "post": postOn ? (postX ?? -1) : -1, "pomo": [pomo.phase.rawValue, pomo.stage?.rawValue ?? "", pomo.running ? "running" : "stopped", pomo.clock], "bigUp": bigKici?.isUp ?? false, "timerShown": timerPanel?.isShown ?? false, "away": brain.isAway, "cursor": [world.cursor?.x ?? 0, world.cursor?.y ?? 0], "favSpot": favouriteSpot ?? "", "brush": brushOn, "masked": o?.occluder != nil || o?.clipBelow != nil,
         ]
         if let a = world.active {
             f["active"] = [a.owner, a.frame.minX, a.frame.minY, a.frame.width, a.frame.height]
@@ -2407,6 +2491,7 @@ final class PetController: ObservableObject {
         world.clawsLong = clawsLong
         world.fly = fly.update(dt: dt, now: now, screen: world.screen, near: lastOut?.position ?? shown, enabled: mind.isOn("fly"))
         homeFrame(dt: dt, now: now)
+        placeToysFrame()
         flyFlap += dt
         for (i, p) in flyPanels.enumerated() {
             if let f = world.fly, (Int(flyFlap * 22) % 2) == i { p.move(to: f); if !p.isShown { p.show(at: f) } } else if p.isShown { p.hide() }
@@ -2499,7 +2584,7 @@ final class PetController: ObservableObject {
         if eatingNow != eatingAtBowl { eatingAtBowl = eatingNow; refreshCareProps() }
         // the ball
         let ballPanelNow = out.ball.flatMap { ballKinds[$0.kind] } ?? ballPanel
-        for p in [ballPanel] + Array(ballKinds.values) where p !== ballPanelNow || out.ball == nil { if p?.isShown == true { p?.hide() } }
+        for p in [ballPanel] + Array(ballKinds.values) where p !== ballPanelNow || out.ball == nil { if p?.isShown == true && p?.isFading == false { p?.hide() } }
         if let b = out.ball {
             showBehindHer(ballPanelNow, at: b.position); ballPanelNow?.setRotation(b.angle); ballPanelNow?.setScale(b.size)
             floatField.yarn(at: b.kind == "yarn" ? b.position : nil)
@@ -2885,6 +2970,10 @@ final class PetController: ObservableObject {
             case .poppedBubble(let p):
                 if floatField.pop(near: p) != nil { particles.emit(.sparkle, at: headPoint(dy: 34), rise: 10, duration: 0.6) }
             case .ballMelted:
+                break
+            case .yarnDone:
+                ballKinds["yarn"]?.fadeOut(); floatField.fadeStrand()
+            case .ballPutAway, .toyPutAway:
                 break
             case .tugWon:
                 particles.emitText("mine!", at: headPoint(dy: 24)); keep("tug")

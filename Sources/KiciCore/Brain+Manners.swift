@@ -610,7 +610,7 @@ extension PetBrain {
         }
         if !life.m.bagSeen { life.m.bagSeen = true; life.m.nextBagVisitAt = now }
         guard let n = life.m.nextBagVisitAt, now >= n, state != .napping else { return nil }
-        if let m = goTo(0, x: bag, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+        if let m = goTo(propSurface("bag", world, map).id, x: bag, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
         life.m.inBag = true
         life.m.bagUntil = now.addingTimeInterval(random(15...40))
         return false

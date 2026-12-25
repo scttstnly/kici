@@ -330,7 +330,7 @@ final class LifeTests: XCTestCase {
         XCTAssertTrue(log.contains { $0.engaged })
     }
 
-    func testTheBallIsLostOffTheScreen() {
+    func testTheBallYouThrowOffTheScreenIsPutAway() {
         let b = PetBrain(position: CGPoint(x: 300, y: screen.minY), random: low)
         noAutos(b)
         let c = CGPoint(x: 300, y: screen.minY + 40)
@@ -339,13 +339,12 @@ final class LifeTests: XCTestCase {
         b.giveBall(now: t0.addingTimeInterval(0.5))
         b.holdBall(at: c)
         b.throwBall(velocity: CGVector(dx: -1800, dy: 100), now: t0.addingTimeInterval(0.5))
-        let (o, log) = run(b, seconds: 4, start: 0.5, world: world) { $0.events.contains(.ballLost) }
-        XCTAssertTrue(o.events.contains(.ballLost))
-        XCTAssertNil(o.ball, "gone for good")
-        let (_, after) = run(b, seconds: 3, start: 1, world: world)
-        XCTAssertTrue(after.contains { $0.anim == "lookaround" }, "where did it go?")
-        XCTAssertLessThan(after.last!.position.x, 120, "went to the edge it left by")
-        _ = log
+        // (rev 20, Scott: tossing a toy off the screen puts it back in her inventory; when she bats it off
+        // herself, it's lost and she goes looking)
+        let (o, log) = run(b, seconds: 4, start: 0.5, world: world) { $0.events.contains(.ballPutAway) }
+        XCTAssertTrue(o.events.contains(.ballPutAway))
+        XCTAssertNil(o.ball, "put away")
+        XCTAssertFalse(log.contains { $0.events.contains(.ballLost) })
     }
 
     func testTheBallRollsOffAWindowAndBounces() {

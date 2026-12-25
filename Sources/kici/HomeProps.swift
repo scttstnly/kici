@@ -13,6 +13,10 @@ final class HomeProps {
     private var panels: [String: PoopPanel] = [:]
     private var screen: CGRect = .zero
     var onClick: ((String) -> Void)?
+    /// Rev 20: you let go of it (where, how fast): the app decides where it lands, or if it's tossed away.
+    var onDropped: ((String, CGVector) -> Void)?
+    /// Where a thing's ground point is now (it may be up on a window): the app knows.
+    var groundFor: ((String, CGFloat) -> CGPoint)?
     var trashDown = false { didSet { refresh() } }
     var plantStage = 1 { didSet { if oldValue != plantStage { refresh() } } }
     private var fish: [(layer: CALayer, x: CGFloat, z: CGFloat, v: CGFloat)] = []
@@ -41,8 +45,8 @@ final class HomeProps {
         guard let p = PoopPanel(library: library, prop: key) else { return nil }
         p.staysOnClick = true
         p.onClear = { [weak self] in self?.onClick?(id) }
-        p.onDrag = { [weak self] pt in self?.move(id, to: pt.x) }
-        p.onThrow = { _ in }
+        p.onDrag = { [weak p] pt in p?.move(to: pt) }                      // follows your pointer
+        p.onThrow = { [weak self] v in self?.onDropped?(id, v) }
         if id == "tank" { setUpFish(in: p) }
         if id == "blanket" { setUpBump(in: p) }
         panels[key] = p
@@ -56,11 +60,13 @@ final class HomeProps {
     }
     func put(_ id: String, at x: CGFloat?) { if let x { placed[id] = x } else { placed[id] = nil }; save(); refresh() }
 
-    private func move(_ id: String, to x: CGFloat) {
-        placed[id] = min(max(x, screen.minX + 50), screen.maxX - 50)
+    func move(_ id: String, to x: CGFloat) {
+        placed[id] = min(max(x, screen.minX + 30), screen.maxX - 30)
         save()
-        panel(id)?.move(to: CGPoint(x: placed[id]!, y: screen.minY))
+        refresh()
     }
+    /// A thing's panel, if it's out (to fly it off when it's tossed away).
+    func shownPanel(_ id: String) -> PoopPanel? { placed[id] != nil ? panel(id) : nil }
     private func save() { settings.set(placed.mapValues { Double($0) }, forKey: "homeProps") }
 
     func layout(screen: CGRect) { self.screen = screen; refresh() }
@@ -71,8 +77,8 @@ final class HomeProps {
         for (id, x) in placed {
             guard let p = panel(id) else { continue }
             showing.insert(art(id))
-            p.move(to: CGPoint(x: x, y: screen.minY))
-            if !p.isShown { p.show(at: CGPoint(x: x, y: screen.minY)) }
+            let g = groundFor?(id, x) ?? CGPoint(x: x, y: screen.minY)
+            if !p.isShown { p.show(at: g) } else if !PoopPanel.dragging { p.move(to: g) }
         }
         for (key, p) in panels where !showing.contains(key) && p.isShown { p.hide() }
     }
@@ -207,11 +213,29 @@ final class FloatField {
         show()
         if let l = strandPoints.last, hypot(l.x - p.x, l.y - p.y) < 4 { return }
         strandPoints.append(p)
-        if strandPoints.count > 600 { strandPoints.removeFirst() }
+        // a strand of fixed length trails behind it (the oldest end drops away)
+        var length: CGFloat = 0
+        for i in stride(from: strandPoints.count - 1, to: 0, by: -1) {
+            length += hypot(strandPoints[i].x - strandPoints[i - 1].x, strandPoints[i].y - strandPoints[i - 1].y)
+            if length > 900 { strandPoints.removeFirst(i - 1); break }
+        }
         let path = CGMutablePath()
         path.addLines(between: strandPoints.map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y + 2) })
         strand.path = path
     }
+    /// All unravelled: the strand fades away.
+    func fadeStrand() {
+        let a = CABasicAnimation(keyPath: "opacity")
+        a.fromValue = 1; a.toValue = 0; a.duration = 1.4
+        a.isRemovedOnCompletion = false; a.fillMode = .forwards
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            self?.strand.path = nil; self?.strandPoints = []; self?.strand.removeAnimation(forKey: "fade")
+        }
+        strand.add(a, forKey: "fade")
+        CATransaction.commit()
+    }
+
     /// Wind it back up.
     func rewind() {
         let a = CABasicAnimation(keyPath: "strokeEnd")

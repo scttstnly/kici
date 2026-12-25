@@ -438,7 +438,8 @@ extension PetBrain {
     func mirrorStep(id: Int, map: SurfaceMap, world: WorldSnapshot, now: Date, dt: CGFloat, speedK: CGFloat) -> Bool? {
         guard let mx = world.mirror, mind.isOn("mirror") else { habits.mirrorVisit = nil; habits.nextMirrorAt = nil; return nil }
         if habits.nextMirrorAt == nil { habits.nextMirrorAt = now.addingTimeInterval(random(40...120)) }
-        let near = id == 0 && abs(position.x - mx) < 110
+        let ms = propSurface("mirror", world, map)
+        let near = id == ms.id && abs(position.x - mx) < 110
         if habits.mirrorVisit == nil {
             let passing = near && now >= habits.mirrorCooldownUntil
             guard passing || now >= habits.nextMirrorAt! else { return nil }
@@ -450,7 +451,7 @@ extension PetBrain {
         let side: CGFloat = position.x <= mx ? -1 : 1
         let stand = mx + side * 46
         if v.step == 0 {
-            if let m = goTo(0, x: stand, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
+            if let m = goTo(ms.id, x: stand, id: id, map: map, now: now, dt: dt, speedK: speedK) { return m }
             facingRight = mx >= position.x
             let n = mind.progress?["mirror"] ?? 0
             setProgress("mirror", n + 1)
@@ -473,7 +474,7 @@ extension PetBrain {
         if now < v.stepUntil { facingRight = mx >= position.x; return false }
         if v.step == 1 {                                     // backing off from the stranger
             let away = mx + side * 190
-            if let m = goTo(0, x: away, id: id, map: map, now: now, dt: dt, speedK: speedK, speed: tuning.nav.runSpeed * speedK) { return m }
+            if let m = goTo(ms.id, x: away, id: id, map: map, now: now, dt: dt, speedK: speedK, speed: tuning.nav.runSpeed * speedK) { return m }
         }
         habits.mirrorVisit = nil
         habits.mirrorCooldownUntil = now.addingTimeInterval(240)

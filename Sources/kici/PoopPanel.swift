@@ -3,6 +3,16 @@ import QuartzCore
 
 /// A small clickable prop in its own panel: the poop (click to scoop) or a gift toy (click to accept).
 final class PoopPanel {
+    /// Rev 20: toys and props let clicks through to what's underneath, unless this is on (holding ⌥,
+    /// or "Toys take clicks"). Every prop panel follows it.
+    private static let all = NSHashTable<PoopPanel>.weakObjects()
+    static var interactive = false {
+        didSet { guard oldValue != interactive else { return }; for p in all.allObjects { p.panel.ignoresMouseEvents = !interactive } }
+    }
+    /// A prop is being dragged (keep taking clicks until it's let go).
+    static var dragging = false
+    private(set) var isFading = false
+
     private let panel: OverlayPanel
     private let view: ClickView
     var onClear: (() -> Void)?
@@ -24,7 +34,7 @@ final class PoopPanel {
         self.propName = prop
         let size = CGFloat(Double(img.width) / library.manifest.scale)
         panel = OverlayPanel(size: CGSize(width: size, height: size))
-        panel.ignoresMouseEvents = false
+        panel.ignoresMouseEvents = !PoopPanel.interactive
         view = ClickView(frame: CGRect(x: 0, y: 0, width: size, height: size))
         view.wantsLayer = true
         image.frame = view.bounds
@@ -42,6 +52,7 @@ final class PoopPanel {
         view.onDrag = { [weak self] p in self?.onDrag?(p) }
         view.onThrow = { [weak self] v in self?.onThrow?(v) }
         view.draggable = { [weak self] in self?.onDrag != nil }
+        PoopPanel.all.add(self)
     }
 
     var isShown: Bool { panel.isVisible }
@@ -102,6 +113,33 @@ final class PoopPanel {
 
     func hide() { panel.orderOut(nil) }
 
+    /// Fade away (the yarn, all unravelled).
+    func fadeOut(_ seconds: Double = 1.2) {
+        guard panel.isVisible, !isFading else { return }
+        isFading = true
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 1; fade.toValue = 0; fade.duration = seconds
+        fade.isRemovedOnCompletion = false; fade.fillMode = .forwards
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            self?.panel.orderOut(nil); self?.view.layer?.removeAnimation(forKey: "fadeout"); self?.view.layer?.opacity = 1; self?.isFading = false
+        }
+        view.layer?.add(fade, forKey: "fadeout")
+        CATransaction.commit()
+    }
+
+    /// Tossed off the screen: off it flies (then `done`).
+    func flyOff(_ v: CGVector, done: @escaping () -> Void) {
+        let dir: CGFloat = v.dx >= 0 ? 1 : -1
+        let start = panel.frame.origin
+        let end = CGPoint(x: start.x + dir * 700, y: start.y + max(-200, min(300, v.dy * 0.3)))
+        NSAnimationContext.runAnimationGroup({ c in
+            c.duration = 0.35
+            c.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().setFrameOrigin(end)
+        }, completionHandler: { [weak self] in self?.panel.orderOut(nil); done() })
+    }
+
     /// Follow a moving base point without the pop-in animation.
     func move(to ground: CGPoint) {
         if !panel.isVisible { show(at: ground); return }
@@ -134,6 +172,7 @@ final class PoopPanel {
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func mouseDown(with event: NSEvent) {
             downAt = NSEvent.mouseLocation; dragging = false; samples = []
+            PoopPanel.dragging = true
             if !draggable() { onClick?() }
         }
         override func mouseDragged(with event: NSEvent) {
@@ -145,6 +184,7 @@ final class PoopPanel {
             onDrag?(p)
         }
         override func mouseUp(with event: NSEvent) {
+            PoopPanel.dragging = false
             guard draggable() else { return }
             if dragging, let a = samples.first, let b = samples.last, b.1 > a.1 {
                 onThrow?(CGVector(dx: (b.0.x - a.0.x) / (b.1 - a.1), dy: (b.0.y - a.0.y) / (b.1 - a.1)))

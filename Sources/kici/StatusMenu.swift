@@ -255,6 +255,8 @@ struct MenuSectionView: View {
                     Text(pet.basketIdleMinutes == 0 ? "Basket menu stays open" : "Basket menu closes after \(Int(pet.basketIdleMinutes)) min idle")
                 }
                 .help("Pick her up and drop her in the basket that swings out on the right: this menu opens. Left alone this long, she hops out")
+                Toggle("Toys take clicks (⌃⌥T)", isOn: $pet.toyMode)
+                    .help("Off: clicks go straight through her toys and props to what's underneath; hold ⌥ to grab one. On: they take clicks.")
                 Toggle("Hide everything (⌃⌥H)", isOn: Binding(get: { pet.look.hidden }, set: { pet.setLook(hidden: $0) }))
                     .help("She carries on unseen, and nothing of hers takes a click, until you switch it back")
             }
