@@ -67,9 +67,16 @@ for name in sorted(os.listdir(SRC)):
         anchor = [0.5, round((0 - (0.30 - 0.8 / 2)) / 0.8, 4)]   # mouse camera: ortho 0.8 centred at z 0.30
     elif anim in EDGE_ANCHORS:
         anchor = EDGE_ANCHORS[anim]
-    elif anim in ("climb", "climbdown", "wallrun"):
+    elif anim in ("climb", "climbdown", "wallrun", "climbup"):
         right = 0
-        for im in ims:
+        # climbup is the climb with her head turned up: it takes the climb's own wall line (same variant),
+        # so switching between them never shifts her on the wall
+        bb = ims
+        if anim == "climbup":
+            cd = os.path.join(SRC, "climb_" + name.split("_")[1])
+            if os.path.isdir(cd):
+                bb = [Image.open(os.path.join(cd, f)).convert("RGBA") for f in sorted(os.listdir(cd)) if f.endswith(".png")]
+        for im in bb:
             bbox = im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
             if bbox:
                 right = max(right, bbox[2])

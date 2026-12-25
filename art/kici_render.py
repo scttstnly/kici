@@ -668,6 +668,19 @@ def a_climb(t, f):
                       tail=tail_pts((-0.27, 0.03, 0.30), 150, -60 + 25 * math.sin(math.tau * t), length=0.36))
 
 
+# climbing, looking up the wall where she's going (the app shows plain "climb" now and then: a glance at you)
+CLIMBUP_HEAD = (45, 0, -60)         # (pitch, yaw, roll): the climb's head (85, 0, -60) tipped back to face up the wall
+
+
+def a_climbup(t, f):
+    """The climb exactly (same cycle, same wall line), but looking up the wall: head up, ears forward, eyes up."""
+    P = a_climb(t, f)
+    P["head"] = CLIMBUP_HEAD
+    P["ears"] = "alert"
+    P["look"] = (0.0, 0.6)
+    return P
+
+
 def a_sit(t, f):
     br = 1 + 0.025 * math.sin(math.tau * t)
     return base_sit(breath=br, eyes="closed" if blink(t) else "open",
@@ -2008,6 +2021,7 @@ WEIGHTS = ("normal", "frail", "overweight")
 ANIMS = {
     "run": (12, a_run, WEIGHTS + ("visitor",)),
     "climb": (12, a_climb, WEIGHTS + ("sick",)),
+    "climbup": (12, a_climbup, WEIGHTS),
     "sit": (48, a_sit, WEIGHTS + ("visitor",)),
     "rest": (48, a_rest, WEIGHTS + ("visitor",)),
     "nap": (48, a_nap, WEIGHTS + ("visitor",)),

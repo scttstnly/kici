@@ -45,7 +45,7 @@ CORE = ["sit", "rest", "nap", "run", "climb", "leap", "fall", "groom", "eat", "h
         "wiggle", "stalk", "sad", "hiss", "glare", "lookaround", "slowblink", "knead", "stretch", "yawn",
         "roll", "scramble", "dangle", "bat", "beg", "stare", "headbump", "spin", "dream", "sunbathe", "swat",
         "carry", "zoom", "pushpaw", "scratchpost"]
-EXTRA = ["tailup", "bury", "lookaway", "pawlift", "lookback", "sprawl", "sitback", "climbdown", "wrapsit",
+EXTRA = ["climbup", "tailup", "bury", "lookaway", "pawlift", "lookback", "sprawl", "sitback", "climbdown", "wrapsit",
          "flehmen", "oneeye", "dragtail", "scrollwatch", "highfive",
          "tailchase", "tailcaught", "nodoff", "blep", "humansit", "paweyes", "arch", "liplick", "pawshake",
          "earswivel", "headtilt", "taillash", "dustmotes", "wantout", "basket",
